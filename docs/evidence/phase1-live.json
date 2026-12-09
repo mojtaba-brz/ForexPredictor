@@ -1,0 +1,190 @@
+{
+  "active_worker": {
+    "bridge_version": "0.10",
+    "job_id": "f86b744342e643b1ba6ad4c92ad19247",
+    "rows": 320
+  },
+  "builtin_verification": {
+    "decision_timestamp_matches": true,
+    "eligible_sma_comparisons": 300,
+    "forming_bar_excluded": true,
+    "gap_count": 3,
+    "job_id": "56feeb52575e41ffad7097e80fdbf045",
+    "max_absolute_rate_errors": {
+      "close": 0.0,
+      "high": 0.0,
+      "low": 0.0,
+      "open": 0.0,
+      "real_volume": 0.0,
+      "tick_volume": 0.0
+    },
+    "max_absolute_sma_error": 3.108624468950438e-14,
+    "missing_buffer_rows": 0,
+    "rows": 320,
+    "sma_absolute_tolerance": 1e-10,
+    "spread_points_match": true,
+    "timestamp_matches": true
+  },
+  "compiled_worker_bridge_version": "0.11",
+  "compiler_summaries": {
+    "IndicatorLabWorker": "Result: 0 errors, 0 warnings, 1394 ms elapsed, cpu='X64 Regular'",
+    "ReferenceClose": "Result: 0 errors, 0 warnings, 522 ms elapsed, cpu='X64 Regular'"
+  },
+  "dataset_id": "7cc21de55cb554732cb321efbfe317b456a7f7c4e03b3c15810f0eb7d1487627",
+  "date": "2026-12-08",
+  "eligible_rows": {
+    "1": 299,
+    "10": 290,
+    "2": 298,
+    "3": 297,
+    "5": 295
+  },
+  "gui": {
+    "data_and_returns_rendered": true,
+    "interactive_acceptance": false,
+    "returns_image_visually_inspected": true,
+    "rows": 320,
+    "source": "MT5 historical"
+  },
+  "job_ledger": [
+    {
+      "bridge_version": "0.10",
+      "completion_marker_exists": true,
+      "data_sha256": "7cbb0e171a0506f0c1caf4ba43e6de1040c263dea8365afa86f0286b17d7d20e",
+      "manifest_sha256": "e29d8d76604b68a92a2e8b799580b0c3cee038a03d97638451cc7f7bcaeb992c",
+      "request": {
+        "buffer_index": 0,
+        "indicator_path": "",
+        "indicator_sha256": "",
+        "job_id": "56feeb52575e41ffad7097e80fdbf045",
+        "kind": "builtin_ma",
+        "ma_period": 14,
+        "max_attempts": 10,
+        "protocol_version": 1,
+        "start": 1795068000,
+        "stop": 1796734800,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 20
+      },
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "56feeb52575e41ffad7097e80fdbf045",
+        "max_attempts": 10,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    {
+      "completion_marker_exists": false,
+      "request": {
+        "buffer_index": 0,
+        "indicator_path": "IndicatorLab\\ReferenceClose",
+        "indicator_sha256": "dd2a77c8667dc4e540b4e116cfd46d2644a7ba7ce37f218033b2aebbb49cd80e",
+        "job_id": "cd6072f35984474e919284cb4bf4ab02",
+        "kind": "custom_default",
+        "ma_period": 14,
+        "max_attempts": 10,
+        "protocol_version": 1,
+        "start": 1795068000,
+        "stop": 1796734800,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      },
+      "status": {
+        "attempt": 10,
+        "detail": "indicator handle unavailable: 4802",
+        "job_id": "cd6072f35984474e919284cb4bf4ab02",
+        "max_attempts": 10,
+        "protocol_version": 1,
+        "state": "failed"
+      }
+    },
+    {
+      "completion_marker_exists": false,
+      "request": {
+        "buffer_index": 0,
+        "indicator_path": "IndicatorLab\\ReferenceClose",
+        "indicator_sha256": "48eaef070053753193e695e3154eef5d88548313749e4d0dbd9d89a735e264f5",
+        "job_id": "b2effc5f10834a9fb83353208c211865",
+        "kind": "custom_default",
+        "ma_period": 14,
+        "max_attempts": 3,
+        "protocol_version": 1,
+        "start": 1795068000,
+        "stop": 1796734800,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      },
+      "status": {
+        "attempt": 3,
+        "detail": "indicator handle unavailable: 4802",
+        "job_id": "b2effc5f10834a9fb83353208c211865",
+        "max_attempts": 3,
+        "protocol_version": 1,
+        "state": "failed"
+      }
+    },
+    {
+      "bridge_version": "0.10",
+      "completion_marker_exists": true,
+      "data_sha256": "7cbb0e171a0506f0c1caf4ba43e6de1040c263dea8365afa86f0286b17d7d20e",
+      "manifest_sha256": "c9a6026526c957d44fae5913b86f612ce821cc5e09bc71dacbc0c13319783267",
+      "request": {
+        "buffer_index": 0,
+        "indicator_path": "",
+        "indicator_sha256": "",
+        "job_id": "f86b744342e643b1ba6ad4c92ad19247",
+        "kind": "builtin_ma",
+        "ma_period": 14,
+        "max_attempts": 3,
+        "protocol_version": 1,
+        "start": 1795068000,
+        "stop": 1796734800,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 20
+      },
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "f86b744342e643b1ba6ad4c92ad19247",
+        "max_attempts": 3,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    }
+  ],
+  "manual_data_window_confirmation": false,
+  "pytest": {
+    "errors": "0",
+    "failures": "0",
+    "hostname": "ASUS-TUF",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "59",
+    "time": "1.275",
+    "timestamp": "2026-12-08T16:04:20.331283+03:30"
+  },
+  "scope": "Phase 1 live pilot; custom loading pending updated worker reattachment",
+  "sha256": {
+    "artifacts/compile-IndicatorLabWorker.log": "1da8bfd6b3237fa1eba40b6b4453c5be2f290a33433055e5a9f5b0d34c24e3fa",
+    "artifacts/compile-ReferenceClose.log": "4201dd4959f7734c2cf75071846d3b82ee8f37f652efce7c22b389c8e4744acc",
+    "artifacts/mt5-pilot-data.png": "ce384550507f596c1e3f62daaccf7de831c3f3f7d4262e7d4f4c30b98c8d17c5",
+    "artifacts/mt5-pilot-reference-rates.parquet": "80e3a51edc975b30a0b269576c9b345d283107eb4c445764d840fa2438ac11c4",
+    "artifacts/mt5-pilot-returns.png": "34a73150e42114bc369a03b526004c5eedbc676f255ee38a0743b3910421b307",
+    "artifacts/pytest-live-pilot.xml": "94a9e4ad462a2ee97c33eb6be97ea7621e311d10e7347da1606abe2f0a8b63c0",
+    "build/mt5/IndicatorLabWorker.ex5": "ab2b84a1a06a504b9c045938df9991aa6e201597b3ec818da22f0d51b76716c4",
+    "build/mt5/ReferenceClose.ex5": "4f17df2189fbd9fc9e887c591b7c46f7fe8a5ad9705ed18cecd74a6dc3c4fea2",
+    "mt5/IndicatorLabWorker.mq5": "598d5bb60e4f623d766083477fab20a5733fba55755203d49fc4d675c278e61b",
+    "mt5/ReferenceClose.mq5": "a23d97dd80fbc860346fbe6546477fb4630a0e0c9d42f48615c9a20928c9a099"
+  },
+  "utc_mapping_verified": false
+}

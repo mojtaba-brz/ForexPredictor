@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-08",
+  "live_jobs": [
+    {
+      "bridge": "0.11",
+      "data_sha256": "baea8c2982b73acfbd77d4276eed6969f316de5f0fcc21ee8b8834c7b5b3ec7c",
+      "job_id": "d3a87882bc9143d7b733393301c7c7d2",
+      "manifest_sha256": "85c6d2cc5fb051e521e13afe8cee9f415257a9754104ced4c062ff207f6a607f",
+      "rows": 320,
+      "status": {
+        "attempt": 1,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "d3a87882bc9143d7b733393301c7c7d2",
+        "max_attempts": 3,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    {
+      "bridge": "0.11",
+      "data_sha256": "2db431c0f6d899e29616916f087f9e37570cf646bd397871d8287cb2fd6007f1",
+      "job_id": "8794cd87926f4357966bb1f3d14e45f0",
+      "manifest_sha256": "71467bc22199073d4a0c4a381b777dea4c809bb91c7da5d1ef2512b0620aaf3e",
+      "rows": 2,
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "8794cd87926f4357966bb1f3d14e45f0",
+        "max_attempts": 3,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    {
+      "bridge": "0.11",
+      "data_sha256": "2db431c0f6d899e29616916f087f9e37570cf646bd397871d8287cb2fd6007f1",
+      "job_id": "1a77e9ebe5df44469dc46b0cac488511",
+      "manifest_sha256": "51ee5a5d458d59f7a235990a9d8cbd71a7aed70f632078972bcfe320b3f2515d",
+      "rows": 2,
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "1a77e9ebe5df44469dc46b0cac488511",
+        "max_attempts": 3,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    }
+  ],
+  "powershell_wrapper_live_run": {
+    "action": "verified_lab_remove_and_reattach",
+    "binary_sha256": "ab2b84a1a06a504b9c045938df9991aa6e201597b3ec818da22f0d51b76716c4",
+    "chart": "EURUSD_o,M1",
+    "chart_handle": 856604,
+    "dialog": "IndicatorLabWorker 1.001 (EURUSD_o,M1)",
+    "expected_bridge": "0.11",
+    "log_note": "Journal not flushed yet; live probe verified the running bridge",
+    "old_worker_stopped": true,
+    "permission_states_left_unchanged": {
+      "10239": 0,
+      "10318": 1
+    },
+    "readiness_line": null,
+    "readiness_probe_job_id": "1a77e9ebe5df44469dc46b0cac488511",
+    "readiness_probe_rows": 2,
+    "reload_requested": true,
+    "running_bridge": "0.11",
+    "settings_changed": false,
+    "success": true,
+    "timestamp_utc": "2026-12-08T20:21:13.556411+00:00",
+    "worker": "IndicatorLabWorker"
+  },
+  "pytest": {
+    "errors": "0",
+    "failures": "0",
+    "hostname": "ASUS-TUF",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "67",
+    "time": "1.398",
+    "timestamp": "2026-12-08T23:52:38.251343+03:30"
+  },
+  "python_helper_live_run": {
+    "action": "verified_lab_remove_and_reattach",
+    "binary_sha256": "ab2b84a1a06a504b9c045938df9991aa6e201597b3ec818da22f0d51b76716c4",
+    "chart": "EURUSD_o,M1",
+    "chart_handle": 856604,
+    "dialog": "IndicatorLabWorker 1.001 (EURUSD_o,M1)",
+    "expected_bridge": "0.11",
+    "log_note": "Journal not flushed yet; live probe verified the running bridge",
+    "old_worker_stopped": true,
+    "permission_states_left_unchanged": {
+      "10239": 0,
+      "10318": 1
+    },
+    "readiness_line": null,
+    "readiness_probe_job_id": "8794cd87926f4357966bb1f3d14e45f0",
+    "readiness_probe_rows": 2,
+    "reload_requested": true,
+    "running_bridge": "0.11",
+    "settings_changed": false,
+    "success": true,
+    "timestamp_utc": "2026-12-08T20:19:27.297870+00:00",
+    "worker": "IndicatorLabWorker"
+  },
+  "reference_verification": {
+    "bridge_version": "0.11",
+    "buffer_matches_close_exactly": true,
+    "diagnostics": {
+      "clock_semantics": "MQL5 raw source datetime; broker wall-clock/UTC mapping UNVERIFIED",
+      "constant_buffer": false,
+      "gap_count": 3,
+      "irregular_spacing_count": 3,
+      "missing_buffer_rows": 0,
+      "negative_price_rows": 0,
+      "range_coverage": "observed bars only; requested boundary coverage unverified",
+      "rows": 320,
+      "synthetic": false,
+      "utc_mapping_verified": false,
+      "warmup_rows": 0
+    },
+    "job_id": "d3a87882bc9143d7b733393301c7c7d2",
+    "rows": 320
+  },
+  "scope": "Guarded user-invoked lab-worker reload, no Phase 2 development; no orders or security changes",
+  "sha256": {
+    "artifacts/pytest-worker-automation.xml": "c918d688c96cab86c18ebf75e9d8ea980b7b613787a2fefe7731e09855af968f",
+    "scripts/attach_mt5_worker.py": "90f7973cf0c7d28a8c60547eb6b35b86c26fbee7284e3aec57ed69585d12f258",
+    "scripts/reload-worker.ps1": "e6f04c04f77f231564e457425720bd26daafd4a21c7826c18a142a1cb63a6f7f",
+    "scripts/requirements-windows-ui.txt": "f934302e73422700b32e37f31d5dc4ae42a42ea8543aa1ffecfa332014e2a57a",
+    "tests/unit/test_worker_ui_guards.py": "70f08292de8a90fd38723972b764c5710c2d2a137b86e60ee5e673d4868322ae"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "clock_semantics": "synthetic integer source clock; no broker or UTC claim",
+  "data_sha256": "ad5ff32734a1f7eb90ba72c288d6d3b1b684696bf6b83b9423510e8e24874be5",
+  "extracted_at": "2026-12-08T00:00:00Z",
+  "indicator": {
+    "availability_lag_bars": 0,
+    "buffer_index": 0,
+    "configuration_id": "a28dd4c3b140099b0568ea6607d44722f63d3cae4b2291b5b0c2c1ee39c4ebc1",
+    "extraction_mode": "historical_non_repainting_assumed",
+    "indicator_sha256": null,
+    "kind": "synthetic_reference",
+    "plot_shift": 0,
+    "relative_path": "",
+    "role": "synthetic_causal_driver",
+    "sha256": null,
+    "typed_parameters": []
+  },
+  "protocol_version": 1,
+  "provenance": {
+    "gap_before_index": 12,
+    "generator": "indicator_lab.fixtures:v1",
+    "known_relation": "next close percentage return = 0.1 * previous declared driver",
+    "missing_buffer_indices": [
+      0,
+      9
+    ],
+    "seed": 0,
+    "utc_mapping_verified": false
+  },
+  "row_count": 36,
+  "snapshot_time": 1704369600,
+  "source_id": "synthetic-fixture-v1",
+  "symbol": "EURUSD",
+  "synthetic": true,
+  "timeframe": "H1",
+  "warmup_rows": 2
+}

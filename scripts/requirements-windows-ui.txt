@@ -1,0 +1,5 @@
+# Optional Windows development helper; not a runtime application dependency.
+pywinauto==0.6.9
+pywin32==312
+comtypes==1.5.0
+six==1.17.0

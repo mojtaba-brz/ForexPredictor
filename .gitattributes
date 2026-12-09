@@ -1,0 +1,14 @@
+# Keep application source portable and stable across Windows checkouts.
+*.py text eol=lf
+*.mq5 text eol=lf
+*.ps1 text eol=lf
+*.toml text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# These are byte-sensitive inputs/evidence, not editable text exports.
+MT5_Indicator_Research_Lab_Codex_Spec.md -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+examples/synthetic/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+docs/evidence/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

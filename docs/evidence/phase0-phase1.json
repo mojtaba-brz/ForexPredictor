@@ -1,0 +1,62 @@
+{
+  "compiler": {
+    "file_version": "5.0.0.6230",
+    "reference": "0 errors, 0 warnings, 425 ms",
+    "worker": "0 errors, 0 warnings, 1284 ms"
+  },
+  "eligible_rows": {
+    "1": 32,
+    "10": 23,
+    "2": 31,
+    "3": 30,
+    "5": 28
+  },
+  "gui": {
+    "image_visually_inspected": true,
+    "interactive_acceptance": false,
+    "platform": "offscreen",
+    "rows": 36,
+    "tabs": 10
+  },
+  "mt5_api_observation": {
+    "attempts": 3,
+    "result": [
+      -10005,
+      "IPC timeout"
+    ],
+    "runtime_extraction_executed": false
+  },
+  "packages": {
+    "MetaTrader5": "5.0.6090",
+    "PySide6": "6.10.1",
+    "duckdb": "1.4.3",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "22.0.0",
+    "pytest": "9.1.1"
+  },
+  "pytest": {
+    "errors": "0",
+    "failures": "0",
+    "hostname": "ASUS-TUF",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "57",
+    "time": "1.305",
+    "timestamp": "2026-12-08T14:38:39.436394+03:30"
+  },
+  "python": "3.10.0 x64",
+  "scope": "Phase 0 and smallest Phase 1 offline slice; terminal integration not accepted",
+  "sha256": {
+    "MT5_Indicator_Research_Lab_Codex_Spec.md": "2c252bc3d9d5588589490ceaa0b89245659e2d0d3a69e7c64db0103ee6c7af21",
+    "artifacts/compile-IndicatorLabWorker.log": "78aed7302af959e5c49a069effa0f10d0efb1d2610bff07c38c8cef6e1aa86e1",
+    "artifacts/compile-ReferenceClose.log": "7fb9df489bdb53428d6033b00b635e61e280f159c3bd7480acc77049788b4242",
+    "artifacts/gui-smoke.png": "17a83c8855503a5a2dcf93afc441113ef62249ac1c851bddc772a7270723c00e",
+    "artifacts/pytest.xml": "eb962e17dfed93f1388d4be4d8e025fc9c62f3f67ab3712027c14dfaf98d4f55",
+    "examples/synthetic/manifest.json": "d368c7150a3f70b7c5314cdf294597f4563f3ca10abf03110568bc53bfca7125",
+    "mt5/IndicatorLabWorker.mq5": "e227be913055130b66bed7e7de13a748ed18937827f2eba71bef762e2e93ce10",
+    "mt5/ReferenceClose.mq5": "a23d97dd80fbc860346fbe6546477fb4630a0e0c9d42f48615c9a20928c9a099"
+  },
+  "synthetic_dataset_id": "97c67807b04505fb189aa254f026040a4da8e829f2bda97f1a55cda53a77f3b7",
+  "user_local_date": "2026-12-08"
+}

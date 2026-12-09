@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mt5-indicator-lab"
+version = "0.1.0"
+description = "Local, research-only MT5 indicator laboratory"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+  "numpy==1.26.4", "pandas==2.3.3", "pyarrow==22.0.0",
+  "duckdb==1.4.3", "PySide6==6.10.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.1.1"]
+mt5 = ["MetaTrader5==5.0.6090; platform_system == 'Windows'"]
+
+[project.scripts]
+indicator-lab = "indicator_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

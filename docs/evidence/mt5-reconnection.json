@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-08",
+  "trigger": "owner forcibly closed frozen terminal and requested retry",
+  "agent_terminated_terminal": false,
+  "package_changed": false,
+  "settings_changed": false,
+  "auto_initialize": {
+    "call": "mt5.initialize()",
+    "package": "5.0.6090",
+    "initialized": true,
+    "elapsed_seconds": 3.703,
+    "version": [
+      500,
+      6230,
+      "25 Sep 2026"
+    ],
+    "terminal": {
+      "build": 6230,
+      "connected": true,
+      "path": "C:\\Program Files\\MetaTrader 5",
+      "data_path": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075",
+      "maxbars": 100000000
+    },
+    "symbol_count": 376,
+    "eurusd_candidates": [
+      {
+        "name": "EURUSD_o",
+        "visible": true
+      }
+    ],
+    "history_probe": {
+      "symbol": "EURUSD_o",
+      "timeframe": "H1",
+      "requested_closed_bars": 10,
+      "rows": 10,
+      "error": null,
+      "first_bar_source_timestamp": 1796698800,
+      "last_bar_source_timestamp": 1796731200,
+      "all_close_prices_positive": true
+    }
+  },
+  "explicit_initialize": {
+    "timestamp_utc": "2026-12-08T11:52:04.597633+00:00",
+    "python": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\.venv\\Scripts\\python.exe",
+    "bits": 64,
+    "desktop": "Default",
+    "pid": 23476,
+    "package": "5.0.6090",
+    "package_path": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\.venv\\lib\\site-packages\\MetaTrader5\\__init__.py",
+    "terminal_executable": "C:\\Program Files\\MetaTrader 5\\terminal64.exe",
+    "timeout_ms": 60000,
+    "initialized": true,
+    "elapsed_seconds": 0.0,
+    "terminal": {
+      "build": 6230,
+      "connected": true,
+      "path": "C:\\Program Files\\MetaTrader 5",
+      "data_path": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075",
+      "maxbars": 100000000
+    },
+    "version": [
+      500,
+      6230,
+      "25 Sep 2026"
+    ],
+    "symbol_count": 376,
+    "eurusd_candidates": [
+      "EURUSD_o"
+    ],
+    "closed_bar_probe": {
+      "symbol": "EURUSD_o",
+      "timeframe": "H1",
+      "start_position": 1,
+      "rows": 10,
+      "error": null
+    }
+  },
+  "application_discovery": {
+    "connected": true,
+    "build": 6230,
+    "data_path": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075",
+    "terminal_id": "dd8bfc17576a8531",
+    "symbol_count": 376,
+    "elapsed_seconds_observed": 0.125
+  },
+  "source_report_sha256": {
+    "artifacts/mt5-reconnect-auto.json": "d5e6a667a6ae1a654f6d51b5f09fb3a8879624cf681f624c9de3c90c527ce894",
+    "artifacts/mt5-reconnect-explicit.json": "194846b11f00bd02a56cdea64148e9086eeb87eabc6cc0d3692a8c5b301b5e41",
+    "artifacts/mt5-project-discovery-reconnected.json": "1910fee1ec7f365a8257f8b936cf1a7ac8a1b2fe159d301f795c01abadd97a23"
+  },
+  "scope_limit": "Python access and ten closed bars verified; MQL custom-buffer extraction not verified"
+}
