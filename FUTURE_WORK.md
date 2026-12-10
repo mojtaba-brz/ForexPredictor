@@ -3,7 +3,10 @@
 ## Final acceptance priorities (2026-12-10)
 
 - Indicator settings can be backed up and merged with exact-binary rebinding.
-  Add a complete research-data backup and safe holdout-ledger restoration;
+  Protection archives retain the ledger and conservatively merge exposure
+  intervals, treating imported final reservations as consumed. They do not
+  recreate runnable plans or restore research files. Complete coordinated
+  research-data backup/relocation, safe plan recovery and GUI acceptance;
   settings backups intentionally exclude results and exposure records.
 
 - Windows portable test builds start and run synthetic analysis from their own
