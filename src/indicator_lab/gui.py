@@ -92,6 +92,7 @@ class MainWindow(QMainWindow):
         menu.addAction('Back up research data...',lambda:self.open_workspace_backup(False))
         menu.addAction('Restore research archive...',lambda:self.open_workspace_backup(True))
         menu.addAction('Reuse recovered discovery plan...',self.reuse_recovered_batch)
+        menu.addAction('Reuse recovered extraction plan...',self.reuse_recovered_extraction)
         self.backup_button.setMenu(menu);header_layout.addWidget(self.backup_button)
         self.next_step=QPushButton('Set up MT5');primary(self.next_step);self.next_index=0
         self.next_step.clicked.connect(lambda:self.tabs.setCurrentIndex(self.next_index));header_layout.addWidget(self.next_step)
@@ -276,6 +277,21 @@ class MainWindow(QMainWindow):
         self.batch.status.setText('Verifying recovered sources and registering a new discovery family...')
         self.batch.start(lambda worker:register_recovered_discovery(folder,identity,self.batch.store,
             declaration=declaration,cancelled=worker.isInterruptionRequested),self.batch.planned)
+
+    def reuse_recovered_extraction(self):
+        if self.workspace_busy():
+            self.statusBar().showMessage('Finish or cancel the current operation before recovering an extraction plan.');return
+        folder=QFileDialog.getExistingDirectory(self,'Select recovered research folder')
+        if not folder:return
+        from .workspace_backup_gui import RecoveredExtractionDialog
+        from .recovered_extraction import register_recovered_extraction
+        dialog=RecoveredExtractionDialog(folder,self);dialog.exec()
+        if not dialog.plan_id:return
+        identity,reference,declaration=dialog.plan_id,dialog.reference,dialog.confirm.text()
+        self.tabs.setCurrentIndex(9);self.history_workspace.setCurrentWidget(self.extractions)
+        self.extractions.status.setText('Verifying the recovered reference and registering a new extraction family...')
+        self.extractions.work(lambda worker:register_recovered_extraction(folder,identity,self.extractions.store,reference,
+            active_ledger=self.locks_path,declaration=declaration,cancelled=worker.isInterruptionRequested),self.extractions.planned)
 
     def update_navigation(self,index):
         if index<0:return

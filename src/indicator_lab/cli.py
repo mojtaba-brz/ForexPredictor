@@ -90,6 +90,12 @@ def parser() -> argparse.ArgumentParser:
     recovered_plan.add_argument('--database',type=Path,default=Path('data/batches.sqlite3'))
     recovered_plan.add_argument('--active-ledger',type=Path,required=True)
     recovered_plan.add_argument('--declaration',required=True)
+    recovered_extractions=workspace_actions.add_parser('list-extractions',help='list completed archived extraction plans')
+    recovered_extractions.add_argument('folder',type=Path);recovered_extractions.add_argument('--offset',type=int,default=0)
+    recovered_extraction=workspace_actions.add_parser('reuse-extraction',help='register a new exact extraction family; never run it automatically')
+    recovered_extraction.add_argument('folder',type=Path);recovered_extraction.add_argument('plan_id');recovered_extraction.add_argument('--reference',type=Path,required=True)
+    recovered_extraction.add_argument('--database',type=Path,default=Path('data/extractions.sqlite3'));recovered_extraction.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
+    recovered_extraction.add_argument('--active-ledger',type=Path,required=True);recovered_extraction.add_argument('--declaration',required=True)
     profile_import = config_commands.add_parser("from-profile")
     profile_import.add_argument("location_id")
     profile_import.add_argument("profile", type=Path)
@@ -228,12 +234,20 @@ def main(argv: list[str] | None = None) -> int:
             elif args.workspace_action=='list-discovery':
                 from .recovered_discovery import recovered_batches
                 result=recovered_batches(args.folder,offset=args.offset)
-            else:
+            elif args.workspace_action=='reuse-discovery':
                 from .batch import BatchStore
                 from .recovered_discovery import register_recovered_discovery
                 result={'batch_id':register_recovered_discovery(args.folder,args.batch_id,
                     BatchStore(args.database,args.active_ledger),declaration=args.declaration),
                     'final_plans_restored':False}
+            elif args.workspace_action=='list-extractions':
+                from .recovered_extraction import recovered_extractions
+                result=recovered_extractions(args.folder,offset=args.offset)
+            else:
+                from .extraction_batches import ExtractionStore
+                from .recovered_extraction import register_recovered_extraction
+                result={'plan_id':register_recovered_extraction(args.folder,args.plan_id,ExtractionStore(args.database,args.library),args.reference,
+                    active_ledger=args.active_ledger,declaration=args.declaration),'old_attempts_reused':False}
             print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'probe-buffers':
             from .probing import probe_buffers

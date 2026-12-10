@@ -174,3 +174,49 @@ class RecoveredBatchDialog(QDialog):
     def choose(self):
         if self.register.isEnabled():
             self.batch_id=self.choices.currentData();self.accept()
+
+
+class RecoveredExtractionDialog(QDialog):
+    """Select a completed historical family and a verified reference bundle."""
+    def __init__(self,folder,parent=None):
+        super().__init__(parent);self.folder=Path(folder);self.plan_id=None;self.reference=None;self.offset=0;self.total=0
+        self.setWindowTitle('Reuse recovered extraction plan');self.resize(570,250);layout=QVBoxLayout(self)
+        note=QLabel('Register a new extraction with the original settings and same terminal/feed. Old attempts are never resumed. Archived exposure protections merge into the current workspace, and archived holdouts remain consumed. Review the new plan before running it.')
+        note.setWordWrap(True);layout.addWidget(note)
+        self.choices=QComboBox();layout.addWidget(self.choices)
+        row=QHBoxLayout();self.previous=QPushButton('Previous');self.next=QPushButton('Next');self.page=QLabel()
+        row.addWidget(self.previous);row.addWidget(self.next);row.addWidget(self.page,1);layout.addLayout(row)
+        self.previous.clicked.connect(lambda:self.load_page(max(0,self.offset-100)));self.next.clicked.connect(lambda:self.load_page(self.offset+100))
+        self.references=QComboBox();layout.addWidget(self.references)
+        self.confirm=QCheckBox('Other workspace writers are stopped; register a new extraction without resuming old attempts.');layout.addWidget(self.confirm)
+        self.status=QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
+        row=QHBoxLayout();row.addStretch();close=QPushButton('Cancel');close.clicked.connect(self.reject);row.addWidget(close)
+        self.register=QPushButton('Register new extraction');primary(self.register);self.register.clicked.connect(self.choose);row.addWidget(self.register);layout.addLayout(row)
+        self.confirm.toggled.connect(self.update_controls);self.choices.currentIndexChanged.connect(self.update_controls);self.references.currentIndexChanged.connect(self.update_controls)
+        try:
+            from .workspace_backup import recovered_source_choices
+            from .storage import load_bundle
+            sources=recovered_source_choices(self.folder)
+            if len(sources)>100:raise ValueError('More than 100 recovered references; use the bounded CLI selection')
+            for source in sources:
+                dataset=load_bundle(Path(source['path']))
+                if dataset.dataset_id!=source['dataset_id']:raise ValueError('Recovered reference identity changed')
+                self.references.addItem(dataset.manifest['symbol']+' | '+dataset.manifest['timeframe'],source['path'])
+        except Exception as error:self.references.clear();self.status.setText('Cannot read recovered references: '+str(error))
+        self.load_page(0)
+
+    def update_controls(self,*_):
+        self.register.setEnabled(self.choices.currentData() is not None and self.references.currentData() is not None and self.confirm.isChecked())
+
+    def load_page(self,offset):
+        from .recovered_extraction import recovered_extractions
+        self.choices.clear()
+        try:
+            packet=recovered_extractions(self.folder,offset=offset);self.offset=offset;self.total=packet['total']
+            for row in packet['rows']:self.choices.addItem(row['created'][:19]+' | completed',row['id'])
+            self.page.setText(f'{min(self.total,self.offset+1)}–{min(self.total,self.offset+100)} of {self.total}')
+        except Exception as error:self.total=0;self.status.setText('Cannot read recovered extraction plans: '+str(error))
+        self.previous.setEnabled(self.offset>0 and self.total>0);self.next.setEnabled(self.offset+100<self.total);self.update_controls()
+
+    def choose(self):
+        if self.register.isEnabled():self.plan_id=self.choices.currentData();self.reference=self.references.currentData();self.accept()

@@ -33,7 +33,7 @@ class ExtractionStore:
         with self.db() as db:return [dict(r) for r in db.execute('SELECT * FROM jobs WHERE plan=? ORDER BY ordinal',(plan,))]
     def recent(self):
         with self.db() as db:return [dict(r) for r in db.execute('SELECT * FROM plans ORDER BY created DESC LIMIT 100')]
-    def plan(self,parameter_plan,data_path,reference,buffers,symbols,timeframes,start,stop,*,warmup_rows=100,budget=100,reuse_snapshots=False,buffer_declaration=''):
+    def plan(self,parameter_plan,data_path,reference,buffers,symbols,timeframes,start,stop,*,warmup_rows=100,budget=100,reuse_snapshots=False,buffer_declaration='',_pending_verification=False):
         plan_id=uuid.uuid4().hex;data_path=Path(data_path).resolve()
         settings={'parameter_plan':parameter_plan.to_dict(),'data_path':str(data_path),'reference_source_id':reference['source_id'],
             'reference_terminal_id':reference['provenance']['terminal_id'],'synthetic_reference':reference['synthetic'],'buffers':[asdict(b) for b in buffers],
@@ -58,7 +58,7 @@ class ExtractionStore:
                     encoded=canonical_json(spec);registered_bytes+=len(encoded)
                     if registered_bytes>32*1024**2:raise ValueError('Extraction request registry exceeds the explicit 32 MiB plan budget')
                     key=digest(encoded);rows.append((plan_id,len(rows),key,encoded.decode(),'planned',None,None,None))
-            with self.db() as db:db.executemany('INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)',rows);db.execute("UPDATE plans SET status='ready' WHERE id=?",(plan_id,));self.event(db,plan_id,None,'planned',str(len(rows)))
+            with self.db() as db:db.executemany('INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)',rows);db.execute('UPDATE plans SET status=? WHERE id=?',('recovering' if _pending_verification else 'ready',plan_id));self.event(db,plan_id,None,'planned',str(len(rows)))
             return plan_id
         except Exception as error:
             with self.db() as db:db.execute("UPDATE plans SET status='rejected',error=? WHERE id=?",(str(error),plan_id));self.event(db,plan_id,None,'planning_rejected',str(error))
@@ -81,7 +81,7 @@ class ExtractionStore:
         with BatchStore(self.path,self.path).runner_lock():
             with self.db() as db:
                 plan=db.execute('SELECT * FROM plans WHERE id=?',(plan_id,)).fetchone()
-                if plan is None or plan['status']=='rejected':raise ValueError('Choose an accepted extraction plan')
+                if plan is None or plan['status'] not in ('ready','running','paused','waiting','completed'):raise ValueError('Choose an accepted extraction plan')
                 settings=json.loads(plan['request']);db.execute("UPDATE plans SET status='running' WHERE id=?",(plan_id,));self.event(db,plan_id,None,'run_or_resume')
             jobs=self.jobs(plan_id)
             for i,job in enumerate(jobs):
