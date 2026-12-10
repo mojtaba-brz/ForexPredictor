@@ -1,5 +1,26 @@
 # Test and reproduction instructions
 
+## Research campaign history regression
+
+The Research stages campaign selector exposes 100 metadata rows at a time,
+with Previous/Next navigation and literal search by campaign label or ID.
+Refreshing locates the selected identity even after more recent campaigns
+push it outside the first page. The selected campaign's full definition is
+loaded only when selected. A search with no matches clears the selection
+and disables stage execution.
+
+Unit tests exercise 205 retained metadata records, timestamp ties, page
+boundaries, literal wildcard characters and older-ID relocation. The existing
+synthetic Qt discovery/refinement/final validation test also exercises old
+selection retention and search recovery. Run the focused checks with:
+
+~~~powershell
+python -m pytest -q tests/unit/test_campaign_history.py tests/integration/test_research_stages_gui.py
+~~~
+
+These checks do not establish native MT5 acceptance or large scientific
+workload performance. Other saved history selectors are unchanged.
+
 ## Automated Windows regression gate
 
 The [Windows regression workflow](../.github/workflows/windows-regression.yml)
