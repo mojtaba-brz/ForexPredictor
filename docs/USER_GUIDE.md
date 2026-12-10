@@ -1,5 +1,39 @@
 # Using the current pilot yourself
 
+## Back up and recover research data
+
+Use **Backups → Back up research data**. Stop other instances and research
+jobs, then choose a ZIP destination outside the workspace. The archive
+includes retained workspace files, SQLite snapshots, exposure history, and
+validated dataset bundles referenced by saved validation/extraction/discovery
+plans or currently opened in the GUI. Missing sources are listed in the
+manifest. Other external artifacts, unregistered files and unfinished native
+jobs are not captured automatically.
+
+**Backups → Restore research archive** verifies every archived file and
+recovers into a new folder. It does not replace the active workspace. Newer
+exposure history is merged, never overwritten; completed final result files
+are reconnected only when their checksummed family matches. Archived unfinished
+reservations are never reopened. The recovery marker records original and
+recovered source paths. Historical absolute paths, executable workflows and
+immutable plan definitions are not silently rebound. Review the recovery map
+before reusing files; do not treat independently restored ledgers as proof
+of fresh data.
+
+For offline/clean-machine recovery, stop all writers first:
+
+```powershell
+python -m indicator_lab.cli workspace-backup export research.zip --declaration "All workspace writers stopped"
+python -m indicator_lab.cli workspace-backup restore research.zip recovered --active-ledger data/research_locks.sqlite3 --declaration "Latest known archive; archived reservations consumed"
+```
+
+On a genuinely new installation without an existing ledger, use
+`--new-workspace` instead of `--active-ledger`. This cannot attest to any
+inspection after the saved archive or outside the application. Add
+`--include-bundle PATH` to export for additional known external datasets.
+The recovered folder is archival; activating a relocated project and
+resuming workflows still requires explicit path/identity review.
+
 ## Research protection archives (advanced backup utility)
 
 Close any running research and retain the latest archive with your data backups.
