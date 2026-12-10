@@ -34,8 +34,19 @@ On a genuinely new installation without an existing ledger, use
 `--new-workspace` instead of `--active-ledger`. This cannot attest to any
 inspection after the saved archive or outside the application. Add
 `--include-bundle PATH` to export for additional known external datasets.
-The recovered folder is archival; activating a relocated project and
-resuming workflows still requires explicit path/identity review.
+Use **Backups → Reuse recovered discovery plan** to choose a saved discovery
+batch from a recovered folder. This creates a new, non-executed batch using
+the current workspace and ledger. Recovered dataset IDs, original trial
+settings and discovery row counts must match. A changed scope, missing
+source or historical protected-prefix view is rejected; do not broaden the
+original plan automatically. The original registry remains unchanged.
+Review the new batch and click Run when ready. Final holdouts, native
+extraction jobs and campaign workflows are never resumed from the archive.
+
+For scripting, use `workspace-backup list-discovery recovered` or
+`workspace-backup reuse-discovery recovered BATCH_ID --active-ledger data/research_locks.sqlite3 --declaration "Discovery only; all writers stopped"`
+with `python -m indicator_lab.cli`. Complete relocated workspace activation
+and automatic recovery of native workflows remain separate requirements.
 
 ## Research protection archives (advanced backup utility)
 

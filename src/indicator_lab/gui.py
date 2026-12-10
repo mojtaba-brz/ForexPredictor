@@ -91,6 +91,7 @@ class MainWindow(QMainWindow):
         self.backup_button=QPushButton('Backups');menu=QMenu(self.backup_button)
         menu.addAction('Back up research data...',lambda:self.open_workspace_backup(False))
         menu.addAction('Restore research archive...',lambda:self.open_workspace_backup(True))
+        menu.addAction('Reuse recovered discovery plan...',self.reuse_recovered_batch)
         self.backup_button.setMenu(menu);header_layout.addWidget(self.backup_button)
         self.next_step=QPushButton('Set up MT5');primary(self.next_step);self.next_index=0
         self.next_step.clicked.connect(lambda:self.tabs.setCurrentIndex(self.next_index));header_layout.addWidget(self.next_step)
@@ -260,6 +261,21 @@ class MainWindow(QMainWindow):
         dialog.exec()
         if dialog.selected_source:
             self.load_path(Path(dialog.selected_source['path']),expected_dataset_id=dialog.selected_source['dataset_id'])
+
+    def reuse_recovered_batch(self):
+        if self.workspace_busy():
+            self.statusBar().showMessage('Finish or cancel the current operation before recovering a discovery plan.');return
+        folder=QFileDialog.getExistingDirectory(self,'Select recovered research folder')
+        if not folder:return
+        from .workspace_backup_gui import RecoveredBatchDialog
+        from .recovered_discovery import register_recovered_discovery
+        dialog=RecoveredBatchDialog(folder,self);dialog.exec()
+        if not dialog.batch_id:return
+        identity=dialog.batch_id;declaration=dialog.confirm.text()
+        self.tabs.setCurrentIndex(9);self.history_workspace.setCurrentWidget(self.batch)
+        self.batch.status.setText('Verifying recovered sources and registering a new discovery family...')
+        self.batch.start(lambda worker:register_recovered_discovery(folder,identity,self.batch.store,
+            declaration=declaration,cancelled=worker.isInterruptionRequested),self.batch.planned)
 
     def update_navigation(self,index):
         if index<0:return

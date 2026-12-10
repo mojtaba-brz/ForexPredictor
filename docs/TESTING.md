@@ -1,5 +1,13 @@
 # Test and reproduction instructions
 
+## Recovered discovery regression
+
+`python -m pytest -q tests/unit/test_recovered_discovery.py tests/integration/test_workspace_backup_gui.py`
+covers new-identity registration from moved datasets, semantic family
+matching, immutable archived registries, explicit acknowledgement, current
+ledger use, changed scope and identity rejection, cancellation and CLI.
+Native workflow relocation and interactive Windows acceptance remain open.
+
 ## Research workspace backup regression
 
 `python -m pytest -q tests/unit/test_workspace_backup.py tests/integration/test_workspace_backup_gui.py tests/unit/test_protection_backup.py`

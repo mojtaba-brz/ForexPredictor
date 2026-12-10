@@ -454,7 +454,7 @@ def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=l
             'recovered_sources':recovered_source_choices(destination)}
 
 
-def recovered_source_choices(destination):
+def recovered_source_choices(destination,*,include_aliases=False):
     """List pinned recovered sources without displaying any research values.
 
     Older archives without a recorded dataset identity are not offered by this
@@ -487,7 +487,7 @@ def recovered_source_choices(destination):
             if not path.is_dir() or not path.resolve(strict=True).is_relative_to(data.resolve(strict=True)):
                 continue
         except OSError:continue
-        if (path,identity) in seen:continue
+        if not include_aliases and (path,identity) in seen:continue
         seen.add((path,identity))
         choices.append({'original_path':original,'path':str(path),'dataset_id':identity})
     return choices
