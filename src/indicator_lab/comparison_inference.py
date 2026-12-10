@@ -9,7 +9,7 @@ import pandas as pd
 
 from .domain import canonical_json,digest
 from .research import describe_outcomes
-from .statistics import (ReliabilitySpec,stable_mean,finite,hac_interval,ordinary_paired_reference,
+from .statistics import (ReliabilitySpec,stable_mean,finite,hac_interval,ordinary_paired_reference,ORDINARY_REFERENCE_POLICY,
     adjust_family,complete_informative_blocks)
 
 
@@ -265,7 +265,7 @@ def analyse_contrasts(samples,spec=ReliabilitySpec(),*,cancelled=lambda:False,pr
     for row in table.itertuples():ci.loc[ci.trial_id.eq(row.trial_id)&ci.method.str.startswith('HAC'),'adjusted_p']=row.adjusted_p
     supported=ci.groupby('trial_id').low.apply(lambda values:values.notna().any())
     table['trial_status']=['valid' if supported.get(row.trial_id,False) else 'empty' if row.n==0 else 'excluded' for row in table.itertuples()]
-    metadata={'engine':'comparison-inference.v1','specification':spec.to_dict(),'family':family,'bootstrap':bootstrap_meta,
+    metadata={'engine':'comparison-inference.v1','ordinary_reference_policy':ORDINARY_REFERENCE_POLICY,'specification':spec.to_dict(),'family':family,'bootstrap':bootstrap_meta,
         'samples':[{'sample_id':s.sample_id,**s.definition} for s in samples],
         'warnings':['Nominal pointwise coverage is approximate; finite-sample error and block/lag sensitivity can be material.']+
             (['Fewer than 10 expected bootstrap replicates in each confidence tail'] if spec.replicates*(1-spec.confidence)/2<10 else []),
@@ -280,7 +280,7 @@ def analyse_contrasts(samples,spec=ReliabilitySpec(),*,cancelled=lambda:False,pr
             'Repeated/preselected previews are exploratory; no frozen multi-run family or locked final holdout yet',
             'No independent-groups Welch test is inferred for shared market observations; no cross-indicator combination or profitability claim'],
         'libraries':{name:version(name) for name in ('numpy','pandas','scipy','statsmodels','arch')}}
-    metadata['preview_id']=digest(canonical_json({'samples':[s.sample_id for s in samples],'family':family['family_id'],'engine':metadata['engine']}))
+    metadata['preview_id']=digest(canonical_json({'samples':[s.sample_id for s in samples],'family':family['family_id'],'engine':metadata['engine'],'ordinary_reference_policy':ORDINARY_REFERENCE_POLICY}))
     return {'summary':table,'intervals':ci,'draws':pd.concat(draws,ignore_index=True),'influences':pd.concat(influences,ignore_index=True) if influences else
         pd.DataFrame(columns=['decision_timestamp','cohort_id','sample_id','trial_id','influence']),
         'samples':pd.concat([s.frame.assign(sample_id=s.sample_id) for s in samples],ignore_index=True),'metadata':metadata}

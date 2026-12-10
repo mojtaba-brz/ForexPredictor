@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - ordinary-reference precision guard (2026-12-10)
+
+- Withhold ordinary t-reference intervals/p-values for exactly constant or
+  precision-limited differences, with an explicit reason and versioned policy.
+  A reproduced frozen-loss case previously emitted a warning and spurious tiny
+  p-value solely from rounded variance of six identical differences.
+- Preserve primary HAC/bootstrap methods, multiplicity and descriptive effects.
+  Verify moments and a closed-form Student t tail independently using Decimal.
+
 ## Unreleased - automatic known output setup (2026-12-10)
 
 - Apply exact-binary output layout contracts for Waddah and five reference

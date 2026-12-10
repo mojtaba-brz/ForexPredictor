@@ -1,5 +1,20 @@
 # Test and reproduction instructions
 
+## Ordinary-reference precision regression
+
+Run `scripts/validate_reference_precision.py --output artifacts/reference-precision-NEW`
+with the project Python. It requires a fresh directory, records every input and
+100-digit Decimal reference, and treats RuntimeWarning as error. The exact
+observed constant-loss case, a one-ULP variation case and three scale checks pass.
+Focused strict tests: 24 passed in 6.47s; the final five independent precision
+tests also passed in 0.77s. Tests check explicit N/A reasons rather than suppressing
+warnings or choosing favourable estimates. Full final strict suite: **532 passed
+in 192.68s**, exit 0, no warnings. RuntimeWarning was treated as error.
+Evidence: artifacts/pytest-reference-precision-final.xml. The first strict gate
+found three changed error-message contracts; existing wording was restored without
+changing those tests. An intermediate mixed-null export warning was eliminated
+by storing the policy in metadata rather than adding a sparse interval column.
+
 ## Automatic known outputs (2026-12-10)
 
 Run the isolated native workflow with the normal research worker already active:

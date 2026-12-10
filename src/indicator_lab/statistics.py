@@ -14,6 +14,7 @@ from .research import describe_outcomes
 METRICS=('p_up','baseline_p_up','lift_up_pp','relative_lift_up','mean_return_pct',
          'baseline_mean_return_pct','mean_excess_return_pct','median_return_pct','correlation')
 NULLS={'lift_up_pp':0.,'relative_lift_up':1.,'mean_return_pct':0.,'mean_excess_return_pct':0.,'correlation':0.}
+ORDINARY_REFERENCE_POLICY='ordinary-t.v2-explicit-precision-guard'
 BOUNDS={'p_up':(0.,1.),'baseline_p_up':(0.,1.),'lift_up_pp':(-100.,100.),'relative_lift_up':(0.,None),'correlation':(-1.,1.)}
 BOUNDS.update(conditional_up_gap_pp=(-100.,100.),paired_accuracy_gap_pp=(-100.,100.))
 UNITS={name:('probability' if name in ('p_up','baseline_p_up') else 'percentage points' if name=='lift_up_pp' else
@@ -191,11 +192,28 @@ def hac_interval(point,scores,lags,confidence=.95,*,correction=True,metric='mean
     return result
 
 
+def ordinary_variation_reason(values,degenerate_reason):
+    """Detect exact constancy before rounding a mean can create fake variation.
+
+    For near-constant samples retain SciPy 1.15's 10-epsilon relative-deviation
+    diagnostic as an explicit unavailable reason, rather than suppressing it.
+    Inputs here are finite and scaled, with at least two observations.
+    """
+    if np.ptp(values)==0:return degenerate_reason
+    mean=float(np.mean(values))
+    if np.max(np.abs(values-mean)) < 10*np.finfo(float).eps*abs(mean):
+        return 'Ordinary-reference variation is below the floating-point precision diagnostic; interval and p-value unavailable'
+    return None
+
+
 def ordinary_mean_reference(values,confidence=.95):
     values=np.asarray(values,dtype=float)
     result={'low':None,'high':None,'standard_error':None,'p_value':None,'reason':None}
     if len(values)<2 or not np.isfinite(values).all():result['reason']='Fewer than two finite observations';return result
-    scale=float(np.max(np.abs(values))) or 1.;scaled=values/scale;se=float(np.std(scaled,ddof=1)/np.sqrt(len(values))*scale)
+    scale=float(np.max(np.abs(values))) or 1.;scaled=values/scale
+    result['reason']=ordinary_variation_reason(scaled,'Degenerate or nonfinite ordinary mean variation')
+    if result['reason']:return result
+    se=float(np.std(scaled,ddof=1)/np.sqrt(len(values))*scale)
     if not np.isfinite(se) or se<=0:result['reason']='Degenerate or nonfinite ordinary mean variation';return result
     point=stable_mean(values);critical=float(stats.t.ppf((1+confidence)/2,len(values)-1))
     test=stats.ttest_1samp(scaled,0.)
@@ -212,6 +230,8 @@ def ordinary_paired_reference(selection,reference,confidence=.95):
         result['reason']='Fewer than two complete finite pairs';return result
     scale=max(float(np.max(np.abs(a))),float(np.max(np.abs(b)))) or 1.
     delta=a/scale-b/scale
+    result['reason']=ordinary_variation_reason(delta,'Degenerate paired differences')
+    if result['reason']:return result
     if np.std(delta,ddof=1)<=0:result['reason']='Degenerate paired differences';return result
     test=stats.ttest_rel(a/scale,b/scale);ci=test.confidence_interval(confidence_level=confidence)
     result.update(low=finite(ci.low*scale),high=finite(ci.high*scale),
@@ -348,7 +368,7 @@ def analyse_samples(samples,spec=ReliabilitySpec(),*,cancelled=lambda:False,prog
     table['trial_status']=['valid' if available_ci.get(row.trial_id,False) else 'empty' if row.n==0 else 'excluded' for row in table.itertuples()]
     return {'summary':table,'intervals':ci,'draws':pd.concat(matrix,ignore_index=True),'influences':pd.DataFrame({'decision_timestamp':first.timestamps,**scores}),
         'samples':pd.concat([sample.to_frame().assign(sample_id=sid) for sid,sample in zip(sample_ids,samples)],ignore_index=True),
-        'metadata':{'family':family,'bootstrap':bootstrap_meta,'specification':spec.to_dict(),'samples':[{'sample_id':sid,**s.definition} for sid,s in zip(sample_ids,samples)],
+        'metadata':{'ordinary_reference_policy':ORDINARY_REFERENCE_POLICY,'family':family,'bootstrap':bootstrap_meta,'specification':spec.to_dict(),'samples':[{'sample_id':sid,**s.definition} for sid,s in zip(sample_ids,samples)],
             'warnings':['Nominal coverage is approximate; finite-sample error and block/lag sensitivity can be material.']+
                 (['Fewer than 10 expected bootstrap replicates in each confidence tail; increase replicates for tail resolution'] if spec.replicates*(1-spec.confidence)/2<10 else []),
             'definitions':{'HAC':'Ratio/delta influence on full grid, zero outside masks; intercept-only OLS cov_hac, Bartlett weights, normal Wald CI; lag >= h-1',
