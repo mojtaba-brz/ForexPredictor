@@ -140,9 +140,11 @@ class LibraryPage(QWidget):
         from .configuration_gui import ConfigurationDialog
         dialog=ConfigurationDialog(self.store(),row,self)
         if configuration is not None:
-            dialog.set_configuration(configuration)
-            dialog.alias.setText((Path(row['relative_path']).stem+' defaults '+configuration.configuration_id[:8])[:128])
-            dialog.status.setText('Values returned by MT5. Keep the returned defaults or change values. Unavailable names are numbered. Buffer meaning/timing is not inferred.')
+            from .default_setup import observed_input_metadata
+            metadata=observed_input_metadata(self.store(),configuration)
+            dialog.apply_metadata(metadata,metadata.factory_configuration())
+            dialog.alias.setText((Path(row['relative_path']).stem+' defaults '+metadata.factory_configuration().configuration_id[:8])[:128])
+            dialog.status.setText('Values returned by MT5. Keep the returned defaults or change values. Known names are reused when an exact stored schema matches; otherwise inputs are numbered. Buffer meaning/timing is not inferred.')
         dialog.exec()
         self.configurations_changed.emit();self.selection_changed()
         if dialog.research_configuration_id:self.research_requested.emit(dialog.research_configuration_id)
