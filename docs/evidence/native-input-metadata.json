@@ -1,0 +1,128 @@
+{
+  "schema": "native-input-metadata-acceptance.v1",
+  "date": "2026-12-10",
+  "cases": [
+    {
+      "indicator": "waddah_attar_explosion",
+      "definition": {
+        "schema_version": 1,
+        "scope_id": "8f410a397544ff82537b9fa2b95ccd85d11978beefa4f3b537be6dc7913ac733",
+        "relative_path": "Shared Projects/ForexPredictor/MT4-5-IndicatorCollection/MT5-Indicators/waddah_attar_explosion.ex5",
+        "binary_sha256": "eb8f5374790222245508c8a480939c687e1a024fa73eaec1c5e1143aab1a0e46"
+      },
+      "adjacent_source": false,
+      "input_count": 12,
+      "names": [
+        "Fast_MA",
+        "BBDeviation",
+        "Sensetive",
+        "DeadZonePip",
+        "ExplosionPower",
+        "TrendPower",
+        "AlertWindow",
+        "AlertCount",
+        "AlertLong",
+        "AlertShort",
+        "AlertExitLong",
+        "AlertExitShort"
+      ],
+      "native_job_ids": [
+        "756815ce48354b5491b38faa617e4d6c"
+      ],
+      "terminal_build": 6380,
+      "cancel_verified": true,
+      "all_ordered_values_matched": true,
+      "default_provenance": "Native MT5 input preset export; ordered values verified against IndicatorParameters. Preset SHA-256 405a2991a3eabefbeadf4fc85e6dbbe876723c2df3b0683cf4cec90ffb69dd0e"
+    },
+    {
+      "indicator": "ReferenceProfiles",
+      "definition": {
+        "schema_version": 1,
+        "scope_id": "8f410a397544ff82537b9fa2b95ccd85d11978beefa4f3b537be6dc7913ac733",
+        "relative_path": "Shared Projects/ForexPredictor/mt5/ReferenceProfiles.ex5",
+        "binary_sha256": "bec79e90b47a9e6ff85d31ad3521b9eb2261734948a0debd7629914bfed1f2ab"
+      },
+      "adjacent_source": false,
+      "input_count": 5,
+      "names": [
+        "InpFamily",
+        "InpFastPeriod",
+        "InpSlowPeriod",
+        "InpBandWidth",
+        "InpPrice"
+      ],
+      "native_job_ids": [
+        "45b0520492724371b883d4fa0a229d9a"
+      ],
+      "terminal_build": 6380,
+      "cancel_verified": true,
+      "all_ordered_values_matched": true,
+      "default_provenance": "Native MT5 input preset export; ordered values verified against IndicatorParameters. Preset SHA-256 6cd5919f89ecd529405393efa74cf52a0902005b4f1d67b1c0bbb0f24f23867b"
+    },
+    {
+      "indicator": "ReferenceTyped",
+      "definition": {
+        "schema_version": 1,
+        "scope_id": "8f410a397544ff82537b9fa2b95ccd85d11978beefa4f3b537be6dc7913ac733",
+        "relative_path": "Shared Projects/ForexPredictor/mt5/ReferenceTyped.ex5",
+        "binary_sha256": "eeed84e76d8b14ebc706cda4b415bbf6df52a932c817c4852a7282ee8548eafe"
+      },
+      "adjacent_source": false,
+      "input_count": 15,
+      "names": [
+        "InpFlag",
+        "InpChar",
+        "InpUChar",
+        "InpShort",
+        "InpUShort",
+        "InpColor",
+        "InpOffset",
+        "InpUInt",
+        "InpDate",
+        "InpLong",
+        "InpULong",
+        "InpFloat",
+        "InpScale",
+        "InpText",
+        "InpEnum"
+      ],
+      "native_job_ids": [
+        "095af1642eb348c48c1364f2c37d363a"
+      ],
+      "terminal_build": 6380,
+      "cancel_verified": true,
+      "all_ordered_values_matched": true,
+      "default_provenance": "Native MT5 input preset export; ordered values verified against IndicatorParameters. Preset SHA-256 bfcd14fe2bc3aec2db9ba4c00b6aa63530e577c6225744c054723248434d4676"
+    }
+  ],
+  "native_gui": [
+    {
+      "passed": true,
+      "human_acceptance": false,
+      "native_platform": "windows",
+      "elapsed_seconds": 5.219000000040978,
+      "device_pixel_ratio": 1.0
+    },
+    {
+      "passed": true,
+      "human_acceptance": false,
+      "native_platform": "windows",
+      "elapsed_seconds": 5.922000000020489,
+      "device_pixel_ratio": 1.25
+    }
+  ],
+  "limits": [
+    "English MT5 build 6380 only",
+    "No human final acceptance",
+    "No universal EX5 compatibility",
+    "Preset identifiers only; human labels groups and enum choices not exposed",
+    "No fresh MQL compilation in this increment"
+  ],
+  "regression": {
+    "passed": 506,
+    "warnings": 1,
+    "elapsed_seconds": 161.71,
+    "exit_code": 0,
+    "evidence": "artifacts/pytest-native-input-commit.xml"
+  }
+}

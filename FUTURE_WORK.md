@@ -2,10 +2,13 @@
 
 ## Final acceptance priorities (2026-12-10)
 
-- Integrate PR #5 only after fresh CI on the tied-clock history fix.
-- Automate native input-preset export with exact terminal/path/hash/dialog
-  checks, observed-value matching and verified cancellation. Native Waddah export
-  worked; Win32/UIA input labels were blank. Preserve profile/source fallbacks.
+- PR #5 merged as 574cd3d after fresh passing CI; its tied-clock history defect
+  is fixed. Native preset export now retrieves real names/defaults automatically
+  for three documented cases, preserving source/profile fallbacks.
+- Broaden native names to more indicator families/builds/locales; native human
+  labels, groups and enum choices remain unavailable through preset export.
+  Existing legacy unnamed saved configurations may need defaults reread to
+  populate their metadata; automate that without replacing edited values.
 - Complete guided workflow interactive acceptance and application-wide Windows
   screen/scaling checks, followed by native extraction/recovery acceptance.
 - Reconcile older ledger entries with current implementations, investigate
@@ -13,6 +16,16 @@
 - Cross-indicator combinations remain explicitly deferred.
 
 ## Desktop usability follow-up
+
+- Native audit of all ten pages at 1280x820 and 1366x768 retained under
+  artifacts/desktop-usability-audit-001. At 768px height, Features, Reliability
+  and Comparison require scrolling to reach primary actions. Keep actions
+  reachable, simplify the tall global context area and preserve advanced controls.
+- Remove ordinary-page configuration hashes and raw policy enum spellings;
+  keep provenance accessible. Batches & history currently opens raw JSON first.
+- Improve empty-state controls (unnamed empty saved-settings selector and manual
+  buffer indices visible before selecting a configuration). These are observed
+  usability gaps, not evidence that final user acceptance has passed.
 
 - Broaden keyboard/accessibility and display-scaling checks beyond the verified
   1280x820 Windows workflow. Continue simplifying complex comparison/final-plan

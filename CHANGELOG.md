@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased - automatic native input names (2026-12-10)
+
+- Retrieve real compiled-only parameter identifiers through MT5's supported
+  input-preset export when richer metadata is unavailable. Verify exact terminal,
+  indicator path/hash, complete ordered defaults and dialog cancellation.
+- Cache against immutable indicator identity; retain source/profile provenance
+  and edited saved values. Stop setup if native dialog cleanup is unverified.
+- Move optional imports and technical provenance into the parameter editor's
+  advanced section; use readable default-setting names and a default-reset action.
+- Verify native names/defaults for Waddah, ReferenceProfiles and ReferenceTyped,
+  plus the visible Windows indicator-to-editor flow without schema imports.
+
 ## Unreleased - guided indicator research (2026-12-10)
 
 - Start from an installed indicator, discover default types/values automatically,

@@ -116,3 +116,31 @@ def test_named_parameter_labels_visible_without_changing_saved_numeric_values(tm
         # Opening the editor alone must not rewrite the saved configuration.
         assert store.load_configuration('old settings')==existing
     finally:dialog.close()
+
+
+def test_native_named_editor_hides_optional_imports_and_provenance_but_resets_factory_values(tmp_path):
+    from PySide6.QtWidgets import QApplication, QPushButton
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    from indicator_lab.native_input_metadata import metadata_from_preset
+    app=QApplication.instance() or QApplication([])
+    _,store,row,definition=catalog(tmp_path)
+    factory=IndicatorConfiguration(definition,(TypedParameter(7,14,'Input 1'),))
+    metadata=metadata_from_preset(factory,b'Period=14')
+    store.save_input_metadata(metadata,'native defaults')
+    edited=IndicatorConfiguration(definition,(TypedParameter(7,25,'Input 1'),))
+    store.save_configuration(edited,'edited')
+    dialog=ConfigurationDialog(store,row)
+    try:
+        dialog.set_saved_configuration(edited);dialog.show();app.processEvents()
+        assert dialog.current_configuration().parameters[0]==TypedParameter(7,25,'Period')
+        assert 'SHA-256' not in dialog.status.text() and 'SHA-256' in dialog.status.toolTip()
+        imports=[b for b in dialog.findChildren(QPushButton) if b.text() in ('Import preset...','Load input profile...','Load inputs from bundle...')]
+        assert len(imports)==3 and all(not b.isVisible() for b in imports)
+        reset=next(b for b in dialog.findChildren(QPushButton) if b.text()=='Reset to defaults')
+        reset.click()
+        assert dialog.current_configuration().parameters[0]==TypedParameter(7,14,'Period')
+        assert store.load_configuration('edited')==edited
+        dialog.advanced.setExpanded(True);app.processEvents()
+        assert all(b.isVisible() for b in imports)
+        assert metadata.default_provenance in dialog.provenance.text()
+    finally:dialog.close()

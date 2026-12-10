@@ -4,12 +4,14 @@ The full primary specification is retained verbatim; this is a progress index,
 not a replacement requirements list. Deferred means still required at its
 milestone, unless the primary specification explicitly calls it optional/future.
 
-Current integration checkpoint (2026-12-10): guided indicator settings/output
-setup and automatic profile/source-backed names are implemented in PR #5;
-488 local regressions pass after fixing tied-clock recent batch ordering.
-Native Inputs accessibility exposes blank labels on build 6380, but the supported
-input preset export yielded twelve actual Waddah names/defaults. Its automatic
-integration and broader native acceptance are pending. Historical rows below
+Current integration checkpoint (2026-12-10): PR #5 merged as 574cd3d after
+488 local regressions and fresh passing CI, including tied-clock batch ordering.
+Native Inputs accessibility exposes blank labels on build 6380; automatic
+supported preset export now retrieves actual names/defaults for Waddah (12),
+ReferenceProfiles (5) and ReferenceTyped (15), with verified cancellation and
+exact observed-value checks. The visible Windows editor flow works without
+schema imports. See ADR 0012 and VALIDATION.md. Broader native acceptance,
+human labels/groups/enums, profitability and packaging remain open. Historical rows below
 need reconciliation against the implemented statistics, campaign and bounded CPU
 worker modules; their older "deferred" entries are not current completion claims.
 

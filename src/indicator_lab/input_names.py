@@ -167,4 +167,8 @@ def saved_named_metadata(store, configuration):
         except ValueError:
             continue
         matches[metadata.metadata_id] = metadata
+    from .native_input_metadata import PROVENANCE
+    richer={key:metadata for key,metadata in matches.items()
+            if not metadata.default_provenance.startswith(PROVENANCE)}
+    if len(richer)==1:return next(iter(richer.values()))
     return next(iter(matches.values())) if len(matches)==1 else None

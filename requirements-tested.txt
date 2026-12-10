@@ -36,3 +36,6 @@ pyparsing==3.3.3
 statsmodels==0.14.6
 arch==8.0.0
 patsy==1.0.3
+pywinauto==0.6.9
+pywin32==312
+comtypes==1.5.0

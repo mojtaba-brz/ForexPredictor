@@ -1,5 +1,34 @@
 # Test and reproduction instructions
 
+## Native input-name commit gate (2026-12-10)
+
+Full local gate: **506 passed in 161.71 seconds**, exit 0, with one retained
+near-constant paired-t precision warning. Final focused schema-preservation and
+GUI group: **35 passed in 8.65 seconds**. Safety/fallback cases explicitly require
+failed cancellation to stop setup, user cancellation to stop the handoff, and an
+unsupported native interface to explain its fallback without changing saved values.
+Automatic name caches must preserve accepted richer labels/enum constraints.
+Evidence: artifacts/pytest-native-input-commit.xml and
+artifacts/pytest-native-input-preserve-final.xml. Python compilation and pip check
+pass. Fresh PR CI remains a separate required merge gate.
+
+Actual MT5 build 6380 checks passed for Waddah, ReferenceProfiles and ReferenceTyped
+(32 named inputs in total); all ordered values matched fresh worker observations
+and every properties dialog was cancelled. The final visible Windows Qt workflow
+opened the fifteen-input compiled-only ReferenceTyped editor in 5.219 seconds.
+A separate 125% application-scaling check passed in 5.922 seconds (device ratio
+1.25). No Windows display setting was changed. These checks cover named setup,
+not full human/native research acceptance or arbitrary EX5 compatibility.
+See [retained acceptance summary](evidence/native-input-metadata.json).
+
+Reproduce using fresh output directories:
+
+~~~powershell
+.venv\Scripts\python.exe -m pytest -q --junitxml=artifacts/pytest-native-input-commit.xml
+.venv\Scripts\python.exe scripts/validate_native_inputs.py --terminal-data <selected-terminal-data> --output artifacts/native-inputs-new
+.venv\Scripts\python.exe scripts/validate_native_inputs_gui.py --output artifacts/native-inputs-gui-new
+~~~
+
 ## Guided research integration gate (2026-12-10)
 
 At PR #5 head c4d34ca, Windows CI run 48506293689 passed. The local
