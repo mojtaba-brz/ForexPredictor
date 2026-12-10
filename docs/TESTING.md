@@ -1,5 +1,29 @@
 # Test and reproduction instructions
 
+## Research workspace backup regression
+
+`python -m pytest -q tests/unit/test_workspace_backup.py tests/integration/test_workspace_backup_gui.py tests/unit/test_protection_backup.py`
+covers committed WAL snapshots, source identity preservation, checksummed ZIP
+restore, traversal/tamper rejection, existing and clean recovery, newer
+exposure retention, cancellation, completed-result reopening without
+reevaluation, and the offline desktop backup dialog. Direct recovered-source
+selection checks pinned identity before exposure, rejects unsafe source paths,
+and uses the active workspace ledger. These tests are not
+native MT5, clean-machine installation, large-workspace or interactive user
+acceptance. Test an actual quiescent workspace and verify its external source
+report before release.
+
+## Protection archive regression
+
+`python -m pytest -q tests/unit/test_protection_backup.py` checks snapshot
+integrity, monotonic import, duplicate avoidance, stale frozen-plan archives,
+existing overlapping reservations, checksum/identity rejection, cancellation
+rollback and the CLI round trip. Source and target are temporary synthetic
+ledgers. No native MT5 or complete research-data restoration is established by
+these tests. Export never initializes a missing ledger; import does not
+recreate executable holdouts. The declaration is mandatory.
+
+
 ## Execution-policy gate
 
 Full strict regression: **562 passed in 179.58s**, exit 0, no warnings

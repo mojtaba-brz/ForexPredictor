@@ -1,5 +1,67 @@
 # Using the current pilot yourself
 
+## Back up and recover research data
+
+Use **Backups → Back up research data**. Stop other instances and research
+jobs, then choose a ZIP destination outside the workspace. The archive
+includes retained workspace files, SQLite snapshots, exposure history, and
+validated dataset bundles referenced by saved validation/extraction/discovery
+plans or currently opened in the GUI. Missing sources are listed in the
+manifest. Other external artifacts, unregistered files and unfinished native
+jobs are not captured automatically.
+
+**Backups → Restore research archive** verifies every archived file and
+recovers into a new folder. It does not replace the active workspace. Newer
+exposure history is merged, never overwritten; completed final result files
+are reconnected only when their checksummed family matches. Archived unfinished
+reservations are never reopened. The recovery marker records original and
+recovered source paths and pinned dataset identities. After recovery, select
+**Open selected recovered dataset** to research a recovered bundle using the
+current workspace's exposure ledger. The loader verifies the archived dataset
+identity before recording exposure or displaying values. Historical absolute paths, executable workflows and
+immutable plan definitions are not silently rebound. Review the recovery map
+before reusing files; do not treat independently restored ledgers as proof
+of fresh data.
+
+For offline/clean-machine recovery, stop all writers first:
+
+```powershell
+python -m indicator_lab.cli workspace-backup export research.zip --declaration "All workspace writers stopped"
+python -m indicator_lab.cli workspace-backup restore research.zip recovered --active-ledger data/research_locks.sqlite3 --declaration "Latest known archive; archived reservations consumed"
+```
+
+On a genuinely new installation without an existing ledger, use
+`--new-workspace` instead of `--active-ledger`. This cannot attest to any
+inspection after the saved archive or outside the application. Add
+`--include-bundle PATH` to export for additional known external datasets.
+The recovered folder is archival; activating a relocated project and
+resuming workflows still requires explicit path/identity review.
+
+## Research protection archives (advanced backup utility)
+
+Close any running research and retain the latest archive with your data backups.
+From the application environment, run:
+
+```powershell
+python -m indicator_lab.cli protection-backup export protection.json
+python -m indicator_lab.cli protection-backup import protection.json --declaration "Latest known archive; archived reservations will be consumed, not reopened."
+```
+
+Use `--ledger PATH` before the export/import subcommand to select a different
+research ledger explicitly. The default uses the configured research-lock path.
+An export retains the original exposure, plan, event and metadata records, with
+a checksum, and never modifies the source ledger. The import merges protection
+into the current ledger without replacing it. All archived reserved, frozen,
+opened, completed, failed and released final intervals are treated as consumed;
+it deliberately does **not** recreate runnable plans or restore result files.
+An overlapping existing unopened plan may become ineligible for final opening.
+Never import over an active evaluation; do not use an older backup to claim
+freshness. These files contain research provenance and should be kept private.
+Checksums detect corruption, not authenticity or inspection outside the ledger.
+Full research-data backup, relocation and runnable-plan recovery are separate
+outstanding requirements.
+
+
 Research actions are at the top of the Features, Reliability and Compare pages.
 The shared context shows the indicator/output names; expand **Dataset details
 and timeframe alignment** for technical provenance. Boolean input settings use

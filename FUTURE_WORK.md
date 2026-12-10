@@ -3,8 +3,15 @@
 ## Final acceptance priorities (2026-12-10)
 
 - Indicator settings can be backed up and merged with exact-binary rebinding.
-  Add a complete research-data backup and safe holdout-ledger restoration;
-  settings backups intentionally exclude results and exposure records.
+  Workspace archives now capture retained data, consistent SQLite snapshots,
+  exact referenced/selected dataset bundles, exposure history and completed
+  result files; CLI and GUI recover into a new inactive directory with
+  monotonic exposure merging. Retained completed results are reconnected by
+  verified family hash. Archived unfinished reservations are consumed, never
+  made runnable. Remaining: automatic safe relocation/activation of historical
+  path references and workflow recovery; full native/large-workspace acceptance.
+  Unregistered external artifacts and unfinished native jobs are not captured
+  automatically. Settings-only backups still exclude results and exposure.
 
 - Windows portable test builds start and run synthetic analysis from their own
   runtime after relocation. Packaged GUI worker preparation and automatic chart
