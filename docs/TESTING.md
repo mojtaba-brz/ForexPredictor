@@ -1,5 +1,16 @@
 # Test and reproduction instructions
 
+## Protection archive regression
+
+`python -m pytest -q tests/unit/test_protection_backup.py` checks snapshot
+integrity, monotonic import, duplicate avoidance, stale frozen-plan archives,
+existing overlapping reservations, checksum/identity rejection, cancellation
+rollback and the CLI round trip. Source and target are temporary synthetic
+ledgers. No native MT5 or complete research-data restoration is established by
+these tests. Export never initializes a missing ledger; import does not
+recreate executable holdouts. The declaration is mandatory.
+
+
 ## Execution-policy gate
 
 Full strict regression: **562 passed in 179.58s**, exit 0, no warnings
