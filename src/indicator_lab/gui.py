@@ -72,7 +72,8 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("MT5 Indicator Research Lab")
         fit_initial_window(self,1280,840)
         self.worker = None
-        self.locks_path=Path(library_database).parent/'research_locks.sqlite3'
+        self.workspace_root=Path(library_database).parent
+        self.locks_path=self.workspace_root/'research_locks.sqlite3'
         self.bundle_path = None
         self._loading_path = None
         outer = QWidget()
@@ -230,7 +231,25 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence('Ctrl+O'),self,activated=self.choose_bundle)
         QShortcut(QKeySequence('Ctrl+Return'),self,activated=self.recalculate.click)
         self.recalculate.setEnabled(False);self.buffer.setEnabled(False)
+        workspace_menu=self.menuBar().addMenu('Research data')
+        workspace_menu.addAction('Back up research data...',lambda:self.open_workspace_backup(False))
+        workspace_menu.addAction('Restore research archive...',lambda:self.open_workspace_backup(True))
         apply_theme(self)
+
+    def workspace_busy(self):
+        pages=(self.profitability,self.research_stages,self.workflows,self.extractions,self.batch,
+               self.walk_forward,self.locked_validation,self.reliability,self.comparison,
+               self.horizon_research,self.relationships.forecast,self.data_page)
+        return (any(page.busy() for page in pages) or self.library.is_scanning()
+                or any(worker and worker.isRunning() for worker in
+                       (self.worker,self.relationships.worker,self.research.worker,self.signals.worker)))
+
+    def open_workspace_backup(self,restore):
+        if self.workspace_busy():
+            self.statusBar().showMessage('Finish or cancel the current research operation before managing backups.')
+            return
+        from .workspace_backup_gui import WorkspaceBackupDialog
+        WorkspaceBackupDialog(self.workspace_root,self.locks_path,restore,self).exec()
 
     def update_navigation(self,index):
         if index<0:return
