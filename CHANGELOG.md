@@ -1,12 +1,22 @@
 # Changelog
 
+## Unreleased - portable worker preparation (2026-12-10)
+
+- Stage versioned worker sources for the selected terminal, compile with its
+  MetaEditor and refuse to overwrite unrelated source or binary files.
+- When the chart field is blank, identify the active chart in the verified MT5
+  terminal automatically; ambiguous windows or chart captions fail safely.
+- With the chart field blank, the packaged GUI selected EURUSD_o,M5, compiled
+  and attached the worker, and passed a live two-row readiness probe without
+  changing trading permissions.
+
 ## Unreleased - Windows portable test build (2026-12-10)
 
 - Build a relocatable test folder from the pinned local Python environment,
   verify its manifest and synthetic GUI/CLI smoke tests, and archive only
   distribution files without user research data or logs.
-- Automatic MT5 worker preparation from the portable folder and clean-machine
-  installation remain open; this is not a packaged release claim.
+- Portable worker preparation was not included in that initial test build;
+  clean-machine installation remains open and no release is claimed.
 
 ## Unreleased - deferred final-period FX (2026-12-10)
 

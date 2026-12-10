@@ -192,8 +192,10 @@ Python 3.10.0 environment:
 
 The ZIP excludes research data and logs. Extract it to a writable folder and
 open `Open Indicator Lab.cmd`.
-The portable folder does not yet prepare the MT5 worker itself; use an already
-running lab worker. Clean-machine installation remains unverified.
+Portable worker preparation stages and compiles a versioned worker for the
+selected terminal. The packaged GUI passed a live EURUSD_o,M5 readiness probe;
+leaving the chart field blank selects the active MT5 chart automatically.
+Other terminal cases and clean-machine installation remain unverified.
 
 ~~~powershell
 python -m venv .venv

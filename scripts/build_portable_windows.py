@@ -146,8 +146,8 @@ def build(destination):
     (destination/'START_HERE.txt').write_text(
         'Extract the whole folder to a writable location, then double-click Open Indicator Lab.cmd.\n'
         'Choose MT5 & Data to connect, or open the synthetic example to explore.\n'
-        'Current limitation: automatic worker preparation requires a development checkout and virtual environment inside the selected MT5 Shared Projects folder. '
-        'An already running lab worker can still be used. This portable build has not passed clean-machine acceptance.\n',encoding='utf-8')
+        'Make the desired MT5 chart active and use Prepare worker to set up the research worker. '
+        'Portable worker preparation was tested on EURUSD_o,M5; other terminal cases and clean-machine installation remain unverified.\n',encoding='utf-8')
     seal(destination)
     return destination
 
