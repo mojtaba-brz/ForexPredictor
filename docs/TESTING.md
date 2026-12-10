@@ -1,5 +1,28 @@
 # Test and reproduction instructions
 
+## Legacy saved-name recovery gate (2026-12-10)
+
+Full suite: **511 passed in 159.77 seconds**, exit 0, with the retained paired-t
+precision warning. Focused gate: **34 passed in 9.19 seconds**. Tests keep factory
+defaults separate from edited saved values, check cache-only reopening and
+retain settings on cancelled, timed-out or failed factory reads. Dependency and
+Python compilation checks pass. Evidence: artifacts/pytest-saved-input-names-full.xml
+and artifacts/pytest-saved-input-names-focused.xml.
+
+The actual Windows/MT5 ReferenceTyped legacy case recovered all fifteen names
+in 9.344 seconds, retained the edited true boolean and scale 2.5 in the editor,
+kept false/1.0 factory defaults and left the saved configuration unchanged after
+cancellation. Evidence: artifacts/native-inputs-legacy-gui-001/results.json,
+named-editor.png and edited-values.png. Reproduce with a new output directory:
+
+~~~powershell
+.venv\Scripts\python.exe scripts/validate_native_inputs_gui.py --legacy-saved --output artifacts/native-inputs-legacy-new
+~~~
+
+Partial/conflicting manual schemas and calculation graph name enrichment remain
+separate work. This is native automated editor acceptance, not full human research
+acceptance. PR #6's preceding native-export gate passed CI run 48513972253.
+
 ## Native input-name commit gate (2026-12-10)
 
 Full local gate: **506 passed in 161.71 seconds**, exit 0, with one retained

@@ -256,3 +256,37 @@ def test_native_name_failure_stops_unsafe_setup_or_shows_explicit_fallback(monke
         assert not store.input_metadata_aliases(config.definition.definition_id)
         assert store.load_configuration('fixture')==config
     finally:window.close();app.processEvents()
+
+
+def test_edit_legacy_settings_refreshes_names_then_opens_the_original_edited_values(monkeypatch,indicator_catalog,tmp_path):
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    from indicator_lab.configurations import TypedParameter
+    from indicator_lab.native_input_metadata import metadata_from_preset
+    from PySide6.QtWidgets import QDialog
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    _,store,_,config=indicator_catalog
+    factory=replace(config,parameters=(TypedParameter(7,14,'Input 1'),))
+    edited=replace(config,parameters=(TypedParameter(7,25,'Input 1'),))
+    store.save_configuration(edited,'fixture');page.refresh_presets()
+    called=[]
+    def recover(store_arg,saved,*args,**kwargs):
+        assert saved==edited
+        store_arg.save_input_metadata(metadata_from_preset(factory,b'Period=14'),'native defaults')
+        called.append(True)
+    monkeypatch.setattr('indicator_lab.native_input_metadata.recover_saved_input_names',recover)
+    shown=[]
+    def editor(dialog):
+        shown.append(dialog.current_configuration())
+        assert dialog.table.item(0,1).text()=='Period'
+        assert dialog.current_configuration().parameters[0]==TypedParameter(7,25,'Period')
+        assert dialog.metadata.parameters[0].default==14
+        return QDialog.Rejected
+    monkeypatch.setattr(ConfigurationDialog,'exec',editor)
+    try:
+        page.edit_settings();wait(app,page.worker)
+        assert called==[True] and len(shown)==1
+        assert store.load_configuration('fixture')==edited
+        # Cached names make subsequent openings immediate, without another job.
+        page.edit_settings()
+        assert called==[True] and len(shown)==2
+    finally:window.close();app.processEvents()

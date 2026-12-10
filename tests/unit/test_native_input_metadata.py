@@ -95,3 +95,39 @@ def test_automatic_name_cache_does_not_remove_accepted_labels_or_enum_constraint
     edited=replace(factory,parameters=(TypedParameter(7,30,'Input 1'),))
     assert saved_named_metadata(store,edited)==rich
     assert edited.parameters[0].value==30
+
+
+def test_legacy_saved_names_recovered_from_factory_without_replacing_edited_values(indicator_catalog):
+    from indicator_lab.native_input_metadata import recover_saved_input_names,needs_saved_input_names
+    from indicator_lab.input_names import saved_named_metadata
+    data,store,_,_=indicator_catalog
+    factory=configured(indicator_catalog,[(7,14)])
+    edited=replace(factory,parameters=(TypedParameter(7,25,'Input 1'),))
+    store.save_configuration(edited,'edited legacy')
+    assert needs_saved_input_names(store,edited)
+    calls=[]
+    def defaults(*args,**kwargs):
+        calls.append(True)
+        return {'status':{'state':'complete'},'configuration':factory}
+    metadata=recover_saved_input_names(store,edited,'terminal.exe',data,'EURUSD','H1',
+        defaults_reader=defaults,exporter=lambda *a,**k:b'Period=14')
+    assert metadata.parameters[0].name=='Period' and metadata.parameters[0].default==14
+    assert store.load_configuration('edited legacy')==edited
+    assert saved_named_metadata(store,edited)==metadata
+    assert not needs_saved_input_names(store,edited)
+    assert recover_saved_input_names(store,edited,'terminal.exe',data,'EURUSD','H1',defaults_reader=defaults)==metadata
+    assert calls==[True]
+
+
+@pytest.mark.parametrize('state',['observation_timeout','cancelled','failed'])
+def test_legacy_refresh_never_overwrites_settings_on_incomplete_factory_read(indicator_catalog,state):
+    from indicator_lab.native_input_metadata import recover_saved_input_names
+    data,store,_,_=indicator_catalog
+    edited=configured(indicator_catalog,[(7,25)])
+    store.save_configuration(edited,'legacy')
+    error=InterruptedError if state=='cancelled' else RuntimeError
+    with pytest.raises(error):
+        recover_saved_input_names(store,edited,'terminal.exe',data,'EURUSD','H1',
+            defaults_reader=lambda *a,**k:{'status':{'state':state},'configuration':None})
+    assert store.load_configuration('legacy')==edited
+    assert not store.input_metadata_aliases(edited.definition.definition_id)

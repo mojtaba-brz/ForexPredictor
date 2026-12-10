@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - recover names for saved settings (2026-12-10)
+
+- Opening legacy numbered settings retrieves factory metadata in the background,
+  then displays real names without replacing the saved edited values or defaults.
+- Reuse recovered names on subsequent openings; cancelled/failed factory reads
+  retain the original configuration. An unverified native cancellation stops setup.
+
 ## Unreleased - automatic native input names (2026-12-10)
 
 - Retrieve real compiled-only parameter identifiers through MT5's supported

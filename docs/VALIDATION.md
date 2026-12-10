@@ -1,5 +1,15 @@
 # Validation evidence
 
+## Legacy saved-name recovery — 2026-12-10
+
+Compiled-only ReferenceTyped's fifteen names were retrieved through the actual
+Windows Edit settings flow in 9.344 seconds. Its saved true boolean and scale
+2.5 stayed unchanged; factory metadata retained false/1.0. Cancelling the editor
+left the original configuration bytes/identity unchanged. Evidence:
+artifacts/native-inputs-legacy-gui-001/results.json and edited-values.png.
+Full local suite: 511 passed in 159.77 seconds, exit 0, one retained paired-t
+precision warning. See TESTING.md for reproduction and remaining limits.
+
 ## Native input metadata checkpoint — 2026-12-10
 
 The production native exporter passed fresh worker-default comparisons for the
