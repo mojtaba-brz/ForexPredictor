@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - guided indicator research (2026-12-10)
+
+- Start from an installed indicator, discover default types/values automatically,
+  edit settings and find readable outputs without mandatory profile imports.
+- Recover parameter names from exact binary-bound profiles, compatible saved
+  metadata or adjacent source matched against every observed default. Adjacent
+  source is explicitly not proof of EX5 build provenance.
+- Reuse saved named settings without replacing edited values; continue output
+  discovery and extraction with the same resolved market and historical range.
+- Fix recent batch ordering when consecutive registrations share a Windows clock
+  reading. Recent registrations now break timestamp ties by insertion order.
+  Because existing batch fingerprints include batch.py, outstanding older plans
+  require explicit replanning; completed artifacts remain unchanged.
+
 ## Unreleased - bounded Windows discovery workers (2026-12-10)
 
 - Add optional 1-8 CPU workers with per-worker committed-memory caps and a total
