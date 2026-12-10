@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Windows portable test build (2026-12-10)
+
+- Build a relocatable test folder from the pinned local Python environment,
+  verify its manifest and synthetic GUI/CLI smoke tests, and archive only
+  distribution files without user research data or logs.
+- Automatic MT5 worker preparation from the portable folder and clean-machine
+  installation remain open; this is not a packaged release claim.
+
 ## Unreleased - deferred final-period FX (2026-12-10)
 
 - Freeze the declared FX source and exploratory quote identity, without final
