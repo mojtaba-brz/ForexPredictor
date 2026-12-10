@@ -83,6 +83,13 @@ def parser() -> argparse.ArgumentParser:
     recovery.add_argument('--active-ledger',type=Path)
     recovery.add_argument('--new-workspace',action='store_true',help='No live workspace exists; recover using latest known archive only')
     workspace_import.add_argument('--declaration',required=True,help='Confirm latest exposure history and consumed archived reservations')
+    recovered_list=workspace_actions.add_parser('list-discovery',help='list archived discovery plans without executing them')
+    recovered_list.add_argument('folder',type=Path);recovered_list.add_argument('--offset',type=int,default=0)
+    recovered_plan=workspace_actions.add_parser('reuse-discovery',help='register a new verified exploratory batch from recovered data')
+    recovered_plan.add_argument('folder',type=Path);recovered_plan.add_argument('batch_id')
+    recovered_plan.add_argument('--database',type=Path,default=Path('data/batches.sqlite3'))
+    recovered_plan.add_argument('--active-ledger',type=Path,required=True)
+    recovered_plan.add_argument('--declaration',required=True)
     profile_import = config_commands.add_parser("from-profile")
     profile_import.add_argument("location_id")
     profile_import.add_argument("profile", type=Path)
@@ -214,9 +221,19 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'workspace-backup':
             from .workspace_backup import export_workspace,restore_workspace
-            result=(export_workspace(args.data_root,args.output,declaration=args.declaration,additional_bundles=args.include_bundle)
-                    if args.workspace_action=='export' else restore_workspace(args.source,args.destination,
-                    active_ledger=args.active_ledger,declaration=args.declaration))
+            if args.workspace_action=='export':
+                result=export_workspace(args.data_root,args.output,declaration=args.declaration,additional_bundles=args.include_bundle)
+            elif args.workspace_action=='restore':
+                result=restore_workspace(args.source,args.destination,active_ledger=args.active_ledger,declaration=args.declaration)
+            elif args.workspace_action=='list-discovery':
+                from .recovered_discovery import recovered_batches
+                result=recovered_batches(args.folder,offset=args.offset)
+            else:
+                from .batch import BatchStore
+                from .recovered_discovery import register_recovered_discovery
+                result={'batch_id':register_recovered_discovery(args.folder,args.batch_id,
+                    BatchStore(args.database,args.active_ledger),declaration=args.declaration),
+                    'final_plans_restored':False}
             print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'probe-buffers':
             from .probing import probe_buffers
