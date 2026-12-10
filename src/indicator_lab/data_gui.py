@@ -11,7 +11,7 @@ import uuid
 
 from PySide6.QtCore import QDateTime, QThread, Signal, Qt, QTimeZone
 from PySide6.QtWidgets import (QComboBox,QDateTimeEdit,QFileDialog,QFormLayout,QGroupBox,QHBoxLayout,
-    QLabel,QLineEdit,QInputDialog,QPlainTextEdit,QProgressBar,QPushButton,QSpinBox,QVBoxLayout,QWidget,QScrollArea)
+    QLabel,QLineEdit,QPlainTextEdit,QProgressBar,QPushButton,QSpinBox,QVBoxLayout,QWidget,QScrollArea)
 
 from .ui import CollapsibleSection,primary
 from .bridge import cancel,discover_terminal,submit,terminal_identity,terminal_mailbox
@@ -20,7 +20,7 @@ from .domain import TIMEFRAMES
 from .library import LibraryStore
 from .probing import BufferProfile,observe_request,verify_configuration_location
 from .terminal_jobs import list_jobs,read_job,recent_closed_range
-from .default_setup import discover_defaults
+from .default_setup import discover_defaults_automatically
 
 
 class DataWorker(QThread):
@@ -35,7 +35,7 @@ class DataPage(QWidget):
     bundle_ready=Signal(str);terminal_ready=Signal(str);library_requested=Signal();open_requested=Signal();defaults_ready=Signal(object,object)
     def __init__(self,database,table,parent=None):
         super().__init__(parent)
-        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0;self.pending_defaults=None
+        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0;self.pending_defaults=None;self.pending_buffer_context=None
         outer=QVBoxLayout(self);outer.setContentsMargins(8,8,8,8)
         scroll=QScrollArea();scroll.setWidgetResizable(True);setup=QWidget();setup.setObjectName('SetupSurface');layout=QVBoxLayout(setup);scroll.setWidget(setup);outer.addWidget(scroll,2)
         row=QHBoxLayout();intro=QLabel('Already have data?');row.addWidget(intro)
@@ -75,11 +75,12 @@ class DataPage(QWidget):
         self.range_mode.currentIndexChanged.connect(lambda index:(self.date_row.setVisible(index==1),self.dates_label.setVisible(index==1),self.count.setVisible(index==0)))
         row=QHBoxLayout();self.profile=QComboBox();row.addWidget(self.profile,1)
         self.indices=QLineEdit('0');self.indices.setPlaceholderText('Explicit indices, e.g. 0,1,2');self.indices.setMaximumWidth(190);row.addWidget(self.indices)
+        self.find_outputs=QPushButton('Find / preview outputs');self.find_outputs.clicked.connect(self.prepare_output_preview);row.addWidget(self.find_outputs)
         self.warmup=QSpinBox();self.warmup.setRange(0,99999);self.warmup.setValue(100);row.addWidget(QLabel('Exclude warm-up'));row.addWidget(self.warmup)
         form.addRow('Buffer profile',row);layout.addWidget(box)
         self.configuration.currentIndexChanged.connect(self.load_profiles)
-        self.profile.currentIndexChanged.connect(lambda:self.indices.setVisible(self.profile.currentData() is None))
-        row=QHBoxLayout();self.run_button=QPushButton('Extract and open results');primary(self.run_button);self.run_button.clicked.connect(self.run_extraction);row.addWidget(self.run_button)
+        self.profile.currentIndexChanged.connect(lambda:self.indices.setVisible(self.profile.currentData()=='manual'))
+        row=QHBoxLayout();self.run_button=QPushButton('Start research');primary(self.run_button);self.run_button.clicked.connect(self.start_research);row.addWidget(self.run_button)
         self.cancel_button=QPushButton('Cancel current job');self.cancel_button.clicked.connect(self.cancel_work);row.addWidget(self.cancel_button)
         self.progress=QProgressBar();self.progress.setMaximumWidth(160);self.progress.hide();row.addWidget(self.progress)
         self.status=QLabel('Select a saved configuration and its buffer profile.');self.status.setWordWrap(True);row.addWidget(self.status,1);outer.addLayout(row)
@@ -98,7 +99,7 @@ class DataPage(QWidget):
         layout.addStretch();self.preview_section=CollapsibleSection('Data preview - first 500 rows');table.setMinimumHeight(170);table.setMaximumHeight(250);self.preview_section.body.addWidget(table);outer.addWidget(self.preview_section)
         self.inputs=[self.executable,browse,self.connect_button,self.setup_button,self.chart,self.configuration,self.refresh_button,
                      self.edit_button,library,self.symbol,self.timeframe,self.range_mode,self.count,self.start,self.stop,
-                     self.profile,self.indices,self.warmup,self.run_button,self.jobs,self.jobs_refresh,self.newer,self.older,self.job_action,self.retry]
+                     self.profile,self.indices,self.find_outputs,self.warmup,self.run_button,self.jobs,self.jobs_refresh,self.newer,self.older,self.job_action,self.retry]
         self.update_controls()
 
     def open_sample(self):
@@ -116,6 +117,7 @@ class DataPage(QWidget):
         connected=self.terminal is not None and not self.busy()
         for field in (self.setup_button,self.refresh_button,self.run_button,self.jobs_refresh,self.job_action,self.retry):field.setEnabled(connected)
         self.run_button.setEnabled(connected and bool(self.configuration.currentData()))
+        self.find_outputs.setEnabled(connected and bool(self.configuration.currentData()))
         self.edit_button.setEnabled(not self.busy() and bool(self.configuration.currentData()))
         self.newer.setEnabled(connected and self.offset>0)
         self.older.setEnabled(connected and self.offset+30<self.history_total)
@@ -143,6 +145,8 @@ class DataPage(QWidget):
         self.progress.hide();self.update_controls()
         pending=self.pending_defaults;self.pending_defaults=None
         if pending is not None:self.defaults_ready.emit(*pending)
+        context=self.pending_buffer_context;self.pending_buffer_context=None
+        if context is not None:self.open_output_preview(context)
 
     def browse_terminal(self):
         path,_=QFileDialog.getOpenFileName(self,'Select MetaTrader 5 terminal',filter='MT5 terminal (terminal64.exe)')
@@ -209,8 +213,9 @@ class DataPage(QWidget):
         self.profile.clear();key=self.configuration.currentData()
         if key:
             for item in LibraryStore(self.database).research_definitions('buffers',key):self.profile.addItem(item['alias'],item['document'])
-        self.profile.addItem('Manual buffer indices',None)
-        self.indices.setVisible(self.profile.currentData() is None)
+        self.profile.addItem('Find outputs automatically (recommended)',None)
+        self.profile.addItem('Manual indices (advanced)','manual')
+        self.indices.setVisible(self.profile.currentData()=='manual')
         self.run_button.setEnabled(self.terminal is not None and bool(key) and not self.busy())
 
     def edit_settings(self):
@@ -227,14 +232,11 @@ class DataPage(QWidget):
         if not self.terminal:
             self.message('Connect to MT5, then return to Indicators and choose Read MT5 defaults. No configuration file is needed.')
             return
-        index,accepted=QInputDialog.getInt(self,'Read indicator defaults',
-            'Sample buffer index (start with 0; a failed sample does not prove that the buffer is absent):',0,0,511)
-        if not accepted:return
         data=Path(self.terminal['data_path']);executable=self.terminal['executable']
         symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
         store=LibraryStore(self.database);self.last_job=None
         def action(progress,interrupted):
-            return discover_defaults(store,entry,executable,data,symbol,timeframe,index,
+            return discover_defaults_automatically(store,entry,executable,data,symbol,timeframe,
                                      cancelled=interrupted,progress=progress)
         def completed(value):
             state=value['status']['state']
@@ -245,8 +247,8 @@ class DataPage(QWidget):
             elif state=='observation_timeout':
                 self.recovery.setExpanded(True);self.message('Original defaults job retained. Observe it in saved extractions; do not submit a duplicate.')
             else:
-                self.fail(value['status'].get('detail',state)+'. Try another known buffer index or enter known inputs manually.')
-        self.message('Reading actual MT5 default inputs using 20 recent closed bars; sample values are not opened for research.')
+                self.fail(value['status'].get('detail',state)+'. Check that the indicator is installed and the MT5 worker is running. This indicator may require a specialized adapter.')
+        self.message('Reading indicator settings automatically from MT5. No file or input definitions are needed.')
         self.launch_task(action,completed,job=True)
 
     def select_research_configuration(self,key):
@@ -260,9 +262,58 @@ class DataPage(QWidget):
         self.message('Configuration selected. Choose the symbol, timeframe, historical range and a verified buffer profile (or explicitly declare buffer indices), then Extract and open results.')
         if not self.terminal:self.message('Configuration selected. Connect to its MT5 terminal before extraction.')
 
+    def start_research(self):
+        if self.profile.currentData() is None:
+            self.prepare_output_preview()
+        else:self.run_extraction()
+
+    def prepare_output_preview(self):
+        if self.busy() or not self.terminal:return
+        try:
+            store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());entry=store.active_location(config)
+            data=Path(self.terminal['data_path']);symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
+            count=self.count.value();warmup=self.warmup.value();recent=self.range_mode.currentIndex()==0
+            start=self.start.dateTime().toSecsSinceEpoch();stop=self.stop.dateTime().toSecsSinceEpoch()
+            if recent and warmup>=count:raise ValueError('Warm-up must leave bars for research')
+            ConfiguredExtractionRequest('0'*32,terminal_identity(data),symbol,timeframe,1 if recent else start,2 if recent else stop,config,(BufferDefinition(config.configuration_id,0),),warmup)
+        except Exception as error:self.fail(str(error));return
+        executable=self.terminal['executable'];self.last_job=None
+        def action(progress,interrupted):
+            verify_configuration_location(store,config,data)
+            if interrupted():return None
+            first,last=recent_closed_range(executable,data,symbol,timeframe,count) if recent else (start,stop)
+            if interrupted():return None
+            return {'entry':entry,'configuration_id':config.configuration_id,'data_path':data,
+                'symbol':symbol,'timeframe':timeframe,'start':first,'stop':last,'warmup':warmup,
+                'range_label':f'{count} closed bars' if recent else 'selected dates'}
+        self.message('Preparing the selected market and history for output discovery...')
+        self.launch_task(action,lambda value:setattr(self,'pending_buffer_context',value))
+
+    def open_output_preview(self,context):
+        try:
+            from .buffer_wizard import BufferWizard
+            wizard=BufferWizard(LibraryStore(self.database),context['entry'],parent=self)
+            wizard.set_guided_context(context)
+            wizard.exec()
+            if wizard.research_profile_id:self.use_discovered_profile(context['configuration_id'],wizard.research_profile_id)
+        except Exception as error:self.fail(str(error))
+
+    def use_discovered_profile(self,key,profile_id):
+        # Selection is by immutable IDs, never the first available preset.
+        if self.configuration.currentData()!=key:raise ValueError('Selected indicator changed during output setup')
+        self.load_profiles()
+        for index in range(self.profile.count()):
+            value=self.profile.itemData(index)
+            if isinstance(value,dict) and BufferProfile.from_dict(value).profile_id==profile_id:
+                self.profile.setCurrentIndex(index)
+                self.message('Outputs saved. Click Start research to extract the chosen history and open results.')
+                return
+        raise ValueError('Saved output profile was not found')
+
     def selected_buffers(self,config):
         document=self.profile.currentData()
-        if document is not None:return BufferProfile.from_dict(document).buffers
+        if isinstance(document,dict):return BufferProfile.from_dict(document).buffers
+        if document!='manual':raise ValueError('Find and confirm the indicator outputs first')
         return tuple(BufferDefinition(config.configuration_id,int(value.strip())) for value in self.indices.text().split(','))
 
     def run_extraction(self):
