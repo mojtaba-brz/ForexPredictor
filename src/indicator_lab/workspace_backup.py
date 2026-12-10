@@ -108,6 +108,17 @@ def _sqlite_snapshot(source,target,cancelled):
             copy.execute('PRAGMA journal_mode=DELETE')
 
 
+def _file_hash(path,cancelled):
+    checksum=hashlib.sha256()
+    with path.open('rb') as stream:
+        while True:
+            if cancelled():raise RuntimeError('Research backup cancelled')
+            block=stream.read(CHUNK)
+            if not block:break
+            checksum.update(block)
+    return checksum.hexdigest()
+
+
 def _copy_member(archive,name,source,cancelled,remaining):
     checksum=hashlib.sha256();size=0
     with source.open('rb') as stream, archive.open(name,'w',force_zip64=True) as output:
@@ -119,6 +130,71 @@ def _copy_member(archive,name,source,cancelled,remaining):
             if size>remaining:raise ValueError('Workspace exceeds archive byte budget')
             checksum.update(block);output.write(block)
     return {'size':size,'sha256':checksum.hexdigest()}
+
+
+def _referenced_bundles(root,protection,cancelled):
+    """Discover explicit native/derived bundle references, not arbitrary files."""
+    from contextlib import closing
+    from .storage import load_bundle
+    from .alignment import ALIGNMENT_MEMBERS
+    candidates=set()
+    def add(path):
+        if isinstance(path,str) and path.strip():
+            candidates.add(path)
+            if len(candidates)>MAX_FILES:raise ValueError('External source-reference budget exceeded')
+    def paths(document):
+        if not isinstance(document,dict):return
+        add(document.get('source_path'))
+        add(document.get('raw_path'))
+        for path in document.get('paths',[]) if isinstance(document.get('paths'),list) else []:add(path)
+        for candidate in document.get('candidates',[]) if isinstance(document.get('candidates'),list) else []:
+            if isinstance(candidate,dict):add(candidate.get('source_path'))
+    payload=json.loads(protection.read_bytes())['ledger']
+    for row in payload['validation_plans']:
+        paths(json.loads(row[7]))
+        if row[8]:paths(json.loads(row[8]))
+    for database,queries in {
+            'batches.sqlite3':(('SELECT request FROM batches',True),),
+            'extractions.sqlite3':(('SELECT DISTINCT path FROM snapshots',False),
+                                  ("SELECT DISTINCT path FROM jobs WHERE status IN ('completed','cached') AND path IS NOT NULL",False)),
+        }.items():
+        file=root/database
+        if not file.is_file():continue
+        with closing(sqlite3.connect(file.as_uri()+'?mode=ro',uri=True,timeout=5)) as db:
+            for query,encoded in queries:
+                for (value,) in db.execute(query):
+                    if cancelled():raise RuntimeError('Research backup cancelled')
+                    if encoded:
+                        if not isinstance(value,str) or len(value)>32*1024**2:raise ValueError('Invalid source registry document')
+                        paths(json.loads(value))
+                    else:add(value)
+    references={};external={};unresolved={}
+    for original in sorted(candidates):
+        if cancelled():raise RuntimeError('Research backup cancelled')
+        try:
+            path=Path(original).resolve(strict=True)
+            if path.is_relative_to(root):
+                references[original]=path.relative_to(root).as_posix()
+                continue
+            if not path.is_dir():raise ValueError('Source is not a retained bundle directory')
+            # Do not dereference links/reparse points in external bundle members.
+            _check_path(Path(original))
+            members=(*ALIGNMENT_MEMBERS,'COMPLETE') if (path/'alignment.json').is_file() else ('COMPLETE','manifest.json','data.csv')
+            for name in members:
+                member=path
+                for part in PurePosixPath(name).parts:
+                    member=member/part;_check_path(member)
+            dataset=load_bundle(path)
+            key=dataset.dataset_id
+            if not isinstance(key,str) or len(key)!=64 or any(ch not in '0123456789abcdef' for ch in key):
+                raise ValueError('Invalid retained dataset identity')
+            relative='recovered_sources/'+key
+            references[original]=relative
+            if relative not in external:
+                external[relative]={name:path.joinpath(*PurePosixPath(name).parts) for name in members}
+        except (OSError,ValueError,TypeError,KeyError) as error:
+            unresolved[original]=str(error)
+    return references,external,unresolved
 
 
 def export_workspace(root,destination,*,declaration,cancelled=lambda:False,progress=lambda done,total:None):
@@ -143,11 +219,25 @@ def export_workspace(root,destination,*,declaration,cancelled=lambda:False,progr
             _sqlite_snapshot(files[LEDGER],snapshot,cancelled)
             export_protection(snapshot,protection,cancelled=cancelled)
             snapshot.unlink()
+            references,external,unresolved=_referenced_bundles(root,protection,cancelled)
+            extra={}
+            for relative,items in external.items():
+                for name,path in items.items():
+                    key=relative+'/'+name
+                    if key in files:
+                        # Recovered data already retained locally must match the
+                        # referenced source before being treated as equivalent.
+                        if _file_hash(files[key],cancelled)!=_file_hash(path,cancelled):
+                            raise ValueError('Conflicting recovered source: '+key)
+                    else:extra[key]=path
+            if len(files)+len(extra)>MAX_FILES:raise ValueError('Workspace and referenced bundles exceed file budget')
+            names=[name.casefold() for name in (*files,*extra)]
+            if len(set(names))!=len(names):raise ValueError('Referenced sources collide with existing workspace paths')
             members={};total=0
             with destination.open('xb') as stream:
                 owned=True
                 with zipfile.ZipFile(stream,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=3,allowZip64=True) as archive:
-                    sources=[(PROTECTION,protection),*[(f'data/{name}',path) for name,path in sorted(files.items()) if name!=LEDGER]]
+                    sources=[(PROTECTION,protection),*[(f'data/{name}',path) for name,path in sorted({**files,**extra}.items()) if name!=LEDGER]]
                     for index,(name,path) in enumerate(sources):
                         if cancelled():raise RuntimeError('Research backup cancelled')
                         if path.suffix=='.sqlite3':
@@ -162,7 +252,8 @@ def export_workspace(root,destination,*,declaration,cancelled=lambda:False,progr
                     _,after=_inventory(root)
                     if before!=after:raise ValueError('Workspace changed during backup; stop all writers and retry')
                     manifest={'format':'indicator-lab-workspace','version':1,'original_data_root':str(root),
-                              'declaration':declaration.strip(),'members':members}
+                              'declaration':declaration.strip(),'members':members,
+                              'source_references':references,'unresolved_sources':unresolved}
                     raw=canonical_json(manifest)
                     if len(raw)>MAX_MANIFEST:raise ValueError('Workspace manifest exceeds byte budget')
                     archive.writestr(MANIFEST,raw)
@@ -170,7 +261,8 @@ def export_workspace(root,destination,*,declaration,cancelled=lambda:False,progr
     except BaseException:
         if owned:destination.unlink(missing_ok=True)
         raise
-    return {'path':str(destination),'files':len(members),'bytes':total,'manifest_sha256':digest(raw)}
+    return {'path':str(destination),'files':len(members),'bytes':total,'manifest_sha256':digest(raw),
+            'referenced_sources':len(references),'unresolved_sources':len(unresolved)}
 
 
 def _manifest(archive):
@@ -186,12 +278,18 @@ def _manifest(archive):
     if MANIFEST not in names or archive.getinfo(MANIFEST).file_size>MAX_MANIFEST:
         raise ValueError('Missing or oversized workspace manifest')
     raw=archive.read(MANIFEST);value=json.loads(raw)
-    if (not isinstance(value,dict) or set(value)!= {'format','version','original_data_root','declaration','members'}
+    if (not isinstance(value,dict) or set(value)!= {'format','version','original_data_root','declaration','members','source_references','unresolved_sources'}
             or value['format']!='indicator-lab-workspace' or type(value['version']) is not int or value['version']!=1
             or not isinstance(value['original_data_root'],str) or not isinstance(value['declaration'],str)
-            or not isinstance(value['members'],dict)
+            or not isinstance(value['members'],dict) or not isinstance(value['source_references'],dict)
+            or not isinstance(value['unresolved_sources'],dict)
             or set(value['members'])!=names-{MANIFEST} or PROTECTION not in names):
         raise ValueError('Invalid workspace manifest')
+    for original,relative in value['source_references'].items():
+        if not isinstance(original,str):raise ValueError('Invalid source reference')
+        _safe_name(relative)
+    if any(not isinstance(key,str) or not isinstance(reason,str) for key,reason in value['unresolved_sources'].items()):
+        raise ValueError('Invalid unresolved source report')
     for name,info in value['members'].items():
         if name!=PROTECTION:
             if not name.startswith('data/'):raise ValueError('Unexpected workspace member')
@@ -324,6 +422,7 @@ def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=l
                     'restored_data_root':str(data),'runnable_plans_restored':False,
                     'absolute_paths_rebound':False,'active_workspace_replaced':False,
                     'historical_plans':history_count,'completed_results_reconnected':completed_count,
+                    'source_references':manifest['source_references'],'unresolved_sources':manifest['unresolved_sources'],
                     'scope':'Archived research data only. Review historical path references before reuse. Do not use parallel ledgers to establish freshness.'}
             (destination/MARKER).write_bytes(canonical_json(marker))
     except BaseException:
@@ -331,4 +430,5 @@ def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=l
         raise
     return {'path':str(destination),'files':len(manifest['members']),'runnable_plans_restored':False,
             'absolute_paths_rebound':False,'active_workspace_replaced':False,
-            'historical_plans':history_count,'completed_results_reconnected':completed_count}
+            'historical_plans':history_count,'completed_results_reconnected':completed_count,
+            'unresolved_sources':len(manifest['unresolved_sources'])}
