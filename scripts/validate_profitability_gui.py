@@ -15,6 +15,7 @@ from indicator_lab.gui import MainWindow
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--bundle',type=Path,required=True);parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--policies',action='store_true',help='Also exercise slope signals, SL/TP, reversal, sizing, rollover and independent-event views')
+    parser.add_argument('--research',action='store_true',help='Also compare additive costs, benchmark, chronological intervals and export')
     args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
     app=QApplication([])
     if app.platformName()!='windows':raise RuntimeError('Native Windows Qt required')
@@ -113,6 +114,19 @@ def main():
             assert page.result['summary']['max_drawdown_pct'] is None
             result['independent_events']=page.result['summary']
             QTest.qWait(250);assert window.grab().save(str(args.output/'independent-events.png'))
+        if args.research:
+            previous=page.research_result;click(page.research_button);wait(lambda:page.research_result is not None and page.research_result is not previous and not page.busy(),60)
+            research=page.research_result
+            assert research['metadata']['family']['planned']==2
+            assert research['metadata']['specification']['cost_grid_mode']=='add_spread_points'
+            assert len(research['scenarios'])==5
+            result['research']={'family':research['metadata']['family'],'scenarios':len(research['scenarios']),
+                'analysis_rows':research['metadata']['analysis_timeline_rows'],'annualized_risk':research['annualized_risk'],
+                'role':research['metadata']['role'],'preview_id':research['metadata']['preview_id']}
+            page.export_to(args.output/'research-export')
+            research_marker=json.loads((args.output/'research-export/COMPLETE').read_text())
+            assert all(digest((args.output/'research-export'/name).read_bytes())==sha for name,sha in research_marker['members'].items())
+            QTest.qWait(250);assert window.grab().save(str(args.output/'cost-benchmark-research.png'))
         assert digest((args.bundle/'data.csv').read_bytes())==original
         result['raw_unchanged']=True;result['frame_inside_screen']=window.screen().availableGeometry().contains(window.frameGeometry())
         assert result['frame_inside_screen']

@@ -73,3 +73,40 @@ def test_policy_controls_and_point_swap_scenario_preserve_declared_units(bundle,
     assert page.fields['financing_long_account_per_lot_per_day'].text()==before
     assert 'not automatically supported' in page.status.text()
     page.close();app.processEvents()
+
+
+def test_cost_benchmark_uncertainty_gui_export_and_cli_keep_original_base(bundle,tmp_path):
+    from indicator_lab.profitability_research import ProfitResearchSpec
+    from indicator_lab.statistics import ReliabilitySpec
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    feature=FeatureDefinition.from_expression(dataset.configuration_id,compile_expression('buffer_0'))
+    signal=SignalDefinition.from_expressions(dataset.configuration_id,compile_expression('buffer_0>0'),compile_expression('buffer_0<0'))
+    page=ProfitabilityPage(tmp_path/'audit.sqlite3');page.set_dataset(dataset);page.set_signals(evaluate_signals(dataset,feature,signal))
+    contract=ContractAssumptions('EURUSD',.00001,100000.,'USD','USD',.01,100.,.01,'Explicit synthetic contract')
+    page.apply_contract({'contract':asdict(contract),'note':'Synthetic scenario'});page.gross.setChecked(True);page.compute()
+    def wait():
+        deadline=time.monotonic()+15
+        while page.busy() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+        app.processEvents();assert not page.busy()
+    wait();assert page.result is not None,page.status.text();base=page.result
+    page.replicates.setValue(99);page.blocks.setText('2');page.hac.setValue(1);page.support.setValue(2);page.minimum_blocks.setValue(2)
+    page.cost_factors.setText('0,5,10');page.research();wait()
+    assert page.research_result is not None,page.status.text()
+    research=page.research_result;assert research['metadata']['family']['planned']==2
+    assert page.result is base and page.export.text()=='Export research'
+    assert page.results.currentWidget() is page.cost_chart
+    assert page.uncertainty_table.isColumnHidden(list(research['intervals'].columns).index('trial_id'))
+    page.export_to(tmp_path/'research-export')
+    marker=json.loads((tmp_path/'research-export/COMPLETE').read_text())
+    assert all(digest((tmp_path/'research-export'/name).read_bytes())==sha for name,sha in marker['members'].items())
+    assert 'base/input_bars.parquet' in marker['members'] and 'benchmark/input_signals.parquet' in marker['members']
+    rules=tmp_path/'rules.json';rules.write_text(json.dumps({'schema_version':1,'feature':feature.to_dict(),'signal':signal.to_dict()}))
+    execution=tmp_path/'execution.json';execution.write_text(json.dumps(base['metadata']['specification']))
+    settings=tmp_path/'research.json';settings.write_text(json.dumps(asdict(page.research_plan())))
+    assert main(['simulate',str(bundle),'--schema',str(rules),'--execution',str(execution),'--research-plan',str(settings),'--output',str(tmp_path/'cli-research')])==0
+    pd.testing.assert_frame_equal(pd.read_parquet(tmp_path/'cli-research/samples.parquet'),research['samples'])
+    pd.testing.assert_frame_equal(pd.read_parquet(tmp_path/'cli-research/draws.parquet'),research['draws'])
+    # A new base must not leave the previous comparison presented as current.
+    page.horizon.setValue(2);page.compute();wait()
+    assert page.research_result is None and not page.results.isTabEnabled(page.results.indexOf(page.cost_chart))
+    page.close();app.processEvents()

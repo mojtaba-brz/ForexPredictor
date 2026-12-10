@@ -101,6 +101,8 @@ def parser() -> argparse.ArgumentParser:
     execution.add_argument('--execution',type=Path,required=True,help='serialized ExecutionSpec JSON')
     execution.add_argument('--output',type=Path,required=True)
     execution.add_argument('--audit-database',type=Path,help='default: research audit beside the active exposure ledger')
+    execution.add_argument('--research',action='store_true',help='also compare costs/benchmark and calculate exploratory uncertainty')
+    execution.add_argument('--research-plan',type=Path,help='optional serialized ProfitResearchSpec; implies --research')
     align=commands.add_parser('align',help='map one configured source to fully closed target decisions; retain both native inputs')
     align.add_argument('--price-bundle',type=Path,required=True);align.add_argument('--indicator-bundle',type=Path,required=True)
     align.add_argument('--holding',choices=('last_closed','at_close_only'),default='last_closed')
@@ -198,12 +200,22 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == 'simulate':
             from .signals import evaluate_signals,definitions_from_schema
             from .profitability import ExecutionSpec,registered_execution,export_execution
+            if args.output.exists():raise ValueError('Choose a fresh simulation export directory')
+            plan=None
+            if args.research or args.research_plan:
+                from .profitability_research import ProfitResearchSpec,research_execution,export_profit_research
+                plan=ProfitResearchSpec.from_dict(json.loads(args.research_plan.read_text(encoding='utf-8-sig'))) if args.research_plan else ProfitResearchSpec()
             dataset=open_research_bundle(args.bundle,reason='CLI execution simulation')
             feature,signal=definitions_from_schema(json.loads(args.schema.read_text(encoding='utf-8-sig')))
             spec=ExecutionSpec.from_dict(json.loads(args.execution.read_text(encoding='utf-8-sig')))
-            result=registered_execution(dataset,evaluate_signals(dataset,feature,signal),spec,args.audit_database or default_locks().parent/'research_audit.sqlite3')
-            export_execution(result,args.output)
-            print(json.dumps({'simulation_id':result['metadata']['simulation_id'],'summary':result['summary']},indent=2,allow_nan=False))
+            signals=evaluate_signals(dataset,feature,signal);audit=args.audit_database or default_locks().parent/'research_audit.sqlite3'
+            if plan is not None:
+                research=research_execution(dataset,signals,spec,plan,audit);export_profit_research(research,args.output)
+                print(json.dumps({'preview_id':research['metadata']['preview_id'],'family':research['metadata']['family'],'annualized_risk':research['annualized_risk']},indent=2,allow_nan=False))
+            else:
+                result=registered_execution(dataset,signals,spec,audit)
+                export_execution(result,args.output)
+                print(json.dumps({'simulation_id':result['metadata']['simulation_id'],'summary':result['summary']},indent=2,allow_nan=False))
         elif args.command == 'signals':
             from .features import FeatureDefinition,compile_expression
             from .signals import SignalDefinition,evaluate_signals,definitions_from_schema
