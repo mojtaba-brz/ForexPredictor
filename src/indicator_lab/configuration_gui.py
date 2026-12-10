@@ -42,7 +42,7 @@ class ConfigurationDialog(QDialog):
         self.reload_aliases()
         saved.addWidget(self.saved, 1)
         button = QPushButton("Load saved")
-        button.clicked.connect(lambda: self.attempt(lambda: self.set_configuration(self.store.load_configuration(self.saved.currentText()))))
+        button.clicked.connect(lambda: self.attempt(lambda: self.set_saved_configuration(self.store.load_configuration(self.saved.currentData()))))
         saved.addWidget(button)
         layout.addLayout(saved)
         row=QHBoxLayout();self.metadata_saved=QComboBox();row.addWidget(self.metadata_saved,1)
@@ -89,6 +89,15 @@ class ConfigurationDialog(QDialog):
             action()
         except Exception as error:
             self.status.setText("Could not apply inputs: " + str(error))
+
+    def set_saved_configuration(self,config):
+        from .source_graph import SourceGraphConfiguration
+        from .input_names import saved_named_metadata
+        self.metadata=None;self.bound_profile=None
+        if not isinstance(config,SourceGraphConfiguration):
+            self.metadata=saved_named_metadata(self.store,config)
+        self.set_configuration(config)
+        if self.metadata:self.status.setText('Saved values loaded with matching parameter names. '+self.metadata.default_provenance)
 
     def set_configuration(self, config):
         if config is None or config.definition != self.definition:
