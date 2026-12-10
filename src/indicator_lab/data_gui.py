@@ -35,7 +35,7 @@ class DataPage(QWidget):
     bundle_ready=Signal(str);terminal_ready=Signal(str);library_requested=Signal();open_requested=Signal();defaults_ready=Signal(object,object)
     def __init__(self,database,table,parent=None):
         super().__init__(parent)
-        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0;self.pending_defaults=None;self.pending_buffer_context=None;self.pending_saved_settings=None
+        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0;self.pending_defaults=None;self.pending_buffer_context=None;self.pending_saved_settings=None;self.pending_after_worker=None;self.resuming_after_worker=False
         outer=QVBoxLayout(self);outer.setContentsMargins(8,8,8,8)
         scroll=QScrollArea();scroll.setWidgetResizable(True);setup=QWidget();setup.setObjectName('SetupSurface');layout=QVBoxLayout(setup);scroll.setWidget(setup);outer.addWidget(scroll,2)
         row=QHBoxLayout();intro=QLabel('Already have data?');row.addWidget(intro)
@@ -151,6 +151,22 @@ class DataPage(QWidget):
         if context is not None:self.open_output_preview(context)
         saved=self.pending_saved_settings;self.pending_saved_settings=None
         if saved is not None:self.open_saved_settings(*saved)
+        continuation=self.pending_after_worker;self.pending_after_worker=None
+        if continuation is not None:continuation()
+
+    def ensure_worker(self,continuation):
+        from .worker_status import worker_running
+        try:
+            if worker_running(self.terminal['data_path']):return True
+            if self.resuming_after_worker:
+                self.fail('The research worker stopped after preparation. Check the MT5 chart and try again.');return False
+            self.prepare_worker(on_ready=continuation);return False
+        except Exception as error:self.fail('Could not check the research worker: '+str(error));return False
+
+    def resume_after_worker(self,continuation):
+        self.resuming_after_worker=True
+        try:continuation()
+        finally:self.resuming_after_worker=False
 
     def browse_terminal(self):
         path,_=QFileDialog.getOpenFileName(self,'Select MetaTrader 5 terminal',filter='MT5 terminal (terminal64.exe)')
@@ -233,6 +249,7 @@ class DataPage(QWidget):
             alias=self.configuration.currentText()
             from .native_input_metadata import needs_saved_input_names,recover_saved_input_names,NativeDialogCleanupError
             if self.terminal and needs_saved_input_names(store,config):
+                if not self.ensure_worker(self.edit_settings):return
                 data=Path(self.terminal['data_path']);executable=self.terminal['executable'];chart=self.chart.text().strip() or None
                 symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
                 def action(progress,interrupted):
@@ -267,6 +284,7 @@ class DataPage(QWidget):
         if not self.terminal:
             self.message('Connect to MT5, then return to Indicators and choose Read MT5 defaults. No configuration file is needed.')
             return
+        if not self.ensure_worker(lambda:self.read_default_inputs(entry)):return
         data=Path(self.terminal['data_path']);executable=self.terminal['executable']
         symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
         chart=self.chart.text().strip() or None
@@ -312,12 +330,15 @@ class DataPage(QWidget):
         if not self.terminal:self.message('Configuration selected. Connect to its MT5 terminal before extraction.')
 
     def start_research(self):
+        if self.busy() or not self.terminal or not self.configuration.currentData():return
+        if not self.ensure_worker(self.start_research):return
         if self.profile.currentData() is None:
             self.prepare_output_preview(auto_run=True)
         else:self.run_extraction()
 
     def prepare_output_preview(self,*,auto_run=False):
         if self.busy() or not self.terminal:return
+        if not self.ensure_worker(lambda:self.prepare_output_preview(auto_run=auto_run)):return
         try:
             store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());entry=store.active_location(config)
             data=Path(self.terminal['data_path']);symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
@@ -369,6 +390,7 @@ class DataPage(QWidget):
 
     def run_extraction(self,*,resolved_range=None):
         if self.busy() or not self.terminal:return
+        if not self.ensure_worker(lambda:self.run_extraction(resolved_range=resolved_range)):return
         try:
             store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());buffers=self.selected_buffers(config)
             data=Path(self.terminal['data_path']);symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
@@ -452,7 +474,7 @@ class DataPage(QWidget):
             return {'status':result,'job':str(folder)}
         self.last_job=None;self.launch_task(action,self.extracted,job=True)
 
-    def prepare_worker(self):
+    def prepare_worker(self,_checked=False,*,on_ready=None):
         if self.busy() or not self.terminal:return
         project=Path(__file__).resolve().parents[2];chart=self.chart.text().strip();data=Path(self.terminal['data_path'])
         local_project=project.parent.parent.name=='MQL5' and project.parent.parent.parent.resolve()==data.resolve()
@@ -484,8 +506,12 @@ class DataPage(QWidget):
                 reload+=['-TerminalData',str(data),'-SourceRelative',str(relative)]
             commands.append(reload)
             for command in commands:
+                if interrupted():raise RuntimeError('Worker preparation cancelled')
                 process=subprocess.run(command,cwd=project,capture_output=True,text=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                if interrupted():raise RuntimeError('Worker preparation cancelled')
                 if process.returncode:raise RuntimeError((process.stderr or process.stdout).strip())
             return {'prepared':True,'chart':selected_chart,'detail':'Lab worker verified on '+selected_chart+'. Terminal permissions were left unchanged.'}
-        def prepared(value):self.chart.setText(value['chart']);self.message(value['detail'])
-        self.message('Preparing the lab worker in MT5...');self.launch_task(action,prepared)
+        def prepared(value):
+            self.chart.setText(value['chart']);self.message(value['detail'])
+            if on_ready is not None:self.pending_after_worker=lambda:self.resume_after_worker(on_ready)
+        self.message('Preparing the lab worker in MT5...');self.launch_task(action,prepared,job=True)

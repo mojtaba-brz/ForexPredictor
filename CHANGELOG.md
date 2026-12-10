@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - automatic worker startup (2026-12-10)
+
+- Prepare the research worker when needed, then resume the requested action.
+- Stop safely on cancellation or if the worker exits after preparation; never
+  retry automatically in a loop.
+
 ## Unreleased - indicator settings backup (2026-12-10)
 
 - Back up and merge indicator settings, input metadata, output profiles and

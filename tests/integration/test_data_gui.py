@@ -44,6 +44,7 @@ def setup_window(monkeypatch,indicator_catalog,tmp_path):
           'symbols':[{'name':'EURUSD_test','description':'Synthetic API fixture'}]}
     monkeypatch.setattr(data_gui,'discover_terminal',lambda *a,**k:info)
     monkeypatch.setattr(data_gui,'recent_closed_range',lambda *a,**k:(100,10000))
+    monkeypatch.setattr('indicator_lab.worker_status.worker_running',lambda _:True)
     profile=BufferProfile(config.configuration_id,(BufferDefinition(config.configuration_id,0,'Fixture'),))
     store.save_research_definition('buffers',profile.to_dict(),'fixture buffers')
     window=MainWindow(library_database=store.path);window.show();page=window.data_page
@@ -81,6 +82,54 @@ def test_external_package_prepares_only_selected_terminal(monkeypatch,indicator_
         assert (data/'MQL5'/'Files'/'IndicatorLab'/'v1').is_dir()
         assert page.chart.text()=='EURUSD_test,M5'
         assert 'verified on EURUSD_test,M5' in page.status.text()
+    finally:window.close();app.processEvents()
+
+
+def test_start_research_prepares_missing_worker_and_resumes_once(monkeypatch,indicator_catalog,tmp_path,bundle):
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    state={'running':False,'preparations':0};relative=Path('Shared Projects')/'IndicatorLabPortable'/'0123456789abcdef'/'mt5'/'IndicatorLabWorker.mq5'
+    monkeypatch.setattr('indicator_lab.worker_status.worker_running',lambda _:state['running'])
+    monkeypatch.setattr('indicator_lab.chart_selection.resolve_active_chart',lambda *args:'EURUSD_test,M5')
+    monkeypatch.setattr('indicator_lab.portable_worker.compile_portable',lambda *args,**kwargs:relative)
+    def prepare(*args,**kwargs):
+        state['preparations']+=1;state['running']=True;return SimpleNamespace(returncode=0,stderr='',stdout='')
+    monkeypatch.setattr(data_gui.subprocess,'run',prepare)
+    monkeypatch.setattr(data_gui,'observe_request',lambda root,key,*args,**kwargs:deliver(root,key,bundle))
+    try:
+        page.start_research();first=page.worker;wait(app,first)
+        assert page.worker is not first;wait(app,page.worker);wait(app,window.worker)
+        assert state['preparations']==1 and page.chart.text()=='EURUSD_test,M5'
+        assert window.data_table.rowCount()==36 and 'SYNTHETIC' in window.context.text()
+    finally:window.close();app.processEvents()
+
+
+def test_stopped_worker_after_preparation_does_not_retry_or_submit(monkeypatch,indicator_catalog,tmp_path):
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    attempts=[];relative=Path('Shared Projects')/'IndicatorLabPortable'/'0123456789abcdef'/'mt5'/'IndicatorLabWorker.mq5'
+    monkeypatch.setattr('indicator_lab.worker_status.worker_running',lambda _:False)
+    monkeypatch.setattr('indicator_lab.chart_selection.resolve_active_chart',lambda *args:'EURUSD_test,M5')
+    monkeypatch.setattr('indicator_lab.portable_worker.compile_portable',lambda *args,**kwargs:relative)
+    monkeypatch.setattr(data_gui.subprocess,'run',lambda *args,**kwargs:(attempts.append(True) or SimpleNamespace(returncode=0,stderr='',stdout='')))
+    try:
+        page.start_research();wait(app,page.worker)
+        assert len(attempts)==1 and 'stopped after preparation' in page.status.text()
+        assert not (data/'MQL5'/'Files'/'IndicatorLab'/'v1'/'request.csv').exists()
+    finally:window.close();app.processEvents()
+
+
+def test_cancelled_worker_preparation_does_not_resume_research(monkeypatch,indicator_catalog,tmp_path):
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    relative=Path('Shared Projects')/'IndicatorLabPortable'/'0123456789abcdef'/'mt5'/'IndicatorLabWorker.mq5'
+    monkeypatch.setattr('indicator_lab.worker_status.worker_running',lambda _:False)
+    monkeypatch.setattr('indicator_lab.chart_selection.resolve_active_chart',lambda *args:'EURUSD_test,M5')
+    monkeypatch.setattr('indicator_lab.portable_worker.compile_portable',lambda *args,**kwargs:relative)
+    def cancel(*args,**kwargs):
+        page.worker.requestInterruption();return SimpleNamespace(returncode=0,stderr='',stdout='')
+    monkeypatch.setattr(data_gui.subprocess,'run',cancel)
+    try:
+        page.start_research();wait(app,page.worker)
+        assert 'Worker preparation cancelled' in page.status.text()
+        assert not (data/'MQL5'/'Files'/'IndicatorLab'/'v1'/'request.csv').exists()
     finally:window.close();app.processEvents()
 
 
