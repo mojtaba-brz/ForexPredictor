@@ -18,6 +18,7 @@ from .features import FeatureDefinition
 from .horizons import GROUPS
 from .research_audit import ResearchAudit
 from .signals import SignalDefinition
+from .ui import primary,analysis_context
 from .storage import load_bundle
 from .validation import ValidationStore,open_research_bundle
 from .targets import TargetPolicy
@@ -91,10 +92,10 @@ class ComparisonPage(QWidget):
         for i,(label,field) in enumerate(controls):r,c=divmod(i,3);grid.addWidget(QLabel(label),r,c*2);grid.addWidget(field,r,c*2+1)
         layout.addLayout(grid);row=QHBoxLayout();row.addWidget(self.use_range);row.addWidget(self.start_time);row.addWidget(QLabel('through'));row.addWidget(self.stop_time)
         row.addWidget(QLabel('Source clock; UTC/DST mapping unverified'),1);layout.addLayout(row);layout.addStretch()
-        row=QHBoxLayout();self.run=QPushButton('Compare selections');self.run.clicked.connect(self.compute);row.addWidget(self.run)
+        row=QHBoxLayout();self.run=QPushButton('Compare selections');primary(self.run);self.run.clicked.connect(self.compute);row.addWidget(self.run)
         self.cancel=QPushButton('Cancel');self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);row.addWidget(self.cancel)
         self.export_button=QPushButton('Export comparison...');self.export_button.setEnabled(False);self.export_button.clicked.connect(self.export);row.addWidget(self.export_button)
-        self.status=QLabel('Pin at least two selections. Common samples match availability and actual endpoints; price-history conflicts are reported.');self.status.setWordWrap(True);row.addWidget(self.status,1);outer.addLayout(row)
+        self.status=QLabel('Pin at least two selections. Common samples match availability and actual endpoints; price-history conflicts are reported.');self.status.setWordWrap(True);row.addWidget(self.status,1);outer.insertLayout(1,row)
         self.result_page=QWidget();layout=QVBoxLayout(self.result_page);self.workspace.addTab(self.result_page,'Results')
         row=QHBoxLayout();self.result_filter=QLineEdit();self.result_filter.setPlaceholderText('Filter result rows...');row.addWidget(self.result_filter,1)
         self.result_sample=QComboBox();self.result_sample.addItem('Own and common estimates','both');self.result_sample.addItem('Own estimates','own');self.result_sample.addItem('Common estimates','common');row.addWidget(self.result_sample);layout.addLayout(row)
@@ -155,7 +156,8 @@ class ComparisonPage(QWidget):
             target='close-to-close' if metadata['specification']['target']=='close' else 'future candle body'
             self.context.setText(f"Computed comparison: {len(metadata['selections'])} pinned selections | {markets} | {target}. Selections & settings retains the exact input definitions.")
         elif self.dataset:
-            self.context.setText(f"Available to pin: {self.dataset.manifest['symbol']} {self.dataset.manifest['timeframe']} | {self.column} | {self.dataset.configuration_id[:12]}. Pinned comparisons keep their original definitions.")
+            self.context.setText('Available to pin: '+analysis_context(self.dataset,self.column)+'. Pinned comparisons keep their original definitions.')
+            self.context.setToolTip('Configuration: '+self.dataset.configuration_id)
 
     def add_current(self):
         if self.dataset is None:return

@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt,QThread,Signal,QSignalBlocker
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QComboBox,QPushButton,
     QTreeWidget,QTreeWidgetItem,QTabWidget,QScrollArea,QPlainTextEdit,QTableWidget,QTableWidgetItem,QFileDialog,QSplitter)
 
-from .ui import CollapsibleSection,primary
+from .ui import CollapsibleSection,primary,analysis_context
 from .domain import canonical_json
 from .features import compile_expression,validate_expression,FeatureDefinition,FeatureCancelled,FUNCTION_ARITY
 from .signals import SignalDefinition,evaluate_signals,definitions_from_schema
@@ -154,9 +154,13 @@ class SignalsPage(QWidget):
         actions=QHBoxLayout()
         self.run_button=QPushButton('Compute preview');primary(self.run_button);self.run_button.clicked.connect(lambda:self.attempt(self.compute));actions.addWidget(self.run_button)
         self.cancel=QPushButton('Cancel');self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);actions.addWidget(self.cancel)
-        for label,fn in [('Save schemas',self.save),('Import schemas...',self.import_schema),('Export values/schemas/plot...',self.export)]:
-            button=QPushButton(label);button.clicked.connect(lambda checked=False,action=fn:self.attempt(action));actions.addWidget(button)
-        layout.addLayout(actions);self.status=QLabel('No computed signals. Undefined inputs remain unknown; conflicts default to ambiguous/no trade.');self.status.setWordWrap(True);layout.addWidget(self.status)
+        tools=QHBoxLayout()
+        for label,fn in [('Save rules',self.save),('Import rules...',self.import_schema)]:
+            button=QPushButton(label);button.clicked.connect(lambda checked=False,action=fn:self.attempt(action));tools.addWidget(button)
+        self.rule_options.body.addLayout(tools)
+        self.export_button=QPushButton('Export preview...');self.export_button.clicked.connect(lambda:self.attempt(self.export));actions.addWidget(self.export_button)
+        self.export_button.setEnabled(False);self.export_button.setToolTip('Compute a preview before exporting its values, definitions and plot.')
+        layout.insertLayout(1,actions);self.status=QLabel('No computed signals. Undefined inputs remain unknown; conflicts default to ambiguous/no trade.');self.status.setWordWrap(True);layout.addWidget(self.status)
         self.setToolTip('Operators: '+', '.join(FUNCTION_ARITY)+'; strict missing propagation. All lags are past-only; rolling std uses ddof=0; slope/divergence use trailing OLS.')
         self.run_button.setEnabled(False);self.apply_template_button.setEnabled(False)
         self.feature.textChanged.connect(self.mark_stale)
@@ -172,8 +176,9 @@ class SignalsPage(QWidget):
         if self.worker and self.worker.isRunning():self.cancel_work();return
         if self.dataset and self.dataset.dataset_id==dataset.dataset_id:return
         self.dataset=dataset;self.result=None
+        self.export_button.setEnabled(False)
         self.run_button.setEnabled(True);self.apply_template_button.setEnabled(True)
-        self.context.setText(f"{dataset.manifest['symbol']} {dataset.manifest['timeframe']} | {len(dataset.buffer_columns)} buffer(s) | configuration {dataset.configuration_id[:12]}")
+        self.context.setText(analysis_context(dataset)+f" | {len(dataset.buffer_columns)} output(s)")
         self.context.setToolTip(f"Configuration: {dataset.configuration_id} | {dataset.manifest['clock_semantics']}")
         if dataset.buffer_definitions:
             units='source bars before alignment' if dataset.manifest.get('dataset_format')=='causal_alignment' else 'bars'
@@ -221,6 +226,7 @@ class SignalsPage(QWidget):
     def show_result(self,result):
         self.computed_definitions=self.pending_definitions
         self.result=result;frame,summary=result
+        self.export_button.setEnabled(True)
         self.trace.blockSignals(True);self.trace.clear();self.trace.addItem('Feature value','feature_value')
         for name in ['long_state','short_state','long_rule','short_rule','signal_action']:self.trace.addItem(name,name)
         for key,node in summary['node_traces'].items():self.trace.addItem(expression_text(node),key)

@@ -1,5 +1,20 @@
 # Validation evidence
 
+## Responsive desktop — 2026-12-10
+
+Guarded real Windows mouse input completed the explicitly synthetic research
+workflow and all ten pages at three sizes, at normal and 125% application scaling.
+Every recorded frame fits the available screen; primary signal/reliability/
+comparison actions are reachable. The initial denied foreground activation sent
+no click; the subsequent verified retries passed. See TESTING.md and
+docs/evidence/desktop-usability.json for results and remaining acceptance limits.
+Full local suite: 517 passed in 165.49 seconds, exit 0, one retained paired-t warning.
+
+150% mouse checks also passed; requested sizes clamp to one actual 1256x640
+logical area. Initial input/output dialogs exceeded that screen; their bodies
+now scroll while main actions remain outside the scroll area. Remeasured frames
+fit, and the actual compiled-only legacy input flow passed at 150% in 9.391s.
+
 ## Legacy saved-name recovery — 2026-12-10
 
 Compiled-only ReferenceTyped's fifteen names were retrieved through the actual

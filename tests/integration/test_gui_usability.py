@@ -2,6 +2,7 @@
 import time
 
 import pandas as pd
+import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -127,3 +128,31 @@ def test_visible_error_recovers_and_date_range_labels_follow_controls(tmp_path):
         assert window.context.isVisible() and window.align_button.isVisible()
     finally:
         window.close();app.processEvents()
+
+
+@pytest.mark.parametrize('size',[(1280,820),(1366,768),(1280,720)])
+def test_primary_research_actions_reachable_without_scrolling_and_context_is_readable(tmp_path,size):
+    app=QApplication.instance() or QApplication([])
+    window=MainWindow(library_database=tmp_path/'library.sqlite3')
+    window.resize(*size);window.show();app.processEvents()
+    try:
+        assert not window.data_page.indices.isVisible()
+        assert window.history_workspace.currentWidget() is window.batch
+        window.data_page.open_sample();wait(app,window.worker)
+        assert window.buffer.currentData()=='buffer_0' and window.buffer.currentText()=='Output 1'
+        assert 'Synthetic reference' in window.dataset_summary.text()
+        for index,page,button in [(2,window.signals,window.signals.run_button),
+                                   (6,window.reliability,window.reliability.run),
+                                   (7,window.comparison,window.comparison.run)]:
+            window.tabs.setCurrentIndex(index);app.processEvents()
+            assert button.isVisible()
+            assert_reachable(button,window)
+            assert window.signals.dataset.configuration_id[:12] not in page.context.text()
+        window.dataset_details.setExpanded(True);app.processEvents()
+        assert window.context.isVisible() and window.align_button.isVisible()
+        window.dataset_details.setExpanded(False);app.processEvents()
+        assert not window.context.isVisible() and window.dataset_details.toggle.isVisible()
+        assert window.relationships.neutral.currentData()=='three_way'
+        window.relationships.neutral.setCurrentIndex(1)
+        assert window.relationships.neutral.currentData()=='conditional_binary'
+    finally:window.close();app.processEvents()

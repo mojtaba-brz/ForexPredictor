@@ -18,7 +18,13 @@ worker modules; their older "deferred" entries are not current completion claims
 Saved-settings follow-up: legacy numbered inputs refresh on Edit settings using
 separately observed factory metadata. Saved edited values remain immutable;
 native ReferenceTyped retained a true boolean and scale 2.5 while its metadata
-kept false/1.0 defaults. PR #6 is merged as 2290db7; this follow-up has its own gate.
+kept false/1.0 defaults. PR #6 merged as 2290db7; the saved-settings follow-up merged as PR #7 / 6dc933b after 511 local tests and fresh CI.
+
+Desktop audit follow-up: compact visible context, readable header/output names,
+reachable primary actions, boolean checkboxes and batch-first history are
+implemented. 517 local tests pass; guarded native mouse workflows and 30 page
+checks pass at normal/125% application scaling. This is automated acceptance,
+not human sign-off or completion of profitability/packaging. See TESTING.md.
 
 | Spec area | Milestone | Current evidence / outstanding work |
 |---|---|---|

@@ -1,4 +1,6 @@
 """Shared desktop presentation: readable controls and optional advanced sections."""
+from pathlib import PureWindowsPath
+import re
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPalette,QColor
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QToolButton,QFrame,QTableWidget,QApplication
@@ -33,6 +35,32 @@ class WorkspaceSurface(QWidget):
 
 
 def primary(button):button.setProperty('primary',True)
+
+
+def fit_initial_window(window,width,height):
+    area=window.screen().availableGeometry()
+    window.resize(min(width,max(320,area.width()-24)),min(height,max(240,area.height()-48)))
+
+
+def indicator_label(dataset):
+    indicator=dataset.manifest['indicator']
+    return (PureWindowsPath(indicator.get('relative_path','')).stem
+            or {'builtin_ma':'Moving average','synthetic_reference':'Synthetic reference'}.get(indicator['kind'],'Indicator data'))
+
+
+def output_label(dataset,column):
+    match=re.fullmatch(r'buffer_(\d+)',column)
+    if not match:return 'Selected output'
+    index=int(match[1])
+    for definition in dataset.buffer_definitions:
+        if definition.index==index and definition.name:return definition.name
+    return f'Output {index+1}'
+
+
+def analysis_context(dataset,column=None):
+    fields=[dataset.manifest['symbol'],dataset.manifest['timeframe'],indicator_label(dataset)]
+    if column is not None:fields.append(output_label(dataset,column))
+    return ' | '.join(fields)
 
 
 def apply_theme(window):

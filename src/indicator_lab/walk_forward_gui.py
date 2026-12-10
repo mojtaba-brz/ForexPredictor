@@ -8,7 +8,7 @@ from PySide6.QtCore import QThread,Signal
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QComboBox,QSpinBox,
     QDoubleSpinBox,QLineEdit,QTabWidget,QTableWidget,QPlainTextEdit,QProgressBar,QScrollArea,QFileDialog)
 
-from .ui import CollapsibleSection,primary
+from .ui import CollapsibleSection,primary,analysis_context
 from .classification import LogisticSpec
 from .classification_gui import ForecastPage
 from .domain import canonical_json,digest
@@ -190,7 +190,8 @@ class WalkForwardPage(QWidget):
         self.export_button.setEnabled(False);self.run.setEnabled(not self.busy())
         n=len(dataset.bars);initial=max(2,min(n-1,int(n*.6)));self.initial_train.setValue(initial);self.train_window.setValue(initial);self.test_rows.setValue(max(1,min(50,int(n*.2))))
         access=dataset.manifest.get('research_access');scope=f"protected prefix; {access['hidden_rows']} final rows hidden" if access else 'exploratory loaded history; no final holdout reserved here'
-        self.context.setText(f"{dataset.manifest['symbol']} {dataset.manifest['timeframe']} | {column} | {dataset.configuration_id[:12]} | {n} source bars | {scope}")
+        self.context.setText(analysis_context(dataset,column)+f" | {n} source bars | {scope}")
+        self.context.setToolTip('Configuration: '+dataset.configuration_id)
         self.status.setText('Choose training/test windows and model settings; each fold is recorded before fitting.')
         if self.figure:self.figure.clear();self.canvas.draw_idle()
     def set_signals(self,result):

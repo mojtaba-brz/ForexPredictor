@@ -3,7 +3,7 @@ import json
 from pathlib import Path, PureWindowsPath
 
 from PySide6.QtWidgets import (QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel,
-    QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,QPlainTextEdit)
+    QLineEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout,QPlainTextEdit,QCheckBox,QWidget,QScrollArea)
 from PySide6.QtCore import Qt
 
 from .configurations import IndicatorConfiguration, TypedParameter, TYPE_NAMES, configuration_from_profile
@@ -11,7 +11,7 @@ from .domain import canonical_json
 from .library import IndicatorDefinition
 from .storage import load_bundle
 from .input_metadata import InputMetadata,ParameterSpec,EnumChoice
-from .ui import CollapsibleSection,primary
+from .ui import CollapsibleSection,primary,fit_initial_window
 
 
 class ConfigurationDialog(QDialog):
@@ -21,8 +21,9 @@ class ConfigurationDialog(QDialog):
         self.definition = IndicatorDefinition(**{k: entry[k] for k in ("schema_version", "scope_id", "relative_path", "binary_sha256")})
         self.loaded = None;self.metadata=None;self.bound_profile=None;self.research_configuration_id=None
         self.setWindowTitle("Indicator inputs and saved configurations")
-        self.resize(860, 680)
-        layout = QVBoxLayout(self)
+        fit_initial_window(self,860,680)
+        outer=QVBoxLayout(self);self.body_scroll=QScrollArea();self.body_scroll.setWidgetResizable(True)
+        body=QWidget();layout=QVBoxLayout(body);self.body_scroll.setWidget(body);outer.addWidget(self.body_scroll,1)
         label = QLabel(PureWindowsPath(entry["relative_path"]).stem)
         label.setToolTip(entry['relative_path']+'\nSHA-256: '+entry['binary_sha256'])
         label.setWordWrap(True)
@@ -38,9 +39,11 @@ class ConfigurationDialog(QDialog):
         hint.setWordWrap(True);layout.addWidget(hint)
         saved = QHBoxLayout()
         self.saved = QComboBox()
+        self.saved.setPlaceholderText('No saved settings yet')
         self.reload_aliases()
         saved.addWidget(self.saved, 1)
-        button = QPushButton("Load saved")
+        button = self.load_saved = QPushButton("Load saved")
+        button.setEnabled(bool(self.saved.count()));button.setToolTip('Choose a saved configuration first.' if not self.saved.count() else 'Load the selected saved settings.')
         button.clicked.connect(lambda: self.attempt(lambda: self.set_saved_configuration(self.store.load_configuration(self.saved.currentData()))))
         saved.addWidget(button)
         layout.addLayout(saved)
@@ -74,10 +77,10 @@ class ConfigurationDialog(QDialog):
             actions.addWidget(button)
         self.advanced.body.addLayout(actions)
         layout.addWidget(self.advanced)
-        use=QPushButton("Save and continue");primary(use);use.clicked.connect(lambda:self.attempt(self.save_and_use));layout.addWidget(use)
+        use=self.continue_button=QPushButton("Save and continue");primary(use);use.clicked.connect(lambda:self.attempt(self.save_and_use));outer.addWidget(use)
         self.status = QLabel("Select saved settings or read MT5 defaults from the Indicators page. Manual schema entry is an optional advanced recovery tool.")
         self.status.setWordWrap(True)
-        layout.addWidget(self.status)
+        outer.addWidget(self.status)
         self.table.setColumnHidden(0,True);self.table.setColumnHidden(2,True)
         self.advanced.toggle.toggled.connect(lambda expanded:[self.table.setColumnHidden(i,not expanded) for i in (0,2)])
         reset=QPushButton("Reset to defaults");reset.clicked.connect(lambda:self.attempt(self.reset_defaults if self.metadata is not None else lambda:self.set_configuration(self.loaded) if self.loaded is not None else None))
@@ -87,6 +90,7 @@ class ConfigurationDialog(QDialog):
         self.saved.clear()
         for row in self.store.configuration_aliases(self.definition.definition_id):
             self.saved.addItem(row["alias"], row["configuration_id"])
+        if hasattr(self,'load_saved'):self.load_saved.setEnabled(bool(self.saved.count()))
 
     def attempt(self, action):
         try:
@@ -140,8 +144,12 @@ class ConfigurationDialog(QDialog):
             self.table.setCellWidget(i, 2, types)
             self.table.setItem(i, 3, QTableWidgetItem(("true" if parameter.value else "false") if parameter.mql_type == 1 else parameter.wire_text()))
             choices=spec.choices if spec else ()
-            if spec and parameter.mql_type==1 and not choices:choices=(EnumChoice('False',False),EnumChoice('True',True))
-            if choices:
+            if spec and parameter.mql_type==1 and not choices:
+                check=QCheckBox('On' if parameter.value else 'Off');check.setChecked(parameter.value)
+                check.setAccessibleName(spec.label or spec.name)
+                check.toggled.connect(lambda enabled,control=check:control.setText('On' if enabled else 'Off'))
+                self.table.setCellWidget(i,3,check)
+            elif choices:
                 combo=QComboBox()
                 for choice in choices:combo.addItem(choice.label+' ('+TypedParameter(parameter.mql_type,choice.value).wire_text()+')',choice.value)
                 index=combo.findData(parameter.value)
@@ -188,7 +196,8 @@ class ConfigurationDialog(QDialog):
             kind = self.table.cellWidget(i, 2).currentData()
             text = self.table.item(i, 3).text()
             combo=self.table.cellWidget(i,3)
-            if combo is not None:value=combo.currentData()
+            if isinstance(combo,QCheckBox):value=combo.isChecked()
+            elif combo is not None:value=combo.currentData()
             elif kind == 14:
                 value = text
             elif kind == 1:
