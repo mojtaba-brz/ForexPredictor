@@ -132,3 +132,45 @@ class WorkspaceBackupDialog(QDialog):
     def closeEvent(self,event):
         if self.busy():self.cancel_or_close();event.ignore()
         else:super().closeEvent(event)
+
+
+class RecoveredBatchDialog(QDialog):
+    """Select an archived discovery family by its exact registered ID."""
+    def __init__(self,folder,parent=None):
+        super().__init__(parent);self.folder=Path(folder);self.offset=0;self.total=0;self.batch_id=None
+        self.setWindowTitle('Reuse recovered discovery plan');self.resize(570,220)
+        layout=QVBoxLayout(self)
+        note=QLabel('Register a new exploratory batch using the original trial settings and verified recovered datasets. The current exposure ledger is retained. Historical final-validation plans are never restarted.')
+        note.setWordWrap(True);layout.addWidget(note)
+        self.choices=QComboBox();layout.addWidget(self.choices)
+        row=QHBoxLayout();self.previous=QPushButton('Previous');self.next=QPushButton('Next')
+        self.page=QLabel();row.addWidget(self.previous);row.addWidget(self.next);row.addWidget(self.page,1);layout.addLayout(row)
+        self.previous.clicked.connect(lambda:self.load_page(max(0,self.offset-100)))
+        self.next.clicked.connect(lambda:self.load_page(self.offset+100))
+        self.confirm=QCheckBox('Other workspace writers are stopped; reuse for exploratory research only.')
+        layout.addWidget(self.confirm)
+        self.status=QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
+        row=QHBoxLayout();row.addStretch();close=QPushButton('Cancel');close.clicked.connect(self.reject);row.addWidget(close)
+        self.register=QPushButton('Register new discovery plan');primary(self.register);self.register.clicked.connect(self.choose);row.addWidget(self.register);layout.addLayout(row)
+        self.confirm.toggled.connect(self.update_controls);self.choices.currentIndexChanged.connect(self.update_controls)
+        self.load_page(0)
+
+    def update_controls(self,*_):
+        self.register.setEnabled(self.choices.currentData() is not None and self.confirm.isChecked())
+
+    def load_page(self,offset):
+        from .recovered_discovery import recovered_batches
+        self.choices.clear();self.status.clear()
+        try:
+            packet=recovered_batches(self.folder,offset=offset);self.offset=offset;self.total=packet['total']
+            for row in packet['rows']:
+                self.choices.addItem(row['created'][:19]+' | '+row['status']+' | '+row['id'],row['id'])
+            self.page.setText(f'{min(self.total,self.offset+1)}–{min(self.total,self.offset+100)} of {self.total}')
+            if not packet['rows']:self.status.setText('No eligible archived discovery plans.')
+        except Exception as error:
+            self.total=0;self.status.setText('Cannot read recovered history: '+str(error))
+        self.previous.setEnabled(self.offset>0 and self.total>0);self.next.setEnabled(self.offset+100<self.total);self.update_controls()
+
+    def choose(self):
+        if self.register.isEnabled():
+            self.batch_id=self.choices.currentData();self.accept()
