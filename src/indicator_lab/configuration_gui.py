@@ -112,6 +112,7 @@ class ConfigurationDialog(QDialog):
             self.table.setItem(i, 0, position)
             name=QTableWidgetItem((spec.label or spec.name) if spec else (parameter.name or f'Input {i+1}'))
             if spec:name.setFlags(name.flags()&~Qt.ItemIsEditable);name.setToolTip((spec.label or spec.name)+'; '+spec.description+'; '+spec.unit+f'; bounds {spec.minimum} .. {spec.maximum}')
+            name.setData(Qt.UserRole,parameter.name)
             self.table.setItem(i,1,name)
             types = QComboBox()
             for key, name in TYPE_NAMES.items():
@@ -180,7 +181,10 @@ class ConfigurationDialog(QDialog):
                 value = float(text)
             else:
                 value = int(text, 16) if text.lower().startswith(("0x", "-0x")) else int(text)
-            parameters.append(TypedParameter(kind, value, self.metadata.parameters[i].name if self.metadata else self.table.item(i, 1).text()))
+            item=self.table.item(i,1)
+            name=self.metadata.parameters[i].name if self.metadata else item.text()
+            if not self.metadata and item.data(Qt.UserRole)=='' and name==f'Input {i+1}':name=''
+            parameters.append(TypedParameter(kind, value, name))
         config=IndicatorConfiguration(self.definition, tuple(parameters))
         if self.metadata and validate_metadata:self.metadata.validate_configuration(config)
         return config
