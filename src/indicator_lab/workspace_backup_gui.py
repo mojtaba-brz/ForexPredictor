@@ -11,10 +11,10 @@ from .ui import primary
 class ArchiveWorker(QThread):
     completed=Signal(object);failed=Signal(str);progress=Signal(int,int)
 
-    def __init__(self,root,ledger,source,destination,restore,declaration,parent=None):
+    def __init__(self,root,ledger,source,destination,restore,declaration,parent=None,*,additional_bundles=()):
         super().__init__(parent)
         self.root=root;self.ledger=ledger;self.source=source;self.destination=destination
-        self.restore=restore;self.declaration=declaration
+        self.restore=restore;self.declaration=declaration;self.additional_bundles=additional_bundles
 
     def run(self):
         from .workspace_backup import export_workspace,restore_workspace
@@ -24,21 +24,21 @@ class ArchiveWorker(QThread):
             if self.restore:
                 result=restore_workspace(self.source,self.destination,active_ledger=self.ledger,**options)
             else:
-                result=export_workspace(self.root,self.destination,**options)
+                result=export_workspace(self.root,self.destination,additional_bundles=self.additional_bundles,**options)
             self.completed.emit(result)
         except Exception as error:self.failed.emit(str(error))
 
 
 class WorkspaceBackupDialog(QDialog):
-    def __init__(self,root,ledger,restore=False,parent=None):
+    def __init__(self,root,ledger,restore=False,parent=None,*,additional_bundles=()):
         super().__init__(parent);self.root=Path(root);self.ledger=Path(ledger)
-        self.restore=restore;self.worker=None
+        self.restore=restore;self.worker=None;self.additional_bundles=additional_bundles
         self.setWindowTitle('Restore research archive' if restore else 'Back up research data')
         self.resize(620,330)
         layout=QVBoxLayout(self)
         self.description=QLabel(
             'Recover data into a new folder, without replacing the active workspace. Archived final reservations become consumed. The current exposure ledger is preserved. Historical paths and executable plans are not rebound or restarted.' if restore else
-            'Save the retained research data directory, including settings, registries, results, datasets and exposure history. External MT5 jobs and files outside this directory are not included. Close all other instances and stop any research before starting.')
+            'Save the retained research data directory, including settings, registries, results, datasets and exposure history. Referenced completed dataset bundles are included when available; other external files and unfinished MT5 jobs are not included. Close all other instances and stop any research before starting.')
         self.description.setWordWrap(True);layout.addWidget(self.description)
         if restore:
             self.source=QLineEdit();self.source.setPlaceholderText('Choose research backup ZIP')
@@ -49,7 +49,7 @@ class WorkspaceBackupDialog(QDialog):
         self.destination.setPlaceholderText('New restore folder (must not exist)' if restore else 'New ZIP backup file')
         row=QHBoxLayout();row.addWidget(self.destination,1)
         choose=QPushButton('Browse...');choose.clicked.connect(self.choose_destination);row.addWidget(choose);layout.addLayout(row)
-        self.confirm=QCheckBox('All other workspace writers are stopped; I understand that archived reservations are consumed, not reopened.' if restore else 'All other application instances, scripts and research jobs using this workspace are stopped.')
+        self.confirm=QCheckBox('All other workspace writers are stopped; this is the latest known backup and archived reservations will be consumed, not reopened.' if restore else 'All other application instances, scripts and research jobs using this workspace are stopped.')
         layout.addWidget(self.confirm)
         self.status=QLabel('Choose the destination to begin.');self.status.setWordWrap(True);layout.addWidget(self.status)
         self.bar=QProgressBar();self.bar.hide();layout.addWidget(self.bar)
@@ -64,6 +64,8 @@ class WorkspaceBackupDialog(QDialog):
     def busy(self):return self.worker is not None
 
     def update_controls(self,*_):
+        for field in (self.destination,self.confirm,self.source):
+            if field is not None:field.setEnabled(not self.busy())
         self.start.setEnabled(not self.busy() and self.confirm.isChecked() and bool(self.destination.text().strip())
                               and (not self.restore or bool(self.source.text().strip())))
 
@@ -84,7 +86,7 @@ class WorkspaceBackupDialog(QDialog):
     def start_work(self):
         if self.busy() or not self.start.isEnabled():return
         self.worker=ArchiveWorker(self.root,self.ledger,Path(self.source.text()) if self.source else None,
-            Path(self.destination.text()),self.restore,self.confirm.text(),self)
+            Path(self.destination.text()),self.restore,self.confirm.text(),self,additional_bundles=self.additional_bundles)
         self.worker.progress.connect(self.on_progress);self.worker.completed.connect(self.completed)
         self.worker.failed.connect(lambda error:self.status.setText('Operation failed: '+error))
         self.worker.finished.connect(self.finished)
@@ -97,7 +99,8 @@ class WorkspaceBackupDialog(QDialog):
 
     def completed(self,result):
         self.status.setText(('Recovered research data into a separate folder. Historical plans are not runnable. ' if self.restore else
-                             'Research backup created. ')+str(result['path']))
+                             'Research backup created. ')+str(result['path'])+
+                            (f" | {result['unresolved_sources']} referenced sources unavailable; review the archive report." if result.get('unresolved_sources') else ''))
 
     def finished(self):
         worker=self.worker;self.worker=None;worker.deleteLater()
