@@ -10,6 +10,36 @@ from indicator_lab.signals import SignalDefinition
 from indicator_lab.storage import load_bundle
 
 
+def test_gui_frozen_profitability_lifecycle(bundle,tmp_path,monkeypatch):
+    from indicator_lab.gui import MainWindow
+    from indicator_lab.features import FeatureDefinition
+    from indicator_lab.profitability import ContractAssumptions,CostAssumptions,ExecutionSpec
+    from indicator_lab.profitability_research import ProfitResearchSpec
+    app=QApplication.instance() or QApplication([]);window=MainWindow(library_database=tmp_path/'library.sqlite3');window.show();page=window.locked_validation
+    def wait(worker):
+        until=time.monotonic()+25
+        while worker.isRunning() and time.monotonic()<until:app.processEvents();time.sleep(.01)
+        assert worker.wait(1000);app.processEvents()
+    monkeypatch.setattr(QMessageBox,'question',lambda *args,**kwargs:QMessageBox.Yes)
+    try:
+        page.read_source(bundle);wait(page.worker);page.fresh.setChecked(True);page.reserve.click();wait(page.worker);wait(window.worker)
+        data=window.signals.dataset
+        feature=FeatureDefinition.from_expression(data.configuration_id,compile_expression('buffer_0'))
+        signal=SignalDefinition.from_expressions(data.configuration_id,compile_expression('buffer_0>0'),compile_expression('buffer_0<0'))
+        window.comparison.add_selection(ComparisonSelection(data,'Profit rule',signal=signal,source_path=str(bundle)))
+        contract=ContractAssumptions(data.manifest['symbol'],.0001,1.,'USD','USD',1.,1.,1.,'Synthetic test')
+        page.profitability_provider=lambda:(ExecutionSpec(contract,CostAssumptions.gross_only(),1,1.),ProfitResearchSpec())
+        page.plan_kind.setCurrentIndex(page.plan_kind.findData('profitability'));page.add.click();page.freeze.click();wait(page.worker)
+        assert page.store.detail(page.plan_id)['status']=='frozen',page.status.text()
+        page.open_final.click();wait(page.worker)
+        assert page.store.detail(page.plan_id)['status']=='completed',page.status.text()
+        assert page.profit_results.rowCount()==2
+        page.saved.click();wait(page.worker);assert page.profit_results.rowCount()==2
+    finally:
+        if page.busy():page.cancel_work();wait(page.worker)
+        window.close();app.processEvents()
+
+
 def test_gui_reserve_before_display_freeze_once_saved_result_export_and_release(bundle,tmp_path,monkeypatch):
     from indicator_lab.gui import MainWindow
     app=QApplication.instance() or QApplication([]);window=MainWindow(library_database=tmp_path/'library.sqlite3');window.resize(1450,950);window.show()

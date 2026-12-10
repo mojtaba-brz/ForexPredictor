@@ -1,14 +1,16 @@
 """Reserve unseen data, freeze finalists, and open their final period once."""
 import json
+import math
 from copy import deepcopy
 from pathlib import Path
 
 from PySide6.QtCore import QDateTime,QTimeZone,QThread,Signal,Qt
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QLineEdit,
     QComboBox,QDateTimeEdit,QCheckBox,QSpinBox,QDoubleSpinBox,QListWidget,QListWidgetItem,QTabWidget,
-    QPlainTextEdit,QScrollArea,QFileDialog,QMessageBox)
+    QPlainTextEdit,QScrollArea,QFileDialog,QMessageBox,QTableWidget,QTableWidgetItem,QAbstractItemView)
 
 from .model_validation import freeze_models,evaluate_models,load_model_result
+from .profitability_validation import freeze_profitability,evaluate_profitability,load_profitability_result
 from .classification import LogisticSpec
 from .normalization import NormalizationSpec
 from .ui import CollapsibleSection
@@ -130,7 +132,7 @@ class LockedValidationPage(QWidget):
             item.setCheckState(Qt.Checked if metric in ('lift_up_pp','mean_excess_return_pct') else Qt.Unchecked);self.primary.addItem(item)
         layout.addWidget(self.primary);self.freeze=QPushButton('Freeze finalists, horizons and test settings');self.freeze.clicked.connect(self.freeze_plan);layout.addWidget(self.freeze)
         layout.addStretch();self.frozen_fields=[field for _,field in controls]+[self.primary,self.add,self.remove]
-        self.plan_kind=QComboBox();self.plan_kind.addItem('Fixed features / rules','rules');self.plan_kind.addItem('Static logistic models','models')
+        self.plan_kind=QComboBox();self.plan_kind.addItem('Fixed features / rules','rules');self.plan_kind.addItem('Static logistic models','models');self.plan_kind.addItem('Profitability of selected rules','profitability')
         layout.insertWidget(0,self.plan_kind)
         self.model_settings=CollapsibleSection('Model finalist settings (frozen view shows the first finalist; all definitions are retained)');form=QGridLayout()
         self.model_norm=QComboBox()
@@ -156,6 +158,7 @@ class LockedValidationPage(QWidget):
         self.details=QPlainTextEdit();self.details.setReadOnly(True);self.tabs.addTab(self.details,'Frozen definitions / status')
         self.results=FrozenResults(horizons,audit_path,self);self.tabs.addTab(self.results,'Final result')
         self.model_results=FrozenModelResults(horizons,audit_path,self);self.tabs.addTab(self.model_results,'Model final result')
+        self.profit_results=QTableWidget();self.profit_results.setEditTriggers(QAbstractItemView.NoEditTriggers);self.tabs.addTab(self.profit_results,'Profitability final result')
         row=QHBoxLayout();self.open_final=QPushButton('Open final holdout once');self.open_final.clicked.connect(self.evaluate);row.addWidget(self.open_final)
         self.saved=QPushButton('Open saved result');self.saved.clicked.connect(self.open_saved);row.addWidget(self.saved)
         self.release=QPushButton('Declare consumed / release');self.release.clicked.connect(self.release_plan);row.addWidget(self.release)
@@ -189,7 +192,7 @@ class LockedValidationPage(QWidget):
             split=entry['plan']['split']
             for field,key in [(self.discovery_end,'discovery_end'),(self.validation_end,'validation_end'),(self.research_end,'research_end')]:field.setDateTime(QDateTime.fromSecsSinceEpoch(split[key],QTimeZone.UTC))
             self.fresh.setChecked(bool(entry['plan']['freshness_declaration']))
-            if entry['frozen']:
+            if entry['frozen'] and entry['frozen']['engine']!='frozen-profitability.v1':
                 frozen=entry['frozen'];settings=frozen['specification'];self.frozen_horizons.setText(','.join(map(str,frozen['horizons'])))
                 for field,key in [(self.confidence,'confidence'),(self.correction,'correction')]:field.setCurrentIndex(field.findData(settings[key]))
                 for field,key in [(self.alpha,'alpha'),(self.minimum,'minimum_support'),(self.min_blocks,'minimum_blocks'),(self.lags,'hac_lags'),(self.replicates,'replicates')]:field.setValue(settings[key])
@@ -198,14 +201,14 @@ class LockedValidationPage(QWidget):
                 self.threshold.setValue(frozen['target_policy']['neutral_threshold_pct'])
                 for i in range(self.primary.count()):self.primary.item(i).setCheckState(Qt.Checked if self.primary.item(i).data(Qt.UserRole) in frozen.get('primary_metrics',[]) else Qt.Unchecked)
             if entry['frozen']:
-                self.candidate_list.clear();model_mode=entry['frozen']['engine']=='frozen-logistic.v1'
-                self.plan_kind.blockSignals(True);self.plan_kind.setCurrentIndex(1 if model_mode else 0);self.plan_kind.blockSignals(False);self.kind_changed();self.candidate_list.clear()
+                self.candidate_list.clear();model_mode=entry['frozen']['engine']=='frozen-logistic.v1';profit_mode=entry['frozen']['engine']=='frozen-profitability.v1'
+                self.plan_kind.blockSignals(True);self.plan_kind.setCurrentIndex(2 if profit_mode else 1 if model_mode else 0);self.plan_kind.blockSignals(False);self.kind_changed();self.candidate_list.clear()
                 if model_mode:
                     candidate=entry['frozen']['candidates'][0];normalization=next(iter(candidate['normalization'].values()))['specification'];model=candidate['model_spec']
                     self.model_norm.setCurrentText(normalization['method']);self.model_buffer.setText(candidate['input_buffers'][0]);self.model_all.setChecked(len(candidate['input_buffers'])>1);self.model_zero.setCurrentText(normalization['zero_variance'])
                     for field,key in [(self.model_window,'window'),(self.model_min,'min_periods'),(self.model_low,'low'),(self.model_high,'high')]:field.setValue(normalization[key])
                     for field,key in [(self.model_c,'regularization_c'),(self.model_threshold,'probability_threshold'),(self.model_iterations,'max_iterations'),(self.model_bins,'calibration_bins'),(self.model_embargo,'embargo_rows')]:field.setValue(model[key])
-                for candidate in entry['frozen']['candidates']:self.candidate_list.addItem('Model '+candidate['candidate_id'][:12] if model_mode else candidate['label']+' | '+candidate['group'])
+                for candidate in entry['frozen']['candidates']:self.candidate_list.addItem(('Profitability ' if profit_mode else 'Model ')+candidate['candidate_id'][:12] if model_mode or profit_mode else candidate['label']+' | '+candidate['group'])
         else:self.context.setText('Reserve before inspecting the final period. An already observed period cannot become a fresh holdout.')
         self.update_controls()
 
@@ -259,7 +262,7 @@ class LockedValidationPage(QWidget):
         except Exception as error:self.status.setText(str(error))
 
     def kind_changed(self,*_):
-        model=self.plan_kind.currentData()=='models';self.primary_label.setText('Primary family: Brier and log-loss improvements for every frozen model/horizon.' if model else 'Primary HAC family (all other computed metrics remain exploratory):');self.model_settings.setVisible(model);self.primary.setVisible(not model);self.add.setVisible(not model)
+        model=self.plan_kind.currentData()=='models';profit=self.plan_kind.currentData()=='profitability';self.primary_label.setText('Primary family: Brier and log-loss improvements for every frozen model/horizon.' if model else 'Profitability uses the current settings on the Profitability page; mean net and benchmark-relative returns are primary.' if profit else 'Primary HAC family (all other computed metrics remain exploratory):');self.model_settings.setVisible(model);self.primary.setVisible(not model and not profit);self.add.setVisible(not model)
         self.target.setEnabled(not model)
         if model:self.target.setCurrentIndex(self.target.findData('close'))
         if hasattr(self,'candidate_list'):
@@ -294,6 +297,14 @@ class LockedValidationPage(QWidget):
     def freeze_plan(self):
         try:
             options=self.freeze_parameters();horizons=options['horizons'];settings=options['spec'];primary=options['primary_metrics'];target=options['target'];policy=options['target_policy'];plan_id=self.plan_id;candidates=list(self.candidates)
+            if self.plan_kind.currentData()=='profitability':
+                from .features import FeatureDefinition,compile_expression
+                provider=getattr(self,'profitability_provider',None)
+                if provider is None:raise ValueError('Profitability settings are unavailable')
+                execution,research=provider()
+                if any(c.signal is None for c in candidates):raise ValueError('Select signal rules in Comparison for profitability validation')
+                finalists=[{'feature':FeatureDefinition.from_expression(c.dataset.configuration_id,compile_expression(c.buffer_column)),'signal':c.signal,'execution':execution} for c in candidates]
+                self.work(lambda worker:freeze_profitability(self.store,plan_id,finalists,research),lambda family:self.status.setText(f"Frozen {len(family['tests'])} profitability tests."));return
             if self.plan_kind.currentData()=='models':
                 models=list(self.model_candidates)
                 self.work(lambda worker:freeze_models(self.store,plan_id,models,horizons,settings,target_policy=policy,cancelled=worker.isInterruptionRequested),lambda family:self.status.setText(f"Frozen {len(family['tests'])} model loss tests; no final refitting."));return
@@ -308,19 +319,29 @@ class LockedValidationPage(QWidget):
         if QMessageBox.question(self,'Consume final holdout once',
             f"Evaluate all {len(entry['frozen']['tests'])} frozen primary tests once? This permanently consumes the final period, including cancellation or failure. No tuning/reopening under another family is allowed.")!=QMessageBox.Yes:return
         plan_id=self.plan_id
+        if entry['frozen']['engine']=='frozen-profitability.v1':
+            self.work(lambda worker:evaluate_profitability(self.store,plan_id,cancelled=worker.isInterruptionRequested),self.show_final);return
         evaluator=evaluate_models if entry['frozen']['engine']=='frozen-logistic.v1' else evaluate_frozen
         self.work(lambda worker:evaluator(self.store,plan_id,cancelled=worker.isInterruptionRequested,
             progress=lambda done,total:worker.progress.emit(done,total)),self.show_final)
         self.worker.progress.connect(lambda done,total:self.status.setText(f'One-time frozen evaluation: {done}/{total} block replicates. Final period consumed.'))
 
     def show_final(self,result):
+        if result['metadata'].get('frozen_family',{}).get('engine')=='frozen-profitability.v1':
+            frame=result['summary'].copy();ids=[c['candidate_id'] for c in result['metadata']['frozen_family']['candidates']];frame['candidate_id']=frame['candidate_id'].map({value:f'Finalist {i+1}' for i,value in enumerate(ids)})
+            frame['metric']=frame['metric'].map({'mean_net_pct':'Mean net return','mean_excess_pct':'Mean return vs benchmark'}).fillna(frame['metric'])
+            frame=frame.rename(columns={'candidate_id':'Finalist','metric':'Measure','estimate':'Estimate','raw_p':'Raw p-value','adjusted_p':'Adjusted p-value'})
+            self.profit_results.setRowCount(len(frame));self.profit_results.setColumnCount(len(frame.columns));self.profit_results.setHorizontalHeaderLabels(list(frame.columns))
+            for row,values in enumerate(frame.itertuples(index=False,name=None)):
+                for col,value in enumerate(values):self.profit_results.setItem(row,col,QTableWidgetItem('N/A' if value is None or isinstance(value,float) and not math.isfinite(value) else str(value)))
+            self.profit_results.resizeColumnsToContents();self.tabs.setCurrentWidget(self.profit_results);self.status.setText('Final profitability result saved. The final period is consumed; uncertainty remains approximate.');return
         page=self.model_results if result['metadata']['engine']=='frozen-logistic.v1' else self.results
         page.show_result(result);self.tabs.setCurrentWidget(page);self.status.setText('Final result saved. The period is consumed; future independent validation needs fresh data.')
 
     def open_saved(self):
         plan_id=self.plan_id
         if plan_id:
-            loader=load_model_result if self.store.detail(plan_id)['frozen']['engine']=='frozen-logistic.v1' else load_frozen_result
+            engine=self.store.detail(plan_id)['frozen']['engine'];loader=load_profitability_result if engine=='frozen-profitability.v1' else load_model_result if engine=='frozen-logistic.v1' else load_frozen_result
             self.work(lambda worker:loader(self.store,plan_id),self.show_final)
 
     def release_plan(self):
