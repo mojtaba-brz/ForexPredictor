@@ -2,6 +2,12 @@
 
 ## Final acceptance priorities (2026-12-10)
 
+- PR #11 merged as c31d661 after fresh strict CI. Phase 6 now has its first
+  fixed-lot, one-position next-open engine, dedicated GUI/CLI, explicit costs,
+  current-contract lookup, audit and export path. Complete bar-close/SL/TP exits,
+  reversals/independent overlap/sizing, broker rollover swaps, dynamic FX and
+  complete risk/MFE/MAE/benchmark/sensitivity/OOS/bootstrap results next.
+
 - PR #9 merged as faa74b2; automatic exact-binary output setup and histogram
   previews pass the edited Waddah native GUI workflow. PR #10 merged as 718c41b;
   the ordinary t precision defect is fixed, with 532 strict regressions passing.

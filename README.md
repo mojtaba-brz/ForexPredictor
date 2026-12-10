@@ -20,6 +20,18 @@ plan. Sorting a table keeps each result bound to its saved job identity.
 Optional bounded Windows CPU workers are under **New discovery batch > CPU
 execution and worker memory**. Serial remains the default; extraction stays serial.
 
+## First execution-simulation slice
+
+After previewing signals, open **Profitability** and load contract details from
+the connected MT5 terminal. Enter explicit costs or select the clearly labelled
+zero-cost gross scenario, choose lots/holding bars and click **Simulate trades**.
+The tab shows trade logs, skipped signals, liquidation equity and drawdown;
+exports retain assumptions, inputs and checksums. Current broker contract
+snapshots and user cost scenarios do not establish historical broker fills.
+This first slice supports one position, fixed lots and next-open horizon exits.
+SL/TP, broker rollover swaps, other position policies, robust profitability
+inference and final out-of-sample acceptance are still being implemented.
+
 ## Walk-forward model evaluation
 
 Open **Reliability > Walk-forward**. Choose expanding or
