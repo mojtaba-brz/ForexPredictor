@@ -61,14 +61,21 @@ def test_historical_fx_gui_loads_verified_synthetic_quotes(bundle,tmp_path,monke
 def test_historical_fx_gui_reports_long_history_limit(bundle,tmp_path,monkeypatch):
     app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
     dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
-    dataset.bars.loc[dataset.bars.index[-1],'decision_timestamp']=int(dataset.bars.bar_open_timestamp.iloc[0])+367*86400
-    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',lambda *args,**kwargs:{'symbols':['EURUSD_test']})
+    from indicator_lab.fx_history import MAX_FX_HISTORY_SECONDS
+    dataset.bars.loc[dataset.bars.index[-1],'decision_timestamp']=int(dataset.bars.bar_open_timestamp.iloc[0])+MAX_FX_HISTORY_SECONDS
+    calls=[]
+    def fake(*args,**kwargs):
+        calls.append(kwargs)
+        if 'from_currency' not in kwargs:raise AssertionError('Oversized history must be rejected before retrieving ticks')
+        return {'symbols':['EURUSD_test']}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
     page=ProfitabilityPage(tmp_path/'audit.sqlite3',terminal_provider=lambda:{'executable':'terminal','data_path':'data'})
     page.set_dataset(dataset);page.fields['profit_currency'].setText('EUR');page.fields['account_currency'].setText('USD');page.load_fx()
     deadline=time.monotonic()+10
     while page.busy() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
     assert page.fx_worker.wait(1000);app.processEvents()
-    assert page.fx_quotes is None and 'one year' in page.status.text()
+    assert page.fx_quotes is None and 'five-year' in page.status.text()
+    assert len(calls)==1
     page.close();app.processEvents()
 
 
@@ -251,3 +258,32 @@ def test_cost_benchmark_uncertainty_gui_export_and_cli_keep_original_base(bundle
     page.horizon.setValue(2);page.compute();wait()
     assert page.research_result is None and not page.results.isTabEnabled(page.results.indexOf(page.cost_chart))
     page.close();app.processEvents()
+
+
+def test_fx_worker_accepts_more_than_one_year_with_causal_synthetic_quotes(bundle,monkeypatch):
+    from indicator_lab.profitability_gui import FXWorker
+    app=QApplication.instance() or QApplication([])
+    dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
+    # Retain the actual opening/decision relationship but place the latter
+    # half of the synthetic observations beyond the former one-year ceiling.
+    columns=['bar_open_timestamp','decision_timestamp']
+    dataset.bars.loc[dataset.bars.index[len(dataset.bars)//2:],columns]+=400*86400
+    times=sorted(set(dataset.bars.bar_open_timestamp).union(dataset.bars.decision_timestamp))
+    calls=[]
+    def fake(*args,**kwargs):
+        if 'from_currency' in kwargs:return {'symbols':['EURUSD_test']}
+        calls.append((kwargs['start'],kwargs['end']))
+        return {'symbol':'EURUSD_test','base_currency':'EUR','quote_currency':'USD',
+                'ticks':[{'time':int(t)-1,'bid':1.1,'ask':1.2}
+                         for t in times if kwargs['start']<=t-1<=kwargs['end']]}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
+    worker=FXWorker({'executable':'terminal','data_path':'data'},dataset,'EUR','USD')
+    values=[];errors=[]
+    worker.completed.connect(values.append);worker.failed.connect(errors.append);worker.start()
+    deadline=time.monotonic()+15
+    while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert worker.wait(1000);app.processEvents()
+    assert values and not errors,errors
+    assert len(calls)>366
+    assert all(values[0].rate(int(t),'EUR','USD',1)==pytest.approx(1.1) for t in times)

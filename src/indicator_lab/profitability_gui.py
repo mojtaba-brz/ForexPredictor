@@ -43,6 +43,7 @@ class FXWorker(QThread):
     def run(self):
         from .profitability_contracts import read_fx_subprocess
         from .fx_rates import ValuationQuoteCollector
+        from .fx_history import history_bounds,history_chunks
         terminal,dataset,from_currency,to_currency,chosen=self.values
         try:
             if dataset.manifest.get('provenance',{}).get('utc_mapping_verified') is not True:
@@ -51,22 +52,11 @@ class FXWorker(QThread):
             if chosen and chosen not in matches:raise ValueError('Selected FX symbol does not match the declared currencies')
             if not chosen and len(matches)!=1:raise ValueError('Historical FX requires one matching broker symbol; found '+(', '.join(matches[:10]) if matches else 'none')+'. Enter the exact symbol.')
             symbol=chosen or matches[0]
-            start=max(1,int(dataset.bars.bar_open_timestamp.iloc[0])-86401);end=int(dataset.bars.decision_timestamp.iloc[-1])
-            if end-start>366*86400:raise ValueError('Historical FX retrieval supports at most one year per request')
+            start,end=history_bounds(dataset.bars,86400)
             manifest=dataset.manifest
-            collector=None;cursor=start;snapshot=None
-            while cursor<end:
-                if self.isInterruptionRequested():raise RuntimeError('Historical FX loading cancelled')
-                stop=min(end,cursor+86400)
-                while True:
-                    try:
-                        part=read_fx_subprocess(terminal['executable'],terminal['data_path'],symbol=symbol,start=cursor,end=stop)
-                        break
-                    except ValueError as error:
-                        if 'FX tick result exceeds 100000 ticks' not in str(error) or stop-cursor<=1:raise
-                        stop=cursor+(stop-cursor)//2
-                    if self.isInterruptionRequested():raise RuntimeError('Historical FX loading cancelled')
-                if self.isInterruptionRequested():raise RuntimeError('Historical FX loading cancelled')
+            collector=None;snapshot=None
+            for cursor,stop,part in history_chunks(terminal['executable'],terminal['data_path'],symbol,start,end,
+                                                   cancelled=self.isInterruptionRequested):
                 if part.get('symbol')!=symbol:raise ValueError('FX symbol identity changed during retrieval')
                 if {part['base_currency'],part['quote_currency']}!={from_currency,to_currency}:raise ValueError('FX symbol metadata no longer matches the declared currencies')
                 if snapshot is not None and (part['base_currency'],part['quote_currency'])!=(snapshot['base_currency'],snapshot['quote_currency']):raise ValueError('FX symbol metadata changed during retrieval')
@@ -79,7 +69,6 @@ class FXWorker(QThread):
                 if len(ticks) and ('time' not in ticks or not ticks.time.between(cursor,stop).all()):
                     raise ValueError('FX tick result lies outside its requested interval')
                 collector.add(stop,ticks)
-                cursor=stop
             quotes=collector.finish()
             from .fx_history import FXHistorySource
             self.source=FXHistorySource(str(terminal['executable']),str(terminal['data_path']),symbol,

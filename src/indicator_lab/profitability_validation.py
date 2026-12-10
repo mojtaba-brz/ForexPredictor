@@ -48,7 +48,7 @@ def freeze_profitability(store, plan_id, candidates, research):
         fx_source=candidate.get('fx_source')
         saved_execution=asdict(execution)
         if execution.fx_quotes is not None:
-            from .fx_history import FXHistorySource
+            from .fx_history import FXHistorySource,history_bounds
             if not isinstance(fx_source,FXHistorySource):
                 raise ValueError('Frozen historical FX requires a declared deferred source loaded after opening')
             if source.manifest.get('provenance',{}).get('utc_mapping_verified') is not True:
@@ -59,11 +59,7 @@ def freeze_profitability(store, plan_id, candidates, research):
             split=plan['split']
             final_bars=source.bars.loc[source.bars.decision_timestamp.between(split['holdout_first_decision'],split['research_end'])]
             if final_bars.empty:raise ValueError('Frozen final period has no bars')
-            start=max(1,int(final_bars.bar_open_timestamp.iloc[0])-fx_source.max_age_seconds-1)
-            if int(final_bars.decision_timestamp.iloc[-1])-start>366*86400:
-                raise ValueError('Frozen historical FX interval exceeds the retrieval limit')
-            if len(set(final_bars.bar_open_timestamp).union(final_bars.decision_timestamp))>100000:
-                raise ValueError('Frozen historical FX exceeds the valuation-time limit')
+            history_bounds(final_bars,fx_source.max_age_seconds)
             if quotes.timestamps[-1]>plan['split']['validation_end']:
                 raise ValueError('Historical FX quotes extend into the unopened final period')
             if (fx_source.base_currency,fx_source.quote_currency,fx_source.clock_semantics,fx_source.max_age_seconds)!=(quotes.base_currency,quotes.quote_currency,quotes.clock_semantics,quotes.max_age_seconds):

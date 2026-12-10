@@ -1,5 +1,34 @@
 # Exact terminal-side Phase 1 acceptance procedure
 
+## Outstanding historical clock and FX acceptance
+
+The historical FX collector now uses a shared five-year interval limit,
+200000 distinct valuation times, a separate 366-day maximum lookback, and
+bounded adaptive tick requests (100000 raw ticks per chunk, at most 20000
+requests). These are implementation budgets, not evidence that a broker
+provides five years of complete tick history. Execution's 100000-bar limit
+is unchanged. Missing or stale quotes remain errors; do not insert zero
+costs or use a future quote.
+
+Before enabling native historical FX, compare the exact same broker,
+symbol, timeframe and closed OHLC bars from the worker and official Python
+API, across several historical dates and DST/session transitions. Check
+actual terminal identity, bar coverage, source-coordinate offsets, independent
+UTC evidence and tick timestamp semantics. Matching integer times by itself
+does not establish UTC. Record the measured offsets and unresolved ranges;
+do not change an existing immutable manifest or flip its UTC flag simply to
+enable FX. If mapping differs or is ambiguous, keep native historical FX
+disabled until a separately reviewed, evidence-backed mapping is available.
+
+After establishing mapping, verify deferred FX retrieval on genuinely fresh
+reserved native data (only after the one-time final opening), and benchmark
+the larger window on the local Windows terminal. Run
+`python -m pytest -q tests/unit/test_fx_rates.py tests/unit/test_profitability_validation.py tests/integration/test_profitability_gui.py`
+for the offline regressions. Existing frozen families retain their engine
+fingerprint; a changed preparation implementation must not be used to
+reinterpret or rerun those families.
+
+
 Current live status is in PHASE_1_LIVE_VALIDATION.md. This checklist is work to perform, not evidence that
 the terminal ran it. Never enable DLL imports or change terminal security to
 make an incompatible indicator run. No order APIs exist in the worker.

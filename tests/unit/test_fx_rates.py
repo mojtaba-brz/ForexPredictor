@@ -110,3 +110,51 @@ def test_mt5_ticks_require_verified_clock_alignment():
     snapshot['symbol']='EURUSD'
     dataset=SimpleNamespace(manifest={'source_id':'source','clock_semantics':'clock','provenance':{'utc_mapping_verified':False}})
     with pytest.raises(ValueError,match='alignment'):mt5_ticks_for_dataset(snapshot,dataset,max_age_seconds=10)
+
+
+def test_extended_fx_preflight_retains_separate_lookback_and_valuation_limits():
+    from indicator_lab.fx_history import history_bounds,MAX_FX_HISTORY_SECONDS
+    from indicator_lab.fx_rates import MAX_FX_VALUATIONS
+    import numpy as np
+    start=1700000000
+    bars=pd.DataFrame({'bar_open_timestamp':[start,start+2*366*86400],
+                       'decision_timestamp':[start+3600,start+2*366*86400+3600]})
+    assert history_bounds(bars,86400)==(start-86401,start+2*366*86400+3600)
+    with pytest.raises(ValueError,match='lookback limit'):history_bounds(bars,400*86400)
+    bars.loc[1,'decision_timestamp']=start+MAX_FX_HISTORY_SECONDS+1
+    with pytest.raises(ValueError,match='five-year'):history_bounds(bars,86400)
+    # A legitimate timeline with >100k distinct timestamps is no longer rejected.
+    times=np.arange(start,start+120000,dtype=np.int64)
+    dense=pd.DataFrame({'bar_open_timestamp':times[::2],'decision_timestamp':times[1::2]})
+    assert history_bounds(dense,1)==(start-2,start+119999)
+    with pytest.raises(ValueError,match='valuation-time limit'):
+        times=np.arange(start,start+MAX_FX_VALUATIONS+2,dtype=np.int64)
+        history_bounds(pd.DataFrame({'bar_open_timestamp':times[::2],'decision_timestamp':times[1::2]}),1)
+
+
+def test_adaptive_fx_chunks_preserve_dense_successful_width_and_budget(monkeypatch):
+    from indicator_lab import fx_history
+    attempts=[]
+    def fake(*args,**kwargs):
+        attempts.append((kwargs['start'],kwargs['end']))
+        if kwargs['end']-kwargs['start']>43200:
+            raise ValueError('FX tick result exceeds 100000 ticks; reduce the interval')
+        return {'ticks':[]}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
+    chunks=list(fx_history.history_chunks('terminal','data','EURUSD',100,100+4*43200))
+    assert [(a,b) for a,b,_ in chunks]==[(100+i*43200,100+(i+1)*43200) for i in range(4)]
+    assert len(attempts)==5
+    monkeypatch.setattr(fx_history,'MAX_FX_REQUESTS',2)
+    with pytest.raises(ValueError,match='request budget'):list(fx_history.history_chunks('terminal','data','EURUSD',100,100+4*43200))
+
+
+def test_retained_fx_quote_capacity_can_exceed_single_tick_chunk():
+    import numpy as np
+    start=1700000000;n=120000
+    collector=ValuationQuoteCollector(range(start+1,start+n+1),
+        base_currency='EUR',quote_currency='USD',source_id='source',clock_semantics='clock',max_age_seconds=1)
+    for first in (start,start+60000):
+        collector.add(first+60000,pd.DataFrame({'time':np.arange(first,first+60000,dtype=np.int64),'bid':1.,'ask':1.1}))
+    quotes=collector.finish()
+    assert len(quotes.timestamps)==n
+    assert quotes.rate(start+n,'EUR','USD',1)==1.
