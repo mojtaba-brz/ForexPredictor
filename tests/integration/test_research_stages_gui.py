@@ -27,6 +27,23 @@ def test_gui_discovery_refinement_and_explicit_once_only_validation(workflow_set
         assert page.reservations.currentData()==reservation
         page.label.setText('Synthetic research stages');page.question.setText('Predeclared two-period discovery, manual refinement and frozen final family');page.create.click();wait(page.worker)
         campaign=page.campaign_id;assert campaign and 'SYNTHETIC' in page.context.text()
+        # Newer metadata rows must not silently replace the selected old campaign.
+        # These are selector-only fixtures; they are never opened as reservations.
+        ids=[f'fixture-{i:032x}' for i in range(101)]
+        with page.store.db() as db:
+            db.executemany('INSERT INTO campaigns VALUES(?,?,?,?,?)',[
+                (identity,'Newer metadata fixture','9999-12-31',identity,'{}') for identity in ids])
+        page.refresh()
+        assert page.campaign_id==campaign and page.history_page==1
+        assert page.saved.count()==2 and page.history_count.text()=='102 campaigns | 2/2'
+        page.history_search.setText('no matching campaign');page.search_history()
+        assert page.campaign_id is None and not page.run_button.isEnabled()
+        page.history_search.setText(campaign);page.search_history()
+        assert page.campaign_id==campaign and page.history_count.text()=='1 campaigns | 1/1'
+        with page.store.db() as db:
+            db.executemany('DELETE FROM campaigns WHERE id=?',[(identity,) for identity in ids])
+        page.history_search.clear();page.search_history()
+        assert page.campaign_id==campaign
         window.horizons.setText('1,3');window.batch.add_variant();page.reason.setText('Predeclared coarse variants before inspection');page.register.click();wait(page.worker)
         assert page.pager.packet['total']==4 and page.run_button.isEnabled()
         page.run_button.click();wait(page.worker);assert len(attempts)==2 and ledger.detail(reservation)['status']=='reserved'
