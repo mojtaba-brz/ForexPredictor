@@ -1,0 +1,84 @@
+"""Read factory input values through the existing bounded legacy MT5 request.
+
+This operation discovers inputs only. It never interprets the sample buffer or
+opens its price data for research. Returned types may be MT5 aliases; names,
+enums, plot shifts and availability remain explicitly declared by the user.
+"""
+from pathlib import PureWindowsPath
+import uuid
+
+from .bridge import submit, terminal_identity, terminal_mailbox
+from .configurations import IndicatorConfiguration, TypedParameter
+from .domain import ExtractionRequest
+from .library import IndicatorDefinition
+from .probing import observe_request, verify_configuration_location
+from .storage import load_bundle
+from .terminal_jobs import recent_closed_range
+
+
+def definition_for(entry):
+    return IndicatorDefinition(**{key: entry[key] for key in
+        ("schema_version", "scope_id", "relative_path", "binary_sha256")})
+
+
+def read_default_configuration(definition, request, dataset):
+    manifest = dataset.manifest
+    indicator = manifest["indicator"]
+    expected_path = PureWindowsPath(definition.relative_path).with_suffix("")
+    if (manifest["synthetic"] or manifest["protocol_version"] != 1
+            or manifest["job_id"] != request.job_id
+            or manifest["symbol"] != request.symbol
+            or manifest["timeframe"] != request.timeframe
+            or manifest["provenance"]["terminal_id"] != request.terminal_id
+            or indicator["kind"] != "custom_default"
+            or PureWindowsPath(indicator["relative_path"]) != expected_path
+            or indicator["sha256"] != definition.binary_sha256
+            or indicator["buffer_index"] != request.buffer_index):
+        raise ValueError("Default input response does not match the selected native request")
+    returned = indicator["typed_parameters"]
+    if (not isinstance(returned, list) or not 1 <= len(returned) <= 64
+            or any(type(p.get("position")) is not int or p["position"] != i
+                   for i, p in enumerate(returned))
+            or returned[0]["mql_type"] != 14
+            or PureWindowsPath(returned[0]["value"]) != PureWindowsPath("\\Indicators") / expected_path):
+        raise ValueError("Missing or invalid ordered MT5 indicator input descriptors")
+    parameters = []
+    for i, p in enumerate(returned[1:]):
+        value = p["value"]
+        if p["mql_type"] == 1:
+            if type(value) not in (int, bool) or value not in (0, 1):
+                raise ValueError("Invalid returned boolean input")
+            value = bool(value)
+        parameters.append(TypedParameter(p["mql_type"], value, f"Input {i + 1}"))
+    return IndicatorConfiguration(definition, tuple(parameters))
+
+
+def discover_defaults(store, entry, executable, data, symbol, timeframe, index,
+                      *, cancelled=lambda: False, progress=lambda state: None):
+    definition = definition_for(entry)
+    identity = IndicatorConfiguration(definition, ())
+    verify_configuration_location(store, identity, data)
+    path = str(PureWindowsPath(definition.relative_path).with_suffix(""))
+    # Validate selection before contacting the terminal. Two closed bars suffice
+    # for the metadata read; this is not an indicator warm-up/accuracy test.
+    request = ExtractionRequest(uuid.uuid4().hex, terminal_identity(data), symbol,
+        timeframe, 1, 2, kind="custom_default", indicator_path=path,
+        buffer_index=index, warmup_rows=0, max_attempts=3,
+        indicator_sha256=definition.binary_sha256)
+    if cancelled():
+        return {"status": {"state": "cancelled"}, "configuration": None}
+    start, stop = recent_closed_range(executable, data, symbol, timeframe, 20)
+    from dataclasses import replace
+    request = replace(request, start=start, stop=stop)
+    if cancelled():
+        return {"status": {"state": "cancelled"}, "configuration": None}
+    verify_configuration_location(store, identity, data)
+    root = terminal_mailbox(data)
+    folder = submit(root, request)
+    progress({"state": "submitted", "job_id": request.job_id})
+    status = observe_request(root, request.job_id, 30, cancelled=cancelled, progress=progress)
+    config = None
+    if status["state"] == "complete":
+        verify_configuration_location(store, identity, data)
+        config = read_default_configuration(definition, request, load_bundle(folder))
+    return {"status": status, "configuration": config}
