@@ -132,9 +132,13 @@ class BufferWizard(QDialog):
         if self.busy() or (self.preview_worker and self.preview_worker.isRunning()):
             raise ValueError('Finish or cancel the current output operation first')
         profile=self.profile()
+        if self.guided:
+            if not self.report or self.report['state']!='complete':raise ValueError('Complete the output search before continuing')
+            readable={e['index'] for e in self.report['entries'] if e['state']=='readable' and not e.get('all_missing',False)}
+            if any(b.index not in readable for b in profile.buffers):raise ValueError('Select only outputs read successfully in this search. Use the advanced profile editor for an explicit unprobed output.')
         from PySide6.QtWidgets import QMessageBox
         if QMessageBox.question(self,'Confirm output settings',
-            'Selected outputs: '+', '.join(str(b.index) for b in profile.buffers)+'. By default, output meaning is unknown, no custom missing-value codes are declared, and shift/delay are zero. Use Advanced for exceptions. Confirm these declarations before continuing; readability alone does not establish timing.')!=QMessageBox.Yes:return
+            'Confirm the selected outputs and timing declarations. Readability alone does not establish timing. Use Advanced for exceptions.\n\n'+'\n'.join(f'{b.index}: {b.name}; {b.role}; shift={b.plot_shift}; delay={b.availability_lag_bars}; missing codes={b.sentinels or "none declared"}' for b in profile.buffers))!=QMessageBox.Yes:return
         if self.alias.text()=='Outputs '+profile.configuration_id[:12]:self.alias.setText('Outputs '+profile.profile_id[:12])
         self.research_profile_id=self.save_profile()
         self.accept()
@@ -213,7 +217,9 @@ class BufferWizard(QDialog):
             row=next(i for i in range(self.table.rowCount()) if self.table.item(i,0).data(Qt.UserRole)==entry['index'])
             previous=self.table.item(row,1).text()
             self.table.item(row,1).setText(entry['state'])
-            if self.guided and previous!='readable' and entry['state']=='readable' and not entry.get('all_missing',False):self.table.item(row,0).setCheckState(Qt.Checked)
+            if self.guided:
+                if previous!='readable' and entry['state']=='readable' and not entry.get('all_missing',False):self.table.item(row,0).setCheckState(Qt.Checked)
+                elif entry['state']!='readable' or entry.get('all_missing',False):self.table.item(row,0).setCheckState(Qt.Unchecked)
             if entry['state']=='readable':
                 self.table.item(row,7).setText(f"rows={entry['rows']}, missing={entry['missing_rows']}, constant={entry['constant']}, integer-valued={entry['integer_valued']}")
             else:self.table.item(row,7).setText(entry.get('worker_status',{}).get('detail',''))
