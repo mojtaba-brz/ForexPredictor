@@ -15,6 +15,7 @@ from .domain import TIMEFRAMES,canonical_json
 from .storage import load_bundle
 from .validation import open_research_bundle,default_locks
 from .preview_plot import PreviewPlot
+from .ui import CollapsibleSection,primary
 
 
 class ProbeWorker(QThread):
@@ -64,9 +65,11 @@ class BufferWizard(QDialog):
     def __init__(self,store,entry,dataset=None,parent=None):
         super().__init__(parent);self.store=store;self.entry=entry;self.worker=None;self.preview_worker=None;self.report=None;self.report_path=None
         self.last_extraction=None
-        self.preview_revision=0;self.pending_preview=None
+        self.preview_revision=0;self.pending_preview=None;self.guided=False;self.research_profile_id=None;self.locked_fields=()
         self.setWindowTitle('Buffer wizard — bounded observations and manual interpretation');self.resize(1120,900)
         layout=QVBoxLayout(self);label=QLabel(entry['relative_path']+'\nScanning a failed index is not proof of no buffer. Roles/colors require explicit interpretation.');label.setWordWrap(True);layout.addWidget(label)
+        self.context_summary=QLabel();self.context_summary.setWordWrap(True);self.context_summary.hide();layout.addWidget(self.context_summary)
+        self.advanced=CollapsibleSection('Advanced output settings',expanded=True)
         form=QFormLayout();self.configuration=QComboBox()
         for value in store.configuration_aliases(entry['definition_id']):self.configuration.addItem(value['alias'],value['configuration_id'])
         form.addRow('Saved configuration',self.configuration)
@@ -84,8 +87,8 @@ class BufferWizard(QDialog):
         self.warmup=QSpinBox();self.warmup.setRange(0,100000);self.warmup.setValue(dataset.manifest['warmup_rows'] if dataset else 20)
         fields=QHBoxLayout()
         for text,control in [('Attempts',self.attempts),('Observe seconds/job',self.timeout),('Exclude warmup rows',self.warmup)]:fields.addWidget(QLabel(text));fields.addWidget(control)
-        form.addRow('Explicit budgets',fields);layout.addLayout(form)
-        actions=QHBoxLayout();self.probe=QPushButton('Probe candidate indices');self.probe.clicked.connect(lambda:self.attempt(self.start_probe));actions.addWidget(self.probe)
+        form.addRow('Explicit budgets',fields);self.advanced.body.addLayout(form);layout.addWidget(self.advanced)
+        actions=QHBoxLayout();self.probe=QPushButton('Find readable outputs');primary(self.probe);self.probe.clicked.connect(lambda:self.attempt(self.start_probe));actions.addWidget(self.probe)
         self.resume=QPushButton('Resume same probe observation');self.resume.setEnabled(False);self.resume.clicked.connect(lambda:self.attempt(lambda:self.start_probe(True)));actions.addWidget(self.resume)
         self.cancel=QPushButton('Cancel active work');self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);actions.addWidget(self.cancel);layout.addLayout(actions)
         self.observe=QPushButton('Observe retained extraction (same job)');self.observe.setEnabled(False);self.observe.clicked.connect(lambda:self.attempt(self.observe_extraction));actions.addWidget(self.observe)
@@ -102,9 +105,38 @@ class BufferWizard(QDialog):
         final=QHBoxLayout();self.alias=QLineEdit();self.alias.setPlaceholderText('Buffer profile alias');final.addWidget(self.alias)
         for text,fn in [('Save profile',self.save_profile),('Import profile...',self.import_profile),('Export profile...',self.export_profile),('Extract selection',self.extract_selection)]:
             button=QPushButton(text);button.clicked.connect(lambda checked=False,action=fn:self.attempt(action));final.addWidget(button)
-        layout.addLayout(final);self.status=QLabel('Choose typed settings and an actual historical range. Probes run sequentially through the one worker. UTC mapping is not assumed.');self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.advanced.body.addLayout(final);self.use_profile=QPushButton('Save outputs and continue');primary(self.use_profile);self.use_profile.clicked.connect(lambda:self.attempt(self.save_and_continue));self.use_profile.hide();layout.addWidget(self.use_profile)
+        self.status=QLabel('Choose typed settings and an actual historical range. Probes run sequentially through the one worker. UTC mapping is not assumed.');self.status.setWordWrap(True);layout.addWidget(self.status)
         self.fields=[self.configuration,self.data,self.symbol,self.timeframe,self.start,self.stop,self.indices,self.attempts,self.timeout,self.warmup,self.budget]
         self.configuration.currentIndexChanged.connect(self.configuration_changed);self.reload_profiles()
+
+    def set_guided_context(self,context):
+        index=self.configuration.findData(context['configuration_id'])
+        if index<0:raise ValueError('Selected configuration is not available for this indicator')
+        self.guided=True;self.configuration.setCurrentIndex(index)
+        self.data.setText(str(context['data_path']));self.symbol.setText(context['symbol'])
+        self.timeframe.setCurrentText(context['timeframe'])
+        self.start.setText(str(context['start']));self.stop.setText(str(context['stop']))
+        self.warmup.setValue(context['warmup']);self.indices.setText('0,1,2,3')
+        self.alias.setText('Outputs '+context['configuration_id'][:12])
+        self.context_summary.setText(f"{self.configuration.currentText()} | {context['symbol']} {context['timeframe']} | {context['range_label']}. Find outputs, click a row to preview it against price, then check those to use.")
+        self.context_summary.show();self.advanced.setExpanded(False)
+        self.preview.hide();self.use_profile.show()
+        for column in (4,5,6,7):self.table.setColumnHidden(column,True)
+        self.advanced.toggle.toggled.connect(lambda expanded:([self.table.setColumnHidden(i,not expanded) for i in (4,5,6,7)],self.preview.setVisible(expanded)))
+        self.locked_fields=(self.configuration,self.data,self.symbol,self.timeframe,self.start,self.stop,self.warmup)
+        for field in self.locked_fields:field.setEnabled(False)
+        self.status.setText('Find outputs 0–3 automatically. More indices are available in Advanced. This is a bounded search, not proof of total output count. Preview is discovery data, not untouched validation data.')
+
+    def save_and_continue(self):
+        if self.busy() or (self.preview_worker and self.preview_worker.isRunning()):
+            raise ValueError('Finish or cancel the current output operation first')
+        self.profile()
+        from PySide6.QtWidgets import QMessageBox
+        if QMessageBox.question(self,'Confirm output settings',
+            'Check that the chosen output roles, missing-value conventions, plot shifts and availability delays are correct. A readable output does not establish its meaning or timing. Continue with the displayed settings?')!=QMessageBox.Yes:return
+        self.research_profile_id=self.save_profile()
+        self.accept()
 
     def reload_profiles(self):
         self.saved.clear()
@@ -150,7 +182,7 @@ class BufferWizard(QDialog):
         self.probe.setEnabled(False);self.resume.setEnabled(False);self.cancel.setEnabled(True)
         for field in self.fields:field.setEnabled(False)
         self.worker.failed.connect(self.status.setText);self.worker.finished.connect(lambda:(self.probe.setEnabled(True),self.cancel.setEnabled(False)))
-        self.worker.finished.connect(lambda:[field.setEnabled(True) for field in self.fields])
+        self.worker.finished.connect(lambda:[field.setEnabled(field not in self.locked_fields) for field in self.fields])
         self.worker.start()
 
     def cancel_work(self):
@@ -178,7 +210,9 @@ class BufferWizard(QDialog):
         for entry in report['entries']:
             self.add_buffer(entry['index'],entry)
             row=next(i for i in range(self.table.rowCount()) if self.table.item(i,0).data(Qt.UserRole)==entry['index'])
+            previous=self.table.item(row,1).text()
             self.table.item(row,1).setText(entry['state'])
+            if self.guided and previous!='readable' and entry['state']=='readable' and not entry.get('all_missing',False):self.table.item(row,0).setCheckState(Qt.Checked)
             if entry['state']=='readable':
                 self.table.item(row,7).setText(f"rows={entry['rows']}, missing={entry['missing_rows']}, constant={entry['constant']}, integer-valued={entry['integer_valued']}")
             else:self.table.item(row,7).setText(entry.get('worker_status',{}).get('detail',''))
@@ -194,7 +228,7 @@ class BufferWizard(QDialog):
         return BufferProfile(configuration.configuration_id,tuple(buffers))
 
     def save_profile(self):
-        profile=self.profile();key=self.store.save_research_definition('buffers',profile.to_dict(),self.alias.text());self.reload_profiles();self.status.setText('Saved immutable buffer profile '+key)
+        profile=self.profile();key=self.store.save_research_definition('buffers',profile.to_dict(),self.alias.text());self.reload_profiles();self.status.setText('Saved output profile');return key
 
     def import_profile(self):
         path,_=QFileDialog.getOpenFileName(self,'Import explicit buffer profile',filter='JSON (*.json)')
