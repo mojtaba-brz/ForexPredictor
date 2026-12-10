@@ -207,6 +207,70 @@ def _manifest(archive):
     return value,digest(raw)
 
 
+def _retained_result(data,key,frozen_hash,cancelled):
+    """Only reconnect files copied under the known validation result directory."""
+    if not isinstance(key,str) or len(key)!=32 or any(ch not in '0123456789abcdef' for ch in key):
+        return None
+    folder=data/'validation_results'/key
+    try:
+        marker_path=folder/'COMPLETE'
+        if marker_path.stat().st_size>MAX_MANIFEST:return None
+        marker=json.loads(marker_path.read_bytes())
+        if marker.get('family_id')!=frozen_hash or not isinstance(marker.get('members'),dict):
+            return None
+        members=marker['members']
+        if not members or 'result.json' not in members or len(members)>MAX_FILES:return None
+        files={file.relative_to(folder).as_posix() for file in folder.rglob('*') if file.is_file() and file!=marker_path}
+        if files!=set(members):return None
+        for name,expected in members.items():
+            _safe_name(name);file=folder.joinpath(*PurePosixPath(name).parts)
+            if not stat.S_ISREG(_check_path(file).st_mode):return None
+            hashed=hashlib.sha256()
+            with file.open('rb') as stream:
+                while True:
+                    if cancelled():raise RuntimeError('Research restore cancelled')
+                    block=stream.read(CHUNK)
+                    if not block:break
+                    hashed.update(block)
+            if hashed.hexdigest()!=expected:return None
+        return str(folder.resolve())
+    except (OSError,ValueError,TypeError):
+        return None
+
+
+def _restore_plan_history(data,archives,cancelled):
+    """Keep immutable plan definitions for history; never restore runnable status."""
+    from .validation import ValidationStore
+    plans={}
+    for archive in archives:
+        with archive.open('rb') as stream:payload=json.load(stream)['ledger']
+        for row in payload['validation_plans']:
+            key=row[0]
+            old=plans.get(key)
+            if old and (old[7]!=row[7] or (old[8] is not None and row[8] is not None and old[8]!=row[8])):
+                raise ValueError('Conflicting immutable holdout history across archives')
+            plans[key]=row
+    completed=0
+    store=ValidationStore(data/LEDGER)
+    with store.transaction() as db:
+        for key,row in plans.items():
+            if cancelled():raise RuntimeError('Research restore cancelled')
+            row=list(row)
+            original_status=row[5]
+            result=_retained_result(data,key,row[9],cancelled) if original_status=='completed' else None
+            if result is not None:
+                row[12]=result;completed+=1
+            else:
+                row[12]=None
+                # Opening is never repeated, including when a result is missing.
+                row[5]='failed' if original_status in ('opened','completed','failed') else 'released'
+                row[13]='Archived '+original_status+' plan; no runnable final evaluation restored.'
+            db.execute('INSERT INTO validation_plans VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',row)
+            store._event(db,key,'archived_plan_restored',{'original_status':original_status,
+                'restored_status':row[5],'completed_result_reconnected':result is not None})
+    return len(plans),completed
+
+
 def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=lambda:False,progress=lambda done,total:None):
     """Restore to a new inactive directory, merge protection into both ledgers.
 
@@ -253,15 +317,18 @@ def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=l
             export_protection(active,current,cancelled=cancelled)
             import_protection(data/LEDGER,current,declaration=declaration,cancelled=cancelled)
             import_protection(data/LEDGER,destination/PROTECTION,declaration=declaration,cancelled=cancelled)
+            history_count,completed_count=_restore_plan_history(data,(destination/PROTECTION,current),cancelled)
             import_protection(active,destination/PROTECTION,declaration=declaration,cancelled=cancelled)
             marker={'format':'indicator-lab-restored-workspace','version':1,
                     'archive_manifest_sha256':checksum,'original_data_root':manifest['original_data_root'],
                     'restored_data_root':str(data),'runnable_plans_restored':False,
                     'absolute_paths_rebound':False,'active_workspace_replaced':False,
+                    'historical_plans':history_count,'completed_results_reconnected':completed_count,
                     'scope':'Archived research data only. Review historical path references before reuse. Do not use parallel ledgers to establish freshness.'}
             (destination/MARKER).write_bytes(canonical_json(marker))
     except BaseException:
         if owned:shutil.rmtree(destination)
         raise
     return {'path':str(destination),'files':len(manifest['members']),'runnable_plans_restored':False,
-            'absolute_paths_rebound':False,'active_workspace_replaced':False}
+            'absolute_paths_rebound':False,'active_workspace_replaced':False,
+            'historical_plans':history_count,'completed_results_reconnected':completed_count}
