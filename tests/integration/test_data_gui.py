@@ -155,6 +155,7 @@ def test_indicator_defaults_editor_and_exact_research_handoff_without_import(mon
         assert calls==[(entry['location_id'],'EURUSD_test','H1')]
         saved=store.load_configuration('in-app edited defaults')
         assert saved.parameters[0].value==25
+        assert store.input_metadata_aliases(saved.definition.definition_id)
         assert window.tabs.currentIndex()==0 and page.configuration.currentData()==saved.configuration_id
         assert page.last_job is None and not page.busy()
         assert page.run_button.isEnabled()  # explicitly choose extraction; no automatic research run
@@ -198,4 +199,28 @@ def test_guided_output_setup_inherits_market_and_selects_exact_saved_profile(mon
         assert [b.index for b in profile.buffers]==[1]
         assert page.run_button.isEnabled() and page.last_job is None
         assert 'Outputs saved' in page.status.text()
+    finally:window.close();app.processEvents()
+
+
+def test_primary_library_action_discovers_unconfigured_indicator(monkeypatch,indicator_catalog,tmp_path):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QTreeWidgetItemIterator
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    _,store,_,_=indicator_catalog
+    try:
+        # A newly installed EX5 has no saved schema, configuration or profile.
+        root=data/'MQL5/Indicators';(root/'new.ex5').write_bytes(b'new offline fixture')
+        store.refresh(root);library=window.library;library.populate()
+        entry=next(r for r in store.entries() if r['relative_path']=='new.ex5')
+        assert not store.configuration_aliases(entry['definition_id'])
+        iterator=QTreeWidgetItemIterator(library.tree)
+        while iterator.value() and iterator.value().data(0,Qt.UserRole)!=entry['location_id']:iterator+=1
+        assert iterator.value() is not None
+        window.tabs.setCurrentIndex(1);library.tree.setCurrentItem(iterator.value())
+        captured=[]
+        monkeypatch.setattr(page,'read_default_inputs',lambda selected:captured.append(selected['location_id']))
+        assert library.start.isEnabled()
+        library.start.click()
+        assert captured==[entry['location_id']]
+        assert window.tabs.currentIndex()==0
     finally:window.close();app.processEvents()
