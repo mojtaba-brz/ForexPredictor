@@ -121,3 +121,21 @@ def test_automatic_defaults_never_retries_unresolved_or_nonbuffer_failure(indica
     monkeypatch.setattr(setup,'discover_defaults',discover)
     result=setup.discover_defaults_automatically(store,entry,'terminal',data,'EURUSD','H1')
     assert calls==[0] and result['status']==status
+
+
+def test_observed_schema_is_generated_and_known_exact_names_are_reused(indicator_catalog):
+    from dataclasses import replace
+    from indicator_lab.configurations import TypedParameter
+    from indicator_lab.input_metadata import InputMetadata,ParameterSpec
+    _,store,_,config=indicator_catalog
+    observed=replace(config,parameters=(TypedParameter(7,20,'Input 1'),))
+    metadata=setup.observed_input_metadata(store,observed)
+    assert metadata.factory_configuration()==observed
+    assert metadata.parameters[0].name=='Input 1'
+    assert metadata.parameters[0].choices==() and metadata.parameters[0].minimum is None
+    known=InputMetadata(config.definition,(ParameterSpec('Period',7,20,minimum=1),),'Explicit matching definition')
+    store.save_input_metadata(known,'known')
+    assert setup.observed_input_metadata(store,observed)==known
+    conflict=InputMetadata(config.definition,(ParameterSpec('Length',7,20),),'Other declared interpretation')
+    store.save_input_metadata(conflict,'conflict')
+    assert setup.observed_input_metadata(store,observed).parameters[0].name=='Input 1'
