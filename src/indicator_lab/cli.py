@@ -75,10 +75,13 @@ def parser() -> argparse.ArgumentParser:
     workspace_actions=workspace.add_subparsers(dest='workspace_action',required=True)
     workspace_export=workspace_actions.add_parser('export')
     workspace_export.add_argument('output',type=Path);workspace_export.add_argument('--data-root',type=Path,default=Path('data'))
+    workspace_export.add_argument('--include-bundle',type=Path,action='append',default=[],help='Additional retained dataset bundle')
     workspace_export.add_argument('--declaration',required=True,help='Confirm all workspace writers have stopped')
     workspace_import=workspace_actions.add_parser('restore')
     workspace_import.add_argument('source',type=Path);workspace_import.add_argument('destination',type=Path)
-    workspace_import.add_argument('--active-ledger',type=Path,required=True)
+    recovery=workspace_import.add_mutually_exclusive_group(required=True)
+    recovery.add_argument('--active-ledger',type=Path)
+    recovery.add_argument('--new-workspace',action='store_true',help='No live workspace exists; recover using latest known archive only')
     workspace_import.add_argument('--declaration',required=True,help='Confirm latest exposure history and consumed archived reservations')
     profile_import = config_commands.add_parser("from-profile")
     profile_import.add_argument("location_id")
@@ -211,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'workspace-backup':
             from .workspace_backup import export_workspace,restore_workspace
-            result=(export_workspace(args.data_root,args.output,declaration=args.declaration)
+            result=(export_workspace(args.data_root,args.output,declaration=args.declaration,additional_bundles=args.include_bundle)
                     if args.workspace_action=='export' else restore_workspace(args.source,args.destination,
                     active_ledger=args.active_ledger,declaration=args.declaration))
             print(json.dumps(result,indent=2,ensure_ascii=False))
