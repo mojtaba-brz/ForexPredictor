@@ -35,6 +35,23 @@ def test_profile_gui_save_import_and_cli_ordered_extraction(indicator_catalog, t
     wizard.close();app.processEvents()
 
 
+def test_preview_histogram_uses_declared_role_without_changing_raw_values():
+    import pandas as pd
+    from indicator_lab.preview_plot import PreviewPlot
+    app=QApplication.instance() or QApplication([])
+    frame=pd.DataFrame({'bar_open_timestamp':[1,2,3], 'open':[10.]*3,
+        'high':[11.]*3,'low':[9.]*3,'close':[10.]*3,'buffer_0':[-2.,float('nan'),3.]})
+    original=frame.copy(deep=True);plot=PreviewPlot();plot.resize(800,400)
+    plot.set_series(frame,'buffer_0','Declared magnitude',role='numeric_histogram')
+    histogram=plot.grab().toImage()
+    plot.set_series(frame,'buffer_0','Declared magnitude')
+    line=plot.grab().toImage()
+    assert histogram!=line and plot.role=='unknown_numeric'
+    pd.testing.assert_frame_equal(frame,original)
+    assert plot.bounds()==(0,3)
+    plot.close();app.processEvents()
+
+
 def test_preview_rejects_invalid_sentinel_and_discards_obsolete_completion(indicator_catalog):
     data, store, row, configuration = indicator_catalog
     app = QApplication.instance() or QApplication([])
@@ -91,3 +108,38 @@ def test_guided_output_dialog_scrolls_details_without_hiding_main_actions(indica
         assert wizard.indices.text()=='0,1,2,3'
         assert wizard.rect().contains(wizard.use_profile.geometry())
     finally:wizard.close()
+
+
+def test_known_outputs_preserve_zero_codes_and_require_confirmation_after_edits(indicator_catalog,monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    data,store,entry,config=indicator_catalog
+    app=QApplication.instance() or QApplication([])
+    wizard=BufferWizard(store,entry)
+    wizard.set_guided_context({'configuration_id':config.configuration_id,'data_path':data,
+        'symbol':'EURUSD','timeframe':'H1','start':1,'stop':2,'warmup':0,'range_label':'Synthetic GUI fixture'})
+    numeric=BufferDefinition(config.configuration_id,0,'Declared histogram','numeric_histogram',(0.,))
+    colour=BufferDefinition(config.configuration_id,1,'Declared colour','color_index')
+    wizard.known_buffers={0:numeric,1:colour}
+    observed=lambda i,values:{'index':i,'state':'readable','rows':3,'missing_rows':0,
+        'constant':True,'integer_valued':True,'unique_values_preview':values}
+    assert not wizard.preselect_output(0,observed(0,[0.]))
+    assert wizard.preselect_output(1,observed(1,[0.]))
+    assert not wizard.preselect_output(2,observed(2,[1.]))
+    entries=[observed(0,[0.,2.]),observed(1,[0.]),observed(2,[1.])]
+    wizard.show_report({'entries':entries,'plan':{'indices':[0,1,2]},'state':'complete'})
+    assert wizard.profile().buffers==(numeric,colour)
+    calls=[]
+    monkeypatch.setattr(QMessageBox,'question',lambda *args:(calls.append(args),QMessageBox.No)[1])
+    wizard.table.item(0,2).setText('User changed interpretation')
+    wizard.save_and_continue()
+    assert len(calls)==1 and wizard.research_profile_id is None
+    wizard.table.item(0,2).setText(numeric.name)
+    # A previous friendly alias must retain its profile rather than be overwritten.
+    old=BufferProfile(config.configuration_id,(colour,))
+    store.save_research_definition('buffers',old.to_dict(),wizard.generated_alias)
+    wizard.save_and_continue()
+    assert len(calls)==1 and wizard.research_profile_id==wizard.profile().profile_id
+    definitions={r['alias']:r['id'] for r in store.research_definitions('buffers',config.configuration_id)}
+    assert definitions[wizard.generated_alias]==old.profile_id
+    assert definitions[wizard.generated_alias+' (2)']==wizard.research_profile_id
+    wizard.close();app.processEvents()

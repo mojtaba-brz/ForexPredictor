@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - automatic known output setup (2026-12-10)
+
+- Apply exact-binary output layout contracts for Waddah and five reference
+  families, including edited period settings without transferring signal rules.
+- Populate names, roles, missing codes and timing; keep bounded readiness probes,
+  valid zero colour codes, failed attempts and existing profile versions.
+- Show declared histograms with readable legends in the embedded preview.
+- Validate the actual Windows Waddah workflow through edited inputs, preview and
+  simultaneous extraction of three outputs over 500 closed EURUSD_o H1 bars.
+
 ## Unreleased - responsive research workspace (2026-12-10)
 
 - Compact the shared context and fit startup to the available screen. Keep primary

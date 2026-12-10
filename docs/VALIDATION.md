@@ -1,5 +1,25 @@
 # Validation evidence
 
+## Guided Waddah workflow — 2026-12-10
+
+Actual native Windows Qt automation passed in 28.687 seconds against the installed
+Waddah EX5 hash eb8f5374790222245508c8a480939c687e1a024fa73eaec1c5e1143aab1a0e46.
+The isolated library had no saved configuration/schema. It retrieved all twelve
+real names, edited Fast_MA from 20 to 10, saved settings, probed indices 0–3,
+populated explicit names/roles/missing codes/timing, previewed the declared
+histogram, saved outputs and automatically extracted all three selected buffers.
+The raw extraction contains 500 closed EURUSD_o H1 bars. Index 3 failed after
+three attempts with CopyBuffer error 4806; total buffer count remains unknown.
+
+The screenshot was visually inspected: readable named outputs and histogram
+under candlesticks, with continuation visible. Raw values remain unchanged;
+preview is discovery exposure, not an untouched holdout. This verifies this
+binary/settings/market path, not universal compatibility, human final acceptance,
+new MQL compilation, statistical coverage or profitability. Evidence:
+docs/evidence/waddah-guided-gui.json and artifacts/waddah-guided-gui-002/.
+Full regression gate: 527 passed in 169.76 seconds, exit 0; one retained paired-t
+precision warning, independently under investigation.
+
 ## Responsive desktop — 2026-12-10
 
 Guarded real Windows mouse input completed the explicitly synthetic research

@@ -13,14 +13,14 @@ class PreviewPlot(QWidget):
 
     def __init__(self,parent=None):
         super().__init__(parent)
-        self.frame=None;self.column=None;self.label='';self.start=0;self.visible=80;self.marked=None
+        self.frame=None;self.column=None;self.label='';self.role='unknown_numeric';self.start=0;self.visible=80;self.marked=None
         self.drag=None
         self.setMinimumHeight(260)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setToolTip('Wheel: zoom. Drag or Left/Right: pan. Home/End: edges. Click: inspect bar. Gaps remain actual-bar gaps; source clock is not assumed UTC.')
 
-    def set_series(self,frame,column,label=''):
-        self.frame=frame;self.column=column;self.label=label or column
+    def set_series(self,frame,column,label='',role='unknown_numeric'):
+        self.frame=frame;self.column=column;self.label=label or column;self.role=role
         self.start=max(0,len(frame)-self.visible);self.marked=None;self.update()
 
     def bounds(self):
@@ -83,7 +83,8 @@ class PreviewPlot(QWidget):
             margin=max((high-low)*.08,abs(high)*.001,1e-8)
             return low-margin,high+margin
         low,high=limits(pd.concat([data.low,data.high]))
-        flo,fhi=limits(data[self.column])
+        histogram=self.role=='numeric_histogram'
+        flo,fhi=limits(pd.concat([data[self.column],pd.Series([0.])]) if histogram else data[self.column])
         slot=width/len(data)
         def y(value,rectangle,lo,hi):return rectangle.bottom()-(float(value)-lo)*rectangle.height()/(hi-lo)
         for rectangle,lo,hi in [(price,low,high),(feature,flo,fhi)]:
@@ -91,6 +92,10 @@ class PreviewPlot(QWidget):
             painter.setPen(QColor('#303030'))
             painter.drawText(int(rectangle.right()+5),int(rectangle.top()+12),format(hi,'.6g'))
             painter.drawText(int(rectangle.right()+5),int(rectangle.bottom()),format(lo,'.6g'))
+        if histogram:
+            painter.setPen(QPen(QColor('#d0d5da'),1,Qt.DashLine))
+            baseline=y(0.,feature,flo,fhi)
+            painter.drawLine(QPointF(feature.left(),baseline),QPointF(feature.right(),baseline))
         path=QPainterPath();connected=False
         for i,(_,row) in enumerate(data.iterrows()):
             x=price.left()+(i+.5)*slot
@@ -111,9 +116,13 @@ class PreviewPlot(QWidget):
             value=row[self.column]
             if pd.notna(value) and math.isfinite(float(value)):
                 point=QPointF(x,y(value,feature,flo,fhi))
-                if connected:path.lineTo(point)
-                else:path.moveTo(point)
-                connected=True
+                if histogram:
+                    painter.setPen(Qt.NoPen);painter.setBrush(QColor('#2855a2'))
+                    painter.drawRect(QRectF(x-max(.5,slot*.28),min(point.y(),baseline),max(1.,slot*.56),abs(point.y()-baseline)))
+                else:
+                    if connected:path.lineTo(point)
+                    else:path.moveTo(point)
+                    connected=True
             else:connected=False
         painter.setBrush(Qt.NoBrush);painter.setPen(QPen(QColor('#2855a2'),1.4));painter.drawPath(path)
         if self.marked is not None and first<=self.marked<last:
