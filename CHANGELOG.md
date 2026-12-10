@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - frozen profitability validation (2026-12-10)
+
+- Freeze selected signal finalists and execution assumptions before the one-time
+  final period, start simulations flat, and correct the full primary family.
+- Save checksum-verified results and expose the synthetic-tested workflow in the
+  validation GUI. Statistical coverage and fresh market validation remain open.
+
 ## Unreleased - profitability comparisons (2026-12-10)
 
 - Add declared cost scenarios, matched opportunity benchmarks, chronological

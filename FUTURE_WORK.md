@@ -2,6 +2,11 @@
 
 ## Final acceptance priorities (2026-12-10)
 
+- Frozen profitability now has a synthetic-tested one-opening workflow and GUI.
+  Verify it on an actually fresh native holdout when available; the retained
+  Waddah data has already been exposed and cannot be relabelled as fresh.
+  Historical currency conversion and interval calibration remain outstanding.
+
 - PR #13 merged as a9398d7. Profitability comparisons now include declared cost
   grids, benchmarks and uncertainty; the synthetic null experiment shows excess
   rejection in some cases and requires further investigation. Frozen OOS,
