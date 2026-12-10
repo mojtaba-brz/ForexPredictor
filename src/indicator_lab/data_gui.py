@@ -11,7 +11,7 @@ import uuid
 
 from PySide6.QtCore import QDateTime, QThread, Signal, Qt, QTimeZone
 from PySide6.QtWidgets import (QComboBox,QDateTimeEdit,QFileDialog,QFormLayout,QGroupBox,QHBoxLayout,
-    QLabel,QLineEdit,QPlainTextEdit,QProgressBar,QPushButton,QSpinBox,QVBoxLayout,QWidget,QScrollArea)
+    QLabel,QLineEdit,QInputDialog,QPlainTextEdit,QProgressBar,QPushButton,QSpinBox,QVBoxLayout,QWidget,QScrollArea)
 
 from .ui import CollapsibleSection,primary
 from .bridge import cancel,discover_terminal,submit,terminal_identity,terminal_mailbox
@@ -20,6 +20,7 @@ from .domain import TIMEFRAMES
 from .library import LibraryStore
 from .probing import BufferProfile,observe_request,verify_configuration_location
 from .terminal_jobs import list_jobs,read_job,recent_closed_range
+from .default_setup import discover_defaults
 
 
 class DataWorker(QThread):
@@ -31,7 +32,7 @@ class DataWorker(QThread):
 
 
 class DataPage(QWidget):
-    bundle_ready=Signal(str);terminal_ready=Signal(str);library_requested=Signal();open_requested=Signal()
+    bundle_ready=Signal(str);terminal_ready=Signal(str);library_requested=Signal();open_requested=Signal();defaults_ready=Signal(object,object)
     def __init__(self,database,table,parent=None):
         super().__init__(parent)
         self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0
@@ -218,6 +219,44 @@ class DataPage(QWidget):
             dialog=ConfigurationDialog(store,row,self);dialog.set_configuration(config);dialog.alias.setText(self.configuration.currentText());dialog.exec()
             self.refresh_presets()
         except Exception as error:self.fail(str(error))
+
+    def read_default_inputs(self,entry):
+        if self.busy():self.fail('Finish or cancel the current MT5 operation first');return
+        if not self.terminal:
+            self.message('Connect to MT5, then return to Indicators and choose Read MT5 defaults. No configuration file is needed.')
+            return
+        index,accepted=QInputDialog.getInt(self,'Read indicator defaults',
+            'Sample buffer index (start with 0; a failed sample does not prove that the buffer is absent):',0,0,511)
+        if not accepted:return
+        data=Path(self.terminal['data_path']);executable=self.terminal['executable']
+        symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
+        store=LibraryStore(self.database);self.last_job=None
+        def action(progress,interrupted):
+            return discover_defaults(store,entry,executable,data,symbol,timeframe,index,
+                                     cancelled=interrupted,progress=progress)
+        def completed(value):
+            state=value['status']['state']
+            self.populate_jobs(list_jobs(data,0))
+            if value['configuration'] is not None:
+                self.message('Default inputs read. Review their types and values, then save. Buffer timing and meaning are not inferred.')
+                self.defaults_ready.emit(entry,value['configuration'])
+            elif state=='observation_timeout':
+                self.recovery.setExpanded(True);self.message('Original defaults job retained. Observe it in saved extractions; do not submit a duplicate.')
+            else:
+                self.fail(value['status'].get('detail',state)+'. Try another known buffer index or enter known inputs manually.')
+        self.message('Reading actual MT5 default inputs using 20 recent closed bars; sample values are not opened for research.')
+        self.launch_task(action,completed,job=True)
+
+    def select_research_configuration(self,key):
+        if self.busy():self.fail('Finish the current operation before selecting a configuration');return
+        self.refresh_presets()
+        index=self.configuration.findData(key)
+        if index<0:
+            self.fail('The selected configuration is unavailable for this terminal. Connect to its terminal and enable its current EX5.')
+            return
+        self.configuration.setCurrentIndex(index);self.load_profiles()
+        self.message('Configuration selected. Choose the symbol, timeframe, historical range and a verified buffer profile (or explicitly declare buffer indices), then Extract and open results.')
+        if not self.terminal:self.message('Configuration selected. Connect to its MT5 terminal before extraction.')
 
     def selected_buffers(self,config):
         document=self.profile.currentData()
