@@ -29,7 +29,8 @@ def test_literal_search_and_exact_old_batch_detail(store):
     old = f"{7:032x}"
     assert batch_history(store, "FAILED%_")["rows"][0]["id"] == old
     assert batch_history(store, "%_")["total"] == 1
-    assert batch_history(store, selected=old)["page"] == 2
+    assert batch_history(store, selected=old)["page"] == 1
+    assert batch_history(store, selected=f"{0:032x}")["page"] == 2
     assert batch_history(store, old)["rows"][0]["id"] == old
     assert batch_detail(store, old)["request"] == "definition-7"
     assert not batch_history(store, "absent")["rows"]
