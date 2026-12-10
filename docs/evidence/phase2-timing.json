@@ -1,0 +1,454 @@
+{
+  "compilation": {
+    "IndicatorLabWorker": {
+      "ex5_sha256": "8653e2c1ea0e40c51b574757e7bd8a85291bbf9e14fb044fa24dad8a9a413e7e",
+      "log_sha256": "def3d52e6d70c1189f1c74423d27a1660173857e1a0110641f2738d7d2bb9068",
+      "result": "Result: 0 errors, 0 warnings, 1702 ms elapsed, cpu='X64 Regular'"
+    },
+    "ReferenceTiming": {
+      "ex5_sha256": "ae421fe4d9b4aeae9a99463b81fce4cd48df47e4db1454e9caf7f3aba49a8828",
+      "log_sha256": "3212ece8db80de909f983bc1ba84597c77da08dedecd2044c7b098677336e4b9",
+      "result": "Result: 0 errors, 0 warnings, 534 ms elapsed, cpu='X64 Regular'"
+    }
+  },
+  "date": "2026-12-09",
+  "gui": {
+    "interactive_acceptance": false,
+    "members": {
+      "preview.png": "d1303a3198f3302bf24d4ee16a3302d799a902c22dfcd88e8b62cdeb60cfce79",
+      "schemas.json": "f892325ded8483ae8aa95a562d861b3c4f10e73be207c545d434a108eaf39d50",
+      "summary.json": "9d30b90b8179db2f2617efa86469c54044981c7d1bad40e17fc770f836da0788",
+      "traces.parquet": "7de03da180d8209198a9e28de2302214310ef24dd87b18c5bf302f0ab168a4c9"
+    },
+    "screenshot": "timing-signal-preview.png",
+    "screenshot_sha256": "d29b967a046b101a1e82eb89d3156d3c22a11a273d856b9ad638182b74e66135",
+    "summary": {
+      "configuration_id": "bf8c69b1c90c2f5104c731201855899f16a943b6c0cb6f90f9b454c4c9914324",
+      "conflict_policy": "ambiguous",
+      "dataset_id": "201531c308d63c95701a34b7d40813df91a404df74a086b08caa3745c5e100ed",
+      "feature_id": "2b003a0d56ec3bf7423bec62ec7bf723a5c2b626bc9bb0be98d3c3b2ba2cb983",
+      "inference": "causal rule trace only; no significance, profitability or trade submission",
+      "missing_policy": "strict unknown propagation; never implicit false",
+      "mode": "state",
+      "n_ambiguous": 0,
+      "n_eligible": 78,
+      "n_known": 78,
+      "n_long": 0,
+      "n_missing": 2,
+      "n_missing_feature": 2,
+      "n_neutral": 78,
+      "n_rows": 80,
+      "n_short": 0,
+      "n_warmup": 0,
+      "signal_id": "eb5501ed2593fe0ebf5edcc94d33489f8ab67bfb333f4c03d741e786b68d99f0"
+    }
+  },
+  "junit_sha256": "6bee86fde8541be2dc854f9310cdee3c4088a515fd47ad133f7ddcde9c9adc6d",
+  "limitations": [
+    "declared shifts/lags are not automatically discoverable",
+    "MTF/source-handle adapters still required",
+    "historical source-clock UTC mapping unverified",
+    "no statistical inference/profitability/release acceptance"
+  ],
+  "milestone": "Phase 2 declared shift and availability timing",
+  "native_regression": {
+    "bridge": "0.14",
+    "jobs": [
+      {
+        "alias": "Typed reference extremes",
+        "all_primitive_types_verified": true,
+        "columns": [
+          "buffer_1",
+          "buffer_0"
+        ],
+        "configuration_id": "23b9af0f3a6604adb18d71a2c3fc3634ea391914b24c587344e56c0ccfd700ef",
+        "indices": [
+          1,
+          0
+        ],
+        "job_id": "9934368bd267487495b6d0cdd0f15fab",
+        "rows": 80,
+        "status": "complete"
+      },
+      {
+        "alias": "Typed reference empty string",
+        "columns": [
+          "buffer_0",
+          "buffer_1"
+        ],
+        "configuration_id": "d258e79cc93eabc53b12324a4084dc4213c1a526a69a5e849f6d9f79712f7c63",
+        "empty_string_and_valid_zero_verified": true,
+        "indices": [
+          0,
+          1
+        ],
+        "job_id": "c5fb9bb3ee984e12b4af19270fe66f7c",
+        "rows": 80,
+        "status": "complete"
+      },
+      {
+        "case": "explicit_sentinel_derived_policy",
+        "derived_missing": 33,
+        "job_id": "5a3a615d641a4beb8e1afa13394ab1bd",
+        "raw_sentinels_preserved": 17,
+        "rows": 80,
+        "status": "complete",
+        "valid_raw_zeros": 17
+      },
+      {
+        "alias": "Waddah defaults",
+        "columns": [
+          "buffer_0",
+          "buffer_1",
+          "buffer_2"
+        ],
+        "configuration_id": "ddedbc81b0630283446f886080dbb2ca1a85ea1e94aa4c25ee4bdbefdd3ff6c4",
+        "exact_default_three_buffer_match": true,
+        "indices": [
+          0,
+          1,
+          2
+        ],
+        "job_id": "48a02e014f4f423ab7bf8010833a2a3d",
+        "rows": 500,
+        "status": "complete"
+      },
+      {
+        "alias": "Waddah fast 10",
+        "columns": [
+          "buffer_0",
+          "buffer_1",
+          "buffer_2"
+        ],
+        "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+        "independent_changed_parameter_max_errors": [
+          7.387940086089895e-12,
+          4.440892098500626e-14,
+          0.0
+        ],
+        "indices": [
+          0,
+          1,
+          2
+        ],
+        "job_id": "cd6da73aac39415086abdd10fa30abbc",
+        "rows": 500,
+        "status": "complete"
+      },
+      {
+        "case": "bad_buffer_no_partial_success",
+        "job_id": "80868d9eb8c34a4fb97bbb8177d903cf",
+        "status": {
+          "attempt": 2,
+          "detail": "CopyBuffer incomplete; not proof of absent buffer: index=3, values=-1, expected=500, error=4806",
+          "job_id": "80868d9eb8c34a4fb97bbb8177d903cf",
+          "max_attempts": 2,
+          "protocol_version": 2,
+          "state": "failed"
+        }
+      },
+      {
+        "case": "sidecar_hash_mismatch",
+        "job_id": "c9548e324e534b1682fd5f5907d0b576",
+        "status": {
+          "attempt": 0,
+          "detail": "invalid configured sidecars, hashes, types or selection",
+          "job_id": "c9548e324e534b1682fd5f5907d0b576",
+          "max_attempts": 2,
+          "protocol_version": 2,
+          "state": "failed"
+        }
+      },
+      {
+        "case": "protocol2_active_cancellation",
+        "job_id": "2b25bfd824d9450d9cdaf81dd4540419",
+        "status": {
+          "attempt": 1,
+          "detail": "cancel requested",
+          "job_id": "2b25bfd824d9450d9cdaf81dd4540419",
+          "max_attempts": 30,
+          "protocol_version": 2,
+          "state": "cancelled"
+        }
+      }
+    ],
+    "success": true,
+    "terminal_build": 6380
+  },
+  "native_timing": {
+    "bridge_version": "0.14",
+    "cases": [
+      {
+        "buffers": [
+          {
+            "availability_lag_bars": 0,
+            "configuration_id": "0c20e803f7b2e5aee3477d5716b466369aee6249f2d6a99f6e8a1302da393f61",
+            "index": 0,
+            "name": "Computational close",
+            "plot_shift": -3,
+            "role": "numeric_line",
+            "sentinels": []
+          },
+          {
+            "availability_lag_bars": 2,
+            "configuration_id": "0c20e803f7b2e5aee3477d5716b466369aee6249f2d6a99f6e8a1302da393f61",
+            "index": 1,
+            "name": "Delayed confirmation close",
+            "plot_shift": 3,
+            "role": "numeric_line",
+            "sentinels": []
+          }
+        ],
+        "configuration_id": "0c20e803f7b2e5aee3477d5716b466369aee6249f2d6a99f6e8a1302da393f61",
+        "data_sha256": "256404bc1d1407de8c99126ee4dccfdd3a0c610272857eaf4b8e693d1614b9d1",
+        "dataset_id": "d24d8a6674d234ed711b8db8822630f4342c8b6d59aacce720fa9c95e25968c4",
+        "derived_asof_close_exact": true,
+        "derived_buffer_missing": [
+          0,
+          2
+        ],
+        "job_id": "c42eacb7a0f541a5bcd2fca959d59a79",
+        "name": "per-buffer opposite shifts -3, 3; lag 2",
+        "raw_buffer_missing": [
+          0,
+          2
+        ],
+        "raw_close_exact": true,
+        "raw_delayed_confirmation_exact": true,
+        "raw_preserved_on_import": true,
+        "rows": 80,
+        "source_timestamps_exact": true,
+        "state": "complete",
+        "worker_status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "c42eacb7a0f541a5bcd2fca959d59a79",
+          "max_attempts": 5,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "buffers": [
+          {
+            "availability_lag_bars": 0,
+            "configuration_id": "bf51b8c7ffcf0e616670e53f7f564c2bf3b3002ee0a0d1a1c498c00592d52751",
+            "index": 0,
+            "name": "Computational close",
+            "plot_shift": 0,
+            "role": "numeric_line",
+            "sentinels": []
+          },
+          {
+            "availability_lag_bars": 2,
+            "configuration_id": "bf51b8c7ffcf0e616670e53f7f564c2bf3b3002ee0a0d1a1c498c00592d52751",
+            "index": 1,
+            "name": "Delayed confirmation close",
+            "plot_shift": 0,
+            "role": "numeric_line",
+            "sentinels": []
+          }
+        ],
+        "configuration_id": "bf51b8c7ffcf0e616670e53f7f564c2bf3b3002ee0a0d1a1c498c00592d52751",
+        "data_sha256": "256404bc1d1407de8c99126ee4dccfdd3a0c610272857eaf4b8e693d1614b9d1",
+        "dataset_id": "1b17095d37c723446a3a8480255592ad487d866165d1515164cfe96b6e56d7a4",
+        "derived_asof_close_exact": true,
+        "derived_buffer_missing": [
+          0,
+          2
+        ],
+        "job_id": "2ebfc4b3d394467d9e52398a426c6477",
+        "name": "per-buffer opposite shifts 0, 0; lag 2",
+        "raw_buffer_missing": [
+          0,
+          2
+        ],
+        "raw_close_exact": true,
+        "raw_delayed_confirmation_exact": true,
+        "raw_preserved_on_import": true,
+        "rows": 80,
+        "source_timestamps_exact": true,
+        "state": "complete",
+        "worker_status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "2ebfc4b3d394467d9e52398a426c6477",
+          "max_attempts": 5,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "buffers": [
+          {
+            "availability_lag_bars": 0,
+            "configuration_id": "bf8c69b1c90c2f5104c731201855899f16a943b6c0cb6f90f9b454c4c9914324",
+            "index": 0,
+            "name": "Computational close",
+            "plot_shift": 3,
+            "role": "numeric_line",
+            "sentinels": []
+          },
+          {
+            "availability_lag_bars": 2,
+            "configuration_id": "bf8c69b1c90c2f5104c731201855899f16a943b6c0cb6f90f9b454c4c9914324",
+            "index": 1,
+            "name": "Delayed confirmation close",
+            "plot_shift": -3,
+            "role": "numeric_line",
+            "sentinels": []
+          }
+        ],
+        "configuration_id": "bf8c69b1c90c2f5104c731201855899f16a943b6c0cb6f90f9b454c4c9914324",
+        "data_sha256": "256404bc1d1407de8c99126ee4dccfdd3a0c610272857eaf4b8e693d1614b9d1",
+        "dataset_id": "201531c308d63c95701a34b7d40813df91a404df74a086b08caa3745c5e100ed",
+        "derived_asof_close_exact": true,
+        "derived_buffer_missing": [
+          0,
+          2
+        ],
+        "job_id": "560a56c5712e4811b1a4a99ed3d079e0",
+        "name": "per-buffer opposite shifts 3, -3; lag 2",
+        "raw_buffer_missing": [
+          0,
+          2
+        ],
+        "raw_close_exact": true,
+        "raw_delayed_confirmation_exact": true,
+        "raw_preserved_on_import": true,
+        "rows": 80,
+        "source_timestamps_exact": true,
+        "state": "complete",
+        "worker_status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "560a56c5712e4811b1a4a99ed3d079e0",
+          "max_attempts": 5,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "buffers": [
+          {
+            "availability_lag_bars": 0,
+            "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+            "index": 0,
+            "name": "",
+            "plot_shift": 0,
+            "role": "unknown_numeric",
+            "sentinels": []
+          },
+          {
+            "availability_lag_bars": 0,
+            "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+            "index": 1,
+            "name": "",
+            "plot_shift": 0,
+            "role": "unknown_numeric",
+            "sentinels": []
+          },
+          {
+            "availability_lag_bars": 0,
+            "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+            "index": 2,
+            "name": "",
+            "plot_shift": 0,
+            "role": "unknown_numeric",
+            "sentinels": []
+          }
+        ],
+        "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+        "data_sha256": "af06dc1cab01e5bef0865689a93099c7b13f8b10ea3b2ca701e5e6904c2315b9",
+        "dataset_id": "bbb9c971b7c25347f7b6f03758fb24aaf753b0a1afd2eac9f0fbd42d29120ee4",
+        "job_id": "64524a9f5c934fbc9ca4b8cf662cb8d5",
+        "name": "Waddah positional-copy regression",
+        "raw_vectors_exact": true,
+        "rows": 500,
+        "state": "complete",
+        "worker_status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "64524a9f5c934fbc9ca4b8cf662cb8d5",
+          "max_attempts": 5,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      }
+    ],
+    "fixture_sha256": "ae421fe4d9b4aeae9a99463b81fce4cd48df47e4db1454e9caf7f3aba49a8828",
+    "schema_version": 1,
+    "success": true,
+    "symbol": "EURUSD_o",
+    "terminal_build": 6380,
+    "timeframe": "H1",
+    "timing_contract": {
+      "availability_lag_policy": "delay_by_actual_extracted_source_bars",
+      "plot_shift_policy": "subtract_declared_plot_shift_from_CopyBuffer_start_pos",
+      "pre_range_policy": "unknown",
+      "raw_buffer_indexing": "calculation_bar",
+      "schema_version": 1
+    },
+    "worker_ex5_sha256": "8653e2c1ea0e40c51b574757e7bd8a85291bbf9e14fb044fa24dad8a9a413e7e"
+  },
+  "python_regression": {
+    "errors": "0",
+    "failures": "0",
+    "hostname": "ASUS-TUF",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "204",
+    "time": "5.471",
+    "timestamp": "2026-12-09T11:18:04.448211+03:30"
+  },
+  "rechecked_bundles": [
+    {
+      "first_source_timestamp": 1796346000,
+      "gap_count": 1,
+      "job_id": "c42eacb7a0f541a5bcd2fca959d59a79",
+      "last_source_timestamp": 1796803200,
+      "max_actual_bar_spacing_seconds": 176400,
+      "raw_bundle_validated": true
+    },
+    {
+      "first_source_timestamp": 1796346000,
+      "gap_count": 1,
+      "job_id": "2ebfc4b3d394467d9e52398a426c6477",
+      "last_source_timestamp": 1796803200,
+      "max_actual_bar_spacing_seconds": 176400,
+      "raw_bundle_validated": true
+    },
+    {
+      "first_source_timestamp": 1796346000,
+      "gap_count": 1,
+      "job_id": "560a56c5712e4811b1a4a99ed3d079e0",
+      "last_source_timestamp": 1796803200,
+      "max_actual_bar_spacing_seconds": 176400,
+      "raw_bundle_validated": true
+    },
+    {
+      "first_source_timestamp": 1794304800,
+      "gap_count": 4,
+      "job_id": "64524a9f5c934fbc9ca4b8cf662cb8d5",
+      "last_source_timestamp": 1796792400,
+      "max_actual_bar_spacing_seconds": 176400,
+      "raw_bundle_validated": true
+    }
+  ],
+  "reload": {
+    "permission_states_left_unchanged": {
+      "10239": 0,
+      "10318": 1
+    },
+    "readiness_probe_job_id": "7ccd76df86bf4d9d8bacea1782b53098",
+    "running_bridge": "0.14",
+    "settings_changed": false
+  },
+  "schema_version": 1,
+  "source_hashes": {
+    "mt5\\ConfiguredProtocol.mqh": "e30fc6ec0d37afa3ebe0c7f80bebf994d95338a2b33fc60b11ee1ca95a479879",
+    "mt5\\IndicatorLabWorker.mq5": "6084c79111b9f6087eb309b955ce6970783ab87f35965338925a4152e34931e3",
+    "mt5\\ReferenceTiming.mq5": "c0491f41d77d8d23ca145d5756bdf12bc4b8c390780c274510a6a537ad1a20c9",
+    "src\\indicator_lab\\timing.py": "223173127973f553e94c0f092a7ca2f2c44a9da437ca09c224339cee09a21a4e"
+  }
+}

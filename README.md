@@ -1,19 +1,151 @@
 # MT5 Indicator Research Laboratory
 
+Launch `Open_Indicator_Lab.pyw` from the repository root. For one saved extraction
+and discovery run, use **Batches & history > Automated workflows**. Prepare an
+extraction plan and discovery settings, save the combined plan, then Run. Pause
+and resume preserve native request IDs and completed research jobs. This is
+discovery screening; final validation remains a separate explicit operation.
+Saved plans use searchable 100-row job pages; expand **New ...** to prepare another
+plan. Sorting a table keeps each result bound to its saved job identity.
+Optional bounded Windows CPU workers are under **New discovery batch > CPU
+execution and worker memory**. Serial remains the default; extraction stays serial.
+
+## Walk-forward model evaluation
+
+Open **Statistical Reliability & Validation > Walk-forward**. Choose expanding or
+rolling training, initial history, test chunk length, embargo, normalization and
+model settings, then run. Each fold fits only its past training data; labels
+crossing that training cutoff are purged. The test-origin chunks are contiguous
+and do not overlap. Forecasts whose outcomes are not yet available remain visible
+and unscored. Existing final-period protection also applies here.
+
+Results include matched model/baseline scores, fold support/failures, stability,
+nine plots and exportable coefficients, matrices and per-row forecast losses.
+These are exploratory repeated evaluations, not a new final holdout. Robust
+broader forecast-loss calibration and updating-model plans remain Phase 4 work. Static
+discovery-fitted model families now support the locked final GUI lifecycle.
+
+## Locked final validation
+
+Under **Statistical Reliability & Validation > Locked final validation**, choose
+an unopened native bundle, set discovery/validation/final boundaries and reserve
+before displaying its final values. Normal research opens then expose only the
+safe prefix. Pin finalists in Comparison, add them to the plan, freeze horizons,
+primary metrics and dependence settings, then explicitly open the final period once.
+Saved results reopen without another evaluation; exported samples reproduce the
+numeric estimates and draws. Failures/cancellation consume an opened period too.
+
+This increment supports native fixed features/rules in one feed/symbol/timeframe/
+clock cohort, with correction across all frozen finalists/horizons/primary metrics.
+The ledger checks overlapping market time ranges across dataset/config/timeframe
+IDs and conservatively imports retained project/native history. External inspection,
+source aliases and related markets cannot be certified by the software. Previously
+inspected Waddah data is correctly rejected as fresh. Independent market validation
+has not been claimed; the full GUI lifecycle demonstration is explicitly synthetic.
+
+## Current reliability workflow
+
+**Statistical Reliability & Validation** estimates probability/lift, mean/median,
+correlation and matched-baseline uncertainty. After comparing selections, open
+**Comparison > Uncertainty** for conditional gaps and simultaneous forecast
+contrasts. Choose 90/95/99% confidence separately from alpha, HAC lags, block sizes,
+replicates and seed. Tables retain unavailable estimates and reasons; exports
+include full samples, draws, inputs and family definitions.
+
+These are approximate exploratory intervals. Dependent-null studies found material
+finite-sample undercoverage, including 12/100 exclusions of a true zero effect for
+one nominal 95% block interval (Monte Carlo 95% interval 7.0 to 19.8%). Adjustments cover
+only each declared preview, not repeated searches. A single-cohort frozen final
+holdout workflow is now available below. Expanding/rolling walk-forward previews
+are implemented. Dedicated forecast-loss calibration, power/MDE, broader locked
+model/search integration and profitability remain required later work.
+
 Local desktop research application specified by
 [MT5_Indicator_Research_Lab_Codex_Spec.md](MT5_Indicator_Research_Lab_Codex_Spec.md).
 That document is the primary requirements source. This application never submits
 orders. The existing indicator Git submodule is preserved.
 
-Current scope: Phase 0 foundation and the smallest Phase 1 pilot. The offline
-path is implemented. MT5 runtime acceptance is a separate gate; see
-[validation evidence](docs/VALIDATION.md) before interpreting integration status.
+Current scope: Phase 5 batch/workflow implementation, following the foundation,
+live pilot, library, typed settings, multi-buffer extraction and core reliability.
+Broader Phase 4 validation extensions and Phase 5 scalability remain open.
+See [validation evidence](docs/VALIDATION.md) for actual
+runtime results and remaining acceptance checks.
 Later analysis tabs are labelled as unimplemented; they contain no fabricated results.
 
 For independent operation, start with the [current pilot user guide](docs/USER_GUIDE.md):
 open a real dataset, change horizons, submit an extraction and save outputs.
 
+Selected test indicator: **waddah_attar_explosion**, source defaults, EURUSD_o H1.
+Three buffers passed 500-bar independent checks on MT5 build 6380; its unwritten
+fourth buffer is excluded. See [Waddah results and remaining gates](docs/WADDAH_PILOT_VALIDATION.md).
+
+The integrated [Indicator Library](docs/PHASE_2_LIBRARY.md) now supports folder
+discovery, search, favourites and enabled preferences. The selected terminal scan
+found 184 EX5 files; inventory does not imply indicator compatibility.
+
+[Typed configurations](docs/PHASE_2_CONFIGURATIONS.md) now support input editing,
+saved settings/presets and one-handle multi-buffer extraction. Waddah defaults
+and edited inputs were verified live; the rest of Phase 2 remains in progress.
+
+[Buffer wizard and signal builder](docs/PHASE_2_SIGNALS_AND_PROBES.md) now support
+bounded probing, manual buffer profiles, nested safe rules, state/event semantics
+and exact chart/trace exports. A wizard extraction matched all 500 Waddah rows;
+rule counts matched independent array references. Source dependencies and other
+Phase 2 requirements remain open. Extraction checks alone do not establish
+predictive information or trading performance.
+
+[Declared timing](docs/PHASE_2_TIMING.md) now supports per-buffer positive/negative
+plot shifts and separate availability delays through bridge 0.14. Native fixture
+checks, an exact Waddah repeat and all eight configured regressions passed;
+204 tests passed at that checkpoint.
+
+[Closed-source timeframe alignment](docs/PHASE_2_MTF.md) now supports explicit
+H4-to-H1 and other source/target sampling policies in GUI and CLI, retaining
+both raw inputs. Three native jobs and four independent join references pass;
+the actual Qt/Waddah workflow is verified. Current suite: **236 tests passed**.
+Source-handle dependencies were implemented in the subsequent increment below;
+other Phase 2 work remains open.
+
+[Input metadata and parameter plans](docs/PHASE_2_PARAMETER_PROFILES.md) now
+provide named choices, declared defaults/reset, bounded lists/ranges and saved
+plans. Five source-available example families pass real MT5 comparisons; planning
+does not submit jobs. Current suite: **268 passed**, zero skipped. Library schema
+4 preserves earlier settings; configuration schema 1 remains unchanged.
+
+[Calculation sources](docs/PHASE_2_SOURCES.md) now support stable same-grid
+source graphs, native handle lifecycle and guided/advanced editing. Nine native
+cases, six malformed-request checks and root-only Qt traces pass on build 6380.
+Current suite: **289 passed**, zero skipped. Graph axes, hidden timing and
+nonzero-buffer adapters, MN1 and terminal/job integration remain Phase 2 work.
+
 ## Run on Windows
+
+**Returns & Relationships** now provides normalization, discovery-fitted bins,
+scatter/hexbin, distributions, binned effects and paired time-series plots with
+pan/zoom and PNG/SVG export. Pearson/Spearman/Kendall/MI are descriptive diagnostics;
+they do not establish significance. The **Forecast validation** subtab now fits
+logistic models on purged discovery rows and scores later validation rows against
+a training-frequency baseline, with ROC/calibration/confusion plots and export.
+**Horizons & Regimes** adds discovery-fitted price regimes, declared source-clock
+sessions, heatmaps/forward curves and rolling effects using only realized labels.
+**Comparison** pins independent buffers/features/rules across datasets and provides
+own/common-date results, references, coverage, paired forecasts, rank stability,
+conditional distributions and heatmaps. Native Waddah/SMA and export-only replay
+checks pass. Planned horizon/comparison slices and started attempts are retained
+in preview history; the full batch registry and locked holdouts remain open.
+
+The Phase 3 analytical workflow is implemented. **Direction & Probability** calculates descriptive
+probabilities and returns for the last computed rules, with matched-date baselines,
+neutral policies, a direction chart and export. MN1 is supported and tested live.
+Exploratory Wilson, ordinary t, HAC and block-bootstrap previews are implemented.
+Single-cohort fixed-rule/feature final families can now be frozen before one
+protected opening. Walk-forward previews are implemented; robust forecast-loss
+inference and locked model/search integration remain pending.
+
+Double-click **Open_Indicator_Lab.pyw** in the repository root. **MT5 & Data** now
+connects, prepares the lab worker, extracts selected settings and opens results
+without commands. Select recent closed bars or calendar dates; retained jobs can
+be observed, cancelled or explicitly retried. Actual Waddah GUI checks pass.
 
 Test environment: CPython 3.10 x64. Dependencies are pinned in
 pyproject.toml; the complete tested environment is in requirements-tested.txt.
@@ -31,7 +163,7 @@ The GUI loads bundles on a background thread. MT5 & Data shows OHLC, volumes,
 spread and one declared buffer; Returns & Relationships shows exact raw/percentage
 returns and endpoints. Experiments & History shows provenance and exclusion counts.
 Tables show the first 500 rows; CLI output includes the entire dataset. Timestamps
-remain explicitly in source clock. No statistical inference is implemented yet.
+remain explicitly in source clock. Inference previews are exploratory; no locked final validation is claimed.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m indicator_lab import examples/synthetic --store data

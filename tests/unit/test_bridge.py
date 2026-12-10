@@ -18,7 +18,7 @@ def request(**changes):
 
 @pytest.mark.parametrize("changes", [
     {"job_id": "../secret"}, {"terminal_id": "unknown"}, {"symbol": "EURUSD\nx"},
-    {"kind": "arbitrary"}, {"timeframe": "MN1"}, {"start": 0}, {"stop": 1},
+    {"kind": "arbitrary"}, {"timeframe": "MN2"}, {"start": 0}, {"stop": 1},
     {"ma_period": True}, {"buffer_index": -1}, {"buffer_index": 1}, {"max_attempts": 0},
     {"protocol_version": True},
     {"kind": "custom_default", "indicator_path": r"..\secret", "indicator_sha256": "a" * 64},
@@ -113,3 +113,17 @@ def test_initialize_failure_preserves_error_and_releases_client():
 def test_invalid_timeout_is_rejected_before_connection():
     with pytest.raises(ValueError, match="timeout"):
         discover_terminal(Path("terminal64.exe"), api=object(), timeout_ms=True)
+
+def test_partial_publication_recovery_never_replaces_observed_work(tmp_path):
+    from indicator_lab.bridge import resume_submission
+    root=tmp_path/'mailbox';native=request();job=root/'jobs'/native.job_id;job.mkdir(parents=True)
+    (job/'request.json').write_bytes(__import__('indicator_lab.domain',fromlist=['canonical_json']).canonical_json(native.to_dict()))
+    assert resume_submission(root,native)==job
+    assert (root/'request.csv').read_bytes()==request_csv(native)
+    before=(root/'request.csv').stat().st_mtime_ns
+    resume_submission(root,native);assert (root/'request.csv').stat().st_mtime_ns==before
+    (job/'status.json').write_text('{"state":"running"}');(root/'request.csv').unlink()
+    resume_submission(root,native);assert not (root/'request.csv').exists()
+    other=request(job_id='c'*32);folder=root/'jobs'/other.job_id;folder.mkdir();(folder/'request.json').write_text('different')
+    with pytest.raises(ValueError,match='differs'):resume_submission(root,other)
+    assert (folder/'request.json').read_text()=='different'

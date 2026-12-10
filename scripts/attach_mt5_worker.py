@@ -93,6 +93,34 @@ def worker_running(lock):
         return True
 
 
+def focus_terminal(window):
+    """Activate the verified terminal before navigating its native controls."""
+    import win32gui
+    import win32api
+    import win32con
+    if win32gui.GetClassName(window.handle) != "MetaQuotes::MetaTrader::5.00":
+        raise RuntimeError("Focus target is not the selected MT5 terminal")
+    # A minimized MT5 can report a visible tree at off-screen icon geometry.
+    # Restore only this verified terminal before attempting any native input.
+    if win32gui.IsIconic(window.handle):
+        win32gui.ShowWindow(window.handle,win32con.SW_RESTORE)
+        deadline=time.monotonic()+2
+        while win32gui.IsIconic(window.handle) and time.monotonic()<deadline:time.sleep(.05)
+        if win32gui.IsIconic(window.handle):raise RuntimeError('Selected terminal remains minimized')
+    if win32gui.GetForegroundWindow() != window.handle:
+        win32api.keybd_event(win32con.VK_MENU, 0, 0, 0)
+        win32api.keybd_event(win32con.VK_MENU, 0, win32con.KEYEVENTF_KEYUP, 0)
+        try:
+            win32gui.SetForegroundWindow(window.handle)
+        except Exception:
+            raise RuntimeError("Terminal could not become foreground; dismiss overlapping system panels before retrying") from None
+        deadline = time.monotonic() + 1
+        while win32gui.GetForegroundWindow() != window.handle and time.monotonic() < deadline:
+            time.sleep(.05)
+    if win32gui.GetForegroundWindow() != window.handle:
+        raise RuntimeError("Terminal could not become foreground")
+
+
 def chart_menu_command(main_handle, caption):
     """Resolve the command from actual native menu text; never guess IDs."""
     from ctypes import wintypes as w
@@ -121,6 +149,58 @@ def chart_menu_command(main_handle, caption):
                 for i in range(user.GetMenuItemCount(charts[0])) if text(charts[0], i) == caption]
     if len(commands) != 1 or commands[0] in (0, 0xFFFFFFFF):
         raise RuntimeError("Requested chart command is absent or ambiguous")
+    return commands[0]
+
+
+def navigator_command(tree, selected_item, caption, process_id):
+    """Open the resolved node's menu; dispatch only a whitelisted observed command."""
+    import win32gui
+    import win32process
+    from ctypes import wintypes as w
+    if caption not in ("Refresh", "Attach to Chart"):
+        raise RuntimeError("Navigator command is outside the lab automation scope")
+    if win32process.GetWindowThreadProcessId(tree.handle)[1] != process_id:
+        raise RuntimeError("Navigator belongs to another process")
+    parent = win32gui.GetParent(tree.handle)
+    if win32process.GetWindowThreadProcessId(parent)[1] != process_id:
+        raise RuntimeError("Navigator parent belongs to another process")
+    # MT5 build 6380 does not consistently expose a menu for posted
+    # WM_CONTEXTMENU. Right-click the resolved tree item (no fixed coordinates).
+    selected_item.ensure_visible()
+    selected_item.select()
+    selected_item.click_input(button="right")
+    popups = []
+    deadline = time.monotonic() + 4
+    while time.monotonic() < deadline:
+        popups = []
+        win32gui.EnumWindows(lambda h, _: popups.append(h)
+                            if win32gui.GetClassName(h) == "#32768" and win32gui.IsWindowVisible(h)
+                            and win32process.GetWindowThreadProcessId(h)[1] == process_id else None, None)
+        if popups:
+            break
+        time.sleep(.1)
+    if len(popups) != 1:
+        raise RuntimeError(f"Expected one terminal-owned Navigator context menu; found {len(popups)}")
+    user = ctypes.WinDLL("user32")
+    user.SendMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+    user.SendMessageW.restype = w.LPARAM
+    user.GetMenuItemCount.argtypes = [w.HMENU]
+    user.GetMenuItemCount.restype = ctypes.c_int
+    user.GetMenuStringW.argtypes = [w.HMENU, w.UINT, w.LPWSTR, ctypes.c_int, w.UINT]
+    user.GetMenuStringW.restype = ctypes.c_int
+    user.GetMenuItemID.argtypes = [w.HMENU, ctypes.c_int]
+    user.GetMenuItemID.restype = w.UINT
+    menu = user.SendMessageW(popups[0], 0x01E1, 0, 0)
+    commands = []
+    for i in range(user.GetMenuItemCount(menu)):
+        text = ctypes.create_unicode_buffer(256)
+        user.GetMenuStringW(menu, i, text, len(text), 0x400)
+        if text.value.replace("&", "").split("\t")[0] == caption:
+            commands.append(user.GetMenuItemID(menu, i))
+    if len(commands) != 1 or commands[0] in (0, 0xFFFFFFFF):
+        raise RuntimeError("Requested Navigator command is absent or ambiguous")
+    win32gui.PostMessage(parent, 0x001F, 0, 0)
+    win32gui.PostMessage(parent, 0x0111, commands[0], 0)
     return commands[0]
 
 
@@ -156,7 +236,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--terminal-data", type=Path, required=True)
     parser.add_argument("--chart", required=True, help="exact existing lab chart caption, e.g. EURUSD_o,M1")
-    parser.add_argument("--expected-bridge", default="0.11")
+    parser.add_argument("--expected-bridge", default="0.16")
     parser.add_argument("--reload", action="store_true", help="reinitialize an already attached verified lab worker")
     parser.add_argument("--output", type=Path, default=Path("artifacts/mt5-worker-automation.json"))
     args = parser.parse_args(argv)
@@ -246,7 +326,7 @@ def main(argv=None):
             running = worker_running(mailbox / "worker.lock")
             if running and not args.reload:
                 raise RuntimeError("A worker is running; use --reload for a verified lab-worker reinitialization")
-            window.set_focus()
+            focus_terminal(window)
             win32gui.SendMessage(mdi[0], 0x0222, chart_handle, 0)  # WM_MDIACTIVATE
             chart = app.window(handle=chart_handle)
             chart.set_focus()
@@ -303,12 +383,12 @@ def main(argv=None):
                 if index < len(components) - 1:
                     item.expand()
                     nodes = item.children()
-            window.set_focus()
+            focus_terminal(window)
             win32gui.SendMessage(mdi[0], 0x0222, chart_handle, 0)
             if win32gui.SendMessage(mdi[0], 0x0229, 0, 0) != chart_handle:
                 raise RuntimeError("Target chart changed before attachment")
-            item.ensure_visible()
-            item.click_input(double=True)
+            item.select()
+            report["observed_attach_command"] = navigator_command(tree, item, "Attach to Chart", process_id)
             dialog = wait_dialog(app)
             try:
                 report["dialog"] = safe_lab_dialog(dialog, args.chart)

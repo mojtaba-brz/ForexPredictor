@@ -1,0 +1,118 @@
+import json
+from dataclasses import replace
+from pathlib import Path
+import shutil
+import time
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from indicator_lab import data_gui
+from indicator_lab.bridge import terminal_identity
+from indicator_lab.configurations import BufferDefinition
+from indicator_lab.domain import canonical_json
+from indicator_lab.gui import MainWindow
+from indicator_lab.probing import BufferProfile
+from indicator_lab.terminal_jobs import recent_closed_range,list_jobs,read_job
+
+
+def wait(app,worker):
+    deadline=time.monotonic()+10
+    while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert worker.wait(1000);app.processEvents()
+
+
+def test_closed_range_rejects_partial_and_forming_history_and_always_shuts_down(tmp_path):
+    calls=[];rates=np.array([(100,),(200,),(300,)],dtype=[('time','i8')])
+    api=SimpleNamespace(initialize=lambda *a,**k:True,terminal_info=lambda:SimpleNamespace(data_path=str(tmp_path)),
+        symbol_select=lambda *a:True,copy_rates_from_pos=lambda s,t,pos,count:rates if pos==1 else np.array([(400,)],dtype=rates.dtype),
+        shutdown=lambda:calls.append('shutdown'))
+    assert recent_closed_range('terminal',tmp_path,'EURUSD','H1',3,api)==(100,300)
+    with pytest.raises(ValueError,match='returned 3'):recent_closed_range('terminal',tmp_path,'EURUSD','H1',4,api)
+    api.copy_rates_from_pos=lambda *args:rates if args[2]==1 else np.array([(300,)],dtype=rates.dtype)
+    with pytest.raises(ValueError,match='closed-bar'):recent_closed_range('terminal',tmp_path,'EURUSD','H1',3,api)
+    assert calls==['shutdown']*3
+
+
+def setup_window(monkeypatch,indicator_catalog,tmp_path):
+    app=QApplication.instance() or QApplication([])
+    data,store,_,config=indicator_catalog
+    executable=tmp_path/'terminal64.exe';executable.write_bytes(b'fake, not executed')
+    info={'terminal_build':1,'data_path':str(data),'terminal_id':terminal_identity(data),'connected':True,
+          'symbols':[{'name':'EURUSD_test','description':'Synthetic API fixture'}]}
+    monkeypatch.setattr(data_gui,'discover_terminal',lambda *a,**k:info)
+    monkeypatch.setattr(data_gui,'recent_closed_range',lambda *a,**k:(100,10000))
+    profile=BufferProfile(config.configuration_id,(BufferDefinition(config.configuration_id,0,'Fixture'),))
+    store.save_research_definition('buffers',profile.to_dict(),'fixture buffers')
+    window=MainWindow(library_database=store.path);window.show();page=window.data_page
+    page.executable.setText(str(executable));page.connect_terminal();wait(app,page.worker)
+    page.warmup.setValue(0);page.count.setValue(36)
+    return app,window,page,data
+
+
+def deliver(root,key,bundle):
+    folder=root/'jobs'/key
+    for member in ('data.csv','manifest.json','COMPLETE'):shutil.copyfile(bundle/member,folder/member)
+    status={'state':'complete','job_id':key,'detail':'Synthetic delivery fixture'}
+    (folder/'status.json').write_bytes(canonical_json(status));(root/'request.csv').unlink(missing_ok=True)
+    return status
+
+
+def test_gui_connect_extract_load_and_observe_retained_job_without_duplicates(monkeypatch,indicator_catalog,tmp_path,bundle):
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    assert page.run_button.isEnabled() and page.symbol.currentText()=='EURUSD_test'
+    assert page.profile.currentText()=='fixture buffers'
+    calls=[]
+    def observe(root,key,*args,**kwargs):
+        calls.append(key)
+        if len(calls)==1:return {'state':'observation_timeout','job_id':key}
+        return deliver(root,key,bundle)
+    monkeypatch.setattr(data_gui,'observe_request',observe)
+    page.run_extraction();wait(app,page.worker)
+    root=data/'MQL5/Files/IndicatorLab/v1';key=page.last_job
+    assert len(list((root/'jobs').iterdir()))==1
+    request,folder=read_job(data,key)
+    assert (request.start,request.stop)==(100,10000)
+    assert 'retained' in page.status.text()
+    page.open_job();wait(app,page.worker);wait(app,window.worker)
+    assert calls==[key,key] and len(list((root/'jobs').iterdir()))==1
+    assert window.data_table.rowCount()==36 and 'SYNTHETIC' in window.context.text()
+    assert list_jobs(data)['rows'][0]['state']=='complete'
+    window.close();app.processEvents()
+
+
+def test_gui_cancellation_and_explicit_retry_keep_failed_trials(monkeypatch,indicator_catalog,tmp_path):
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    original=[]
+    def observe(root,key,*args,**kwargs):
+        original.append(key)
+        deadline=time.monotonic()+3
+        while not kwargs['cancelled']() and time.monotonic()<deadline:time.sleep(.01)
+        state='cancelled' if kwargs['cancelled']() else 'failed'
+        status={'state':state,'job_id':key,'detail':'Synthetic cancellation boundary'}
+        (root/'jobs'/key/'status.json').write_bytes(canonical_json(status));(root/'request.csv').unlink(missing_ok=True)
+        return status
+    monkeypatch.setattr(data_gui,'observe_request',observe)
+    page.run_extraction();app.processEvents();page.cancel_work();wait(app,page.worker)
+    first=page.last_job;assert len(original)==1
+    assert list_jobs(data)['rows'][0]['state']=='cancelled'
+    page.retry_job();app.processEvents();page.cancel_work();wait(app,page.worker)
+    # Cancellation before publication is also safe. If published, it has a new
+    # UUID and leaves the first cancelled request unchanged.
+    assert read_job(data,first)[0].job_id==first
+    assert json.loads((read_job(data,first)[1]/'status.json').read_text())['state']=='cancelled'
+    if len(original)==2:assert original[0]!=original[1]
+    window.close();app.processEvents()
+
+
+def test_refresh_keeps_the_edited_alias_instead_of_switching_to_old_values(monkeypatch,indicator_catalog,tmp_path):
+    from indicator_lab.configurations import TypedParameter
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    _,store,_,config=indicator_catalog
+    store.save_configuration(config,'other old alias')
+    edited=replace(config,parameters=(TypedParameter(7,20),))
+    store.save_configuration(edited,'fixture');page.refresh_presets()
+    assert page.configuration.currentText()=='fixture' and page.configuration.currentData()==edited.configuration_id
+    window.close();app.processEvents()

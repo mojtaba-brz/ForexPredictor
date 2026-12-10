@@ -13,6 +13,7 @@ from .fixtures import create_synthetic_bundle
 from .logging_config import command_logger
 from .storage import import_bundle, load_bundle
 from .targets import analysis_summary
+from .library import LibraryStore
 
 
 def parser() -> argparse.ArgumentParser:
@@ -24,6 +25,7 @@ def parser() -> argparse.ArgumentParser:
     analyze.add_argument("bundle", type=Path)
     analyze.add_argument("--horizons", nargs="+", type=int, default=[1, 2, 3, 5, 10])
     analyze.add_argument("--output", type=Path, required=True)
+    analyze.add_argument("--buffer-column", help="explicit selected CSV buffer column")
     importer = commands.add_parser("import", help="preserve raw bundle and convert to Parquet")
     importer.add_argument("bundle", type=Path)
     importer.add_argument("--store", type=Path, default=Path("data"))
@@ -32,13 +34,45 @@ def parser() -> argparse.ArgumentParser:
     discovery = commands.add_parser("discover", help="read terminal status and actual symbols")
     discovery.add_argument("--terminal", type=Path, required=True)
     discovery.add_argument("--timeout-ms", type=int, default=60000)
-    enqueue = commands.add_parser("enqueue", help="submit one default single-buffer extraction")
+    library = commands.add_parser("library", help="scan/list indicator files and persist user choices")
+    library.add_argument("--database", type=Path, default=Path("data/library.sqlite3"))
+    library_commands = library.add_subparsers(dest="library_command", required=True)
+    scan = library_commands.add_parser("scan")
+    scan.add_argument("directory", type=Path)
+    scan.add_argument("--max-binary-bytes", type=int, default=256 * 1024 * 1024)
+    listing = library_commands.add_parser("list")
+    listing.add_argument("--search", default="")
+    listing.add_argument("--favourites", action="store_true")
+    listing.add_argument("--enabled-only", action="store_true")
+    choice = library_commands.add_parser("set")
+    choice.add_argument("location_id")
+    choice.add_argument("--enabled", choices=("yes", "no"))
+    choice.add_argument("--favourite", choices=("yes", "no"))
+    configuration = commands.add_parser("configuration", help="import/export/list immutable typed presets")
+    configuration.add_argument("--database", type=Path, default=Path("data/library.sqlite3"))
+    config_commands = configuration.add_subparsers(dest="configuration_command", required=True)
+    config_commands.add_parser("list")
+    preset_import = config_commands.add_parser("import")
+    preset_import.add_argument("preset", type=Path)
+    preset_import.add_argument("--alias", required=True)
+    preset_export = config_commands.add_parser("export")
+    preset_export.add_argument("identifier")
+    preset_export.add_argument("--output", type=Path, required=True)
+    profile_import = config_commands.add_parser("from-profile")
+    profile_import.add_argument("location_id")
+    profile_import.add_argument("profile", type=Path)
+    profile_import.add_argument("--alias", required=True)
+    enqueue = commands.add_parser("enqueue", help="submit a legacy default or saved typed multi-buffer extraction")
     enqueue.add_argument("--terminal-data", type=Path, required=True)
     enqueue.add_argument("--symbol", required=True, help="exact broker symbol, never guessed")
     enqueue.add_argument("--timeframe", choices=TIMEFRAMES, default="H1")
     enqueue.add_argument("--start", type=int, required=True, help="MQL5 source-clock integer, inclusive")
     enqueue.add_argument("--stop", type=int, required=True, help="MQL5 source-clock integer, inclusive")
     enqueue.add_argument("--custom", default="", help="zero-shift Indicators-relative EX5 path without extension")
+    enqueue.add_argument("--configuration", help="saved configuration alias/ID, mutually exclusive with --custom")
+    enqueue.add_argument("--library", type=Path, default=Path("data/library.sqlite3"))
+    enqueue.add_argument("--buffers", type=int, nargs="+", help="ordered indices for a configured multi-buffer job")
+    enqueue.add_argument("--buffer-profile",type=Path,help="explicit saved/exported buffer definitions; configured jobs only")
     enqueue.add_argument("--buffer", type=int, default=0)
     enqueue.add_argument("--period", type=int, default=14)
     enqueue.add_argument("--warmup", type=int, default=20)
@@ -49,31 +83,158 @@ def parser() -> argparse.ArgumentParser:
         sub.add_argument("--job", required=True)
         if command == "wait":
             sub.add_argument("--timeout", type=float, default=65.0)
+    probe=commands.add_parser('probe-buffers',help='bounded per-index observations; never infer exact count or semantics')
+    probe.add_argument('--terminal-data',type=Path,required=True);probe.add_argument('--configuration',required=True)
+    probe.add_argument('--library',type=Path,default=Path('data/library.sqlite3'));probe.add_argument('--symbol',required=True)
+    probe.add_argument('--timeframe',choices=TIMEFRAMES,default='H1');probe.add_argument('--start',type=int,required=True);probe.add_argument('--stop',type=int,required=True)
+    probe.add_argument('--indices',type=int,nargs='+',default=[0,1,2,3]);probe.add_argument('--candidate-budget',type=int,default=16)
+    probe.add_argument('--attempts',type=int,default=3);probe.add_argument('--timeout',type=float,default=20);probe.add_argument('--warmup',type=int,default=0)
+    probe.add_argument('--report',type=Path,required=True,help='new report for a new run, or same report to resume observation')
+    signals=commands.add_parser('signals',help='causal single-configuration feature/rule traces; no inference')
+    signals.add_argument('bundle',type=Path);source=signals.add_mutually_exclusive_group(required=True)
+    source.add_argument('--feature');source.add_argument('--schema',type=Path)
+    signals.add_argument('--long',default='False');signals.add_argument('--short',default='False')
+    signals.add_argument('--mode',choices=('event','state'),default='state');signals.add_argument('--conflict',choices=('ambiguous','long_priority','short_priority','neutral'),default='ambiguous')
+    signals.add_argument('--output',type=Path,required=True);signals.add_argument('--save-alias');signals.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
+    align=commands.add_parser('align',help='map one configured source to fully closed target decisions; retain both native inputs')
+    align.add_argument('--price-bundle',type=Path,required=True);align.add_argument('--indicator-bundle',type=Path,required=True)
+    align.add_argument('--holding',choices=('last_closed','at_close_only'),default='last_closed')
+    align.add_argument('--max-age-seconds',type=int,help='explicit maximum publication age; default no expiry within verified query coverage')
+    align.add_argument('--outside-coverage',choices=('missing','error'),default='missing')
+    align.add_argument('--output',type=Path,required=True)
+    plan=commands.add_parser('plan-parameters',help='validate/estimate a bounded parameter plan; never submit MT5 jobs')
+    plan.add_argument('document',type=Path);plan.add_argument('--output',type=Path,required=True)
+    plan.add_argument('--save-alias');plan.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
     return root
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .validation import open_research_bundle,ValidationStore,default_locks
     args = parser().parse_args(argv)
     logger = command_logger()
     try:
         if args.command == "demo":
             print(create_synthetic_bundle(args.destination))
         elif args.command == "analyze":
-            dataset = load_bundle(args.bundle)
-            frame, summaries = analysis_summary(dataset.bars, args.horizons)
+            dataset = open_research_bundle(args.bundle,reason='CLI analysis')
+            column = args.buffer_column or dataset.buffer_columns[0]
+            frame, summaries = analysis_summary(dataset.analysis_bars(column), args.horizons, column)
             args.output.mkdir(parents=True, exist_ok=False)
             frame.to_parquet(args.output / "targets.parquet", index=False)
             report = {"dataset_id": dataset.dataset_id, "horizons": args.horizons,
+                      "buffer_column": column,
                       "diagnostics": dataset.diagnostics, "results": summaries}
             (args.output / "summary.json").write_bytes(canonical_json(report))
             print(json.dumps(report, indent=2, allow_nan=False))
         elif args.command == "import":
             dataset, location = import_bundle(args.bundle, args.store)
+            dataset=ValidationStore(default_locks()).research_view(dataset,args.bundle,'CLI import diagnostics')
             print(json.dumps({"dataset_id": dataset.dataset_id, "location": str(location),
                               "diagnostics": dataset.diagnostics}, indent=2))
         elif args.command == "discover":
             print(json.dumps(discover_terminal(args.terminal, timeout_ms=args.timeout_ms), indent=2, ensure_ascii=False))
+        elif args.command == "library":
+            store = LibraryStore(args.database)
+            if args.library_command == "scan":
+                result = store.refresh(args.directory, max_binary_bytes=args.max_binary_bytes)
+            elif args.library_command == "list":
+                result = store.entries(search=args.search, favourites_only=args.favourites, enabled_only=args.enabled_only)
+            else:
+                store.set_preferences(args.location_id,
+                                      enabled=None if args.enabled is None else args.enabled == "yes",
+                                      favourite=None if args.favourite is None else args.favourite == "yes")
+                result = {"location_id": args.location_id, "saved": True}
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+        elif args.command == "configuration":
+            from .configurations import IndicatorConfiguration, configuration_from_profile
+            from .library import IndicatorDefinition
+            store = LibraryStore(args.database)
+            if args.configuration_command == "list":
+                result = store.configuration_aliases()
+            elif args.configuration_command == "export":
+                config = store.load_configuration(args.identifier)
+                with args.output.open("xb") as stream:
+                    stream.write(canonical_json(config.to_dict()))
+                result = {"configuration_id": config.configuration_id, "output": str(args.output)}
+            else:
+                if args.configuration_command == "import":
+                    config = IndicatorConfiguration.from_dict(json.loads(args.preset.read_text(encoding="utf-8")))
+                else:
+                    row = next((r for r in store.entries() if r["location_id"] == args.location_id), None)
+                    if row is None:
+                        raise ValueError("Unknown library location")
+                    definition = IndicatorDefinition(**{k: row[k] for k in ("schema_version", "scope_id", "relative_path", "binary_sha256")})
+                    config = configuration_from_profile(definition, json.loads(args.profile.read_text(encoding="utf-8")))
+                result = {"configuration_id": store.save_configuration(config, args.alias), "alias": args.alias}
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+        elif args.command == 'probe-buffers':
+            from .probing import probe_buffers
+            store=LibraryStore(args.library);configuration=store.load_configuration(args.configuration)
+            result=probe_buffers(store,configuration,args.terminal_data,args.symbol,args.timeframe,args.start,args.stop,args.indices,args.report,
+                                 max_attempts=args.attempts,timeout_per_job=args.timeout,candidate_budget=args.candidate_budget,warmup_rows=args.warmup)
+            print(json.dumps(result,indent=2,allow_nan=False))
+        elif args.command == 'plan-parameters':
+            import itertools
+            from .input_metadata import ParameterPlan
+            plan=ParameterPlan.from_dict(json.loads(args.document.read_text(encoding='utf-8')))
+            estimate=plan.estimate();preview=[c.to_dict() for c in itertools.islice(plan.configurations(),5)] if estimate['within_budget'] else []
+            args.output.mkdir(parents=True,exist_ok=False)
+            (args.output/'plan.json').write_bytes(canonical_json(plan.to_dict()))
+            (args.output/'estimate.json').write_bytes(canonical_json(estimate));(args.output/'preview.json').write_bytes(canonical_json(preview))
+            (args.output/'COMPLETE').write_bytes(canonical_json({'plan_id':plan.plan_id,'members':{name:digest((args.output/name).read_bytes()) for name in ('plan.json','estimate.json','preview.json')}}))
+            if args.save_alias:LibraryStore(args.library).save_research_definition('parameter_plan',plan.to_dict(),args.save_alias)
+            print(json.dumps({'plan_id':plan.plan_id,'estimate':estimate},indent=2))
+        elif args.command == 'align':
+            from .alignment import AlignmentPolicy,write_alignment
+            policy=AlignmentPolicy(args.holding,args.max_age_seconds,args.outside_coverage)
+            for path in (args.price_bundle,args.indicator_bundle):ValidationStore(default_locks()).observe(load_bundle(path),'CLI alignment source/diagnostics')
+            dataset,path=write_alignment(args.price_bundle,args.indicator_bundle,args.output,policy)
+            print(json.dumps({'dataset_id':dataset.dataset_id,'alignment':str(path),'diagnostics':dataset.diagnostics},indent=2,allow_nan=False))
+        elif args.command == 'signals':
+            from .features import FeatureDefinition,compile_expression
+            from .signals import SignalDefinition,evaluate_signals,definitions_from_schema
+            dataset=open_research_bundle(args.bundle,reason='CLI signals')
+            if args.schema:
+                document=json.loads(args.schema.read_text(encoding='utf-8'))
+                feature,signal=definitions_from_schema(document)
+            else:
+                feature=FeatureDefinition.from_expression(dataset.configuration_id,compile_expression(args.feature,dataset.bars.columns))
+                signal=SignalDefinition.from_expressions(dataset.configuration_id,compile_expression(args.long,dataset.bars.columns),compile_expression(args.short,dataset.bars.columns),args.mode,args.conflict)
+            frame,summary=evaluate_signals(dataset,feature,signal)
+            args.output.mkdir(parents=True,exist_ok=False)
+            frame.to_parquet(args.output/'traces.parquet',index=False)
+            (args.output/'schemas.json').write_bytes(canonical_json({'schema_version':1,'feature':feature.to_dict(),'signal':signal.to_dict()}))
+            (args.output/'summary.json').write_bytes(canonical_json(summary))
+            (args.output/'COMPLETE').write_bytes(canonical_json({'dataset_id':dataset.dataset_id,'members':{name:digest((args.output/name).read_bytes()) for name in ('traces.parquet','schemas.json','summary.json')}}))
+            if args.save_alias:
+                store=LibraryStore(args.library);store.save_research_definition('feature',feature.to_dict(),args.save_alias);store.save_research_definition('signal',signal.to_dict(),args.save_alias)
+            print(json.dumps({key:value for key,value in summary.items() if key!='node_traces'},indent=2,allow_nan=False))
         elif args.command == "enqueue":
+            if args.configuration:
+                from .configurations import ConfiguredExtractionRequest, BufferDefinition
+                if args.custom:
+                    raise ValueError("Choose a saved configuration or a legacy --custom path")
+                store = LibraryStore(args.library)
+                config = store.load_configuration(args.configuration)
+                from .probing import verify_configuration_location
+                verify_configuration_location(store,config,args.terminal_data)
+                selected = args.buffers or [args.buffer]
+                if args.buffer_profile:
+                    from .probing import BufferProfile
+                    profile=BufferProfile.from_dict(json.loads(args.buffer_profile.read_text(encoding='utf-8')))
+                    if profile.configuration_id!=config.configuration_id:raise ValueError('Buffer profile belongs to another configuration')
+                    if args.buffers is not None:raise ValueError('Choose --buffer-profile or --buffers explicitly, not both')
+                    bindings=profile.buffers
+                else:bindings=tuple(BufferDefinition(config.configuration_id,i) for i in selected)
+                request = ConfiguredExtractionRequest(uuid.uuid4().hex, terminal_identity(args.terminal_data), args.symbol,
+                    args.timeframe, args.start, args.stop, config,
+                    bindings, args.warmup, args.attempts)
+                location = submit(terminal_mailbox(args.terminal_data), request)
+                print(json.dumps({"job_id": request.job_id, "location": str(location), "configuration_id": config.configuration_id}, indent=2))
+                logger.info("Command completed", extra={"event": "command_completed", "command": args.command})
+                return 0
+            if args.buffers is not None or args.buffer_profile is not None:
+                raise ValueError("--buffers/--buffer-profile require --configuration")
             terminal_id = terminal_identity(args.terminal_data)
             kind = "custom_default" if args.custom else "builtin_ma"
             # Validate relative path before ever touching an indicator file.
@@ -91,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"job_id": request.job_id, "location": str(location)}, indent=2))
         elif args.command == "wait":
             location = wait_for_job(terminal_mailbox(args.terminal_data), args.job, args.timeout)
-            dataset = load_bundle(location)
+            dataset = open_research_bundle(location,reason='CLI extraction diagnostics')
             print(json.dumps({"bundle": str(location), "diagnostics": dataset.diagnostics}, indent=2))
         elif args.command == "cancel":
             cancel(terminal_mailbox(args.terminal_data), args.job)

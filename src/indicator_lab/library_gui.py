@@ -1,0 +1,223 @@
+"""Integrated indicator inventory page; scanning runs outside the GUI thread."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtCore import QThread, Signal, Qt, QTimer
+from PySide6.QtWidgets import (QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
+                              QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+
+from .library import LibraryStore, ScanCancelled
+
+
+class ScanWorker(QThread):
+    completed = Signal(object)
+    failed = Signal(str)
+    cancelled = Signal(str)
+    progress = Signal(int, str)
+
+    def __init__(self, root, database, parent=None):
+        super().__init__(parent)
+        self.root, self.database = root, database
+
+    def run(self):
+        try:
+            store = LibraryStore(self.database)
+            report = store.refresh(self.root, cancelled=self.isInterruptionRequested,
+                                   progress=lambda count, path: self.progress.emit(count, path))
+            self.completed.emit(report)
+        except ScanCancelled as error:
+            self.cancelled.emit(str(error))
+        except Exception as error:
+            self.failed.emit(str(error))
+
+
+class LibraryPage(QWidget):
+    configurations_changed=Signal()
+    def __init__(self, database=Path("data/library.sqlite3"), parent=None):
+        super().__init__(parent)
+        self.database, self.root, self.worker = Path(database), None, None
+        layout = QVBoxLayout(self)
+        self.folder = QLabel("Choose the intended terminal's MQL5/Indicators folder. No indicators are executed by scanning.")
+        self.folder.setWordWrap(True)
+        layout.addWidget(self.folder)
+        actions = QHBoxLayout()
+        self.choose = QPushButton("Choose Indicators folder...")
+        self.choose.clicked.connect(self.choose_directory)
+        actions.addWidget(self.choose)
+        self.scan = QPushButton("Refresh library")
+        self.scan.setEnabled(False)
+        self.scan.clicked.connect(self.start_scan)
+        actions.addWidget(self.scan)
+        self.cancel = QPushButton("Cancel scan")
+        self.cancel.setEnabled(False)
+        self.cancel.clicked.connect(self.cancel_scan)
+        actions.addWidget(self.cancel)
+        self.configure = QPushButton("Configure selected...")
+        self.configure.clicked.connect(self.configure_selected)
+        actions.addWidget(self.configure)
+        self.buffers=QPushButton('Buffer wizard...');self.buffers.clicked.connect(self.open_buffer_wizard);actions.addWidget(self.buffers)
+        layout.addLayout(actions)
+        filters = QHBoxLayout()
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search indicator name or relative path")
+        self.search.textChanged.connect(self.populate)
+        filters.addWidget(self.search)
+        self.favourites = QCheckBox("Favourites only")
+        self.favourites.toggled.connect(self.populate)
+        filters.addWidget(self.favourites)
+        self.enabled = QCheckBox("Enabled only")
+        self.enabled.toggled.connect(self.populate)
+        filters.addWidget(self.enabled)
+        layout.addLayout(filters)
+        self.tree = QTreeWidget()
+        self.tree.setHeaderLabels(["Indicator path", "Enabled", "Favourite", "Status", "SHA-256", "Bytes"])
+        self.tree.setAlternatingRowColors(True)
+        self.tree.setSortingEnabled(True)
+        self.tree.itemChanged.connect(self.preference_changed)
+        layout.addWidget(self.tree, 1)
+        self.status = QLabel("No scan yet. Existing library choices are preserved between sessions.")
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+        self.issues = QLabel()
+        self.issues.setWordWrap(True)
+        layout.addWidget(self.issues)
+        self.populate()
+
+    def configure_selected(self):
+        try:
+            from .configuration_gui import ConfigurationDialog
+            item = self.tree.currentItem()
+            key = item.data(0, Qt.UserRole) if item else None
+            row = next((r for r in self.store().entries() if r["location_id"] == key), None)
+            if row is None:
+                raise ValueError("Select an indicator file, not a folder")
+            dialog = ConfigurationDialog(self.store(), row, self)
+            dialog.exec()
+            self.configurations_changed.emit()
+        except Exception as error:
+            self.status.setText("Configuration unavailable: " + str(error))
+
+    def open_buffer_wizard(self):
+        try:
+            from .buffer_wizard import BufferWizard
+            item=self.tree.currentItem();key=item.data(0,Qt.UserRole) if item else None
+            row=next((r for r in self.store().entries() if r['location_id']==key),None)
+            if row is None:raise ValueError('Select an indicator file first')
+            dialog=BufferWizard(self.store(),row,getattr(self,'current_dataset',None),self)
+            parent=self.window()
+            if hasattr(parent,'load_path'):dialog.bundle_ready.connect(lambda path:parent.load_path(Path(path)))
+            dialog.exec()
+        except Exception as error:self.status.setText('Buffer wizard unavailable: '+str(error))
+
+    def store(self):
+        return LibraryStore(self.database)
+
+    def choose_directory(self):
+        path = QFileDialog.getExistingDirectory(self, "Select this terminal's MQL5/Indicators directory")
+        if path:
+            self.set_directory(Path(path))
+
+    def set_directory(self, path):
+        if self.is_scanning():
+            raise RuntimeError("Wait for the current scan or cancel it first")
+        self.root = Path(path)
+        self.folder.setText(str(self.root))
+        self.scan.setEnabled(True)
+
+    def is_scanning(self):
+        return self.worker is not None and self.worker.isRunning()
+
+    def start_scan(self):
+        if self.root is None or self.is_scanning():
+            return
+        self.choose.setEnabled(False)
+        self.scan.setEnabled(False)
+        self.cancel.setEnabled(True)
+        self.issues.clear()
+        self.status.setText("Scanning selected folder; previous inventory remains available until completion...")
+        self.worker = ScanWorker(self.root, self.database, self)
+        self.worker.progress.connect(lambda count, path: self.status.setText(f"Hashed {count} indicators: {path}"))
+        self.worker.completed.connect(self.scan_complete)
+        self.worker.failed.connect(lambda error: self.status.setText("Scan failed: " + error))
+        self.worker.cancelled.connect(self.status.setText)
+        self.worker.finished.connect(self.scan_finished)
+        self.worker.start()
+
+    def cancel_scan(self):
+        if self.is_scanning():
+            self.worker.requestInterruption()
+            self.status.setText("Cancelling scan; previous inventory will be retained...")
+
+    def scan_finished(self):
+        self.choose.setEnabled(True)
+        self.scan.setEnabled(self.root is not None)
+        self.cancel.setEnabled(False)
+
+    def scan_complete(self, report):
+        self.status.setText(f"Found {len(report['records'])} indicators. Compatibility is unprobed; select a file to configure its declared inputs.")
+        if report["issues"]:
+            self.issues.setText(f"{len(report['issues'])} scan issues. Hover here for paths and reasons.")
+            self.issues.setToolTip("\n".join(f"{i['path']}: {i['reason']}" for i in report["issues"]))
+        self.populate()
+
+    def populate(self, *_):
+        if not self.database.exists():
+            return
+        try:
+            store = self.store()
+            if self.root is None:
+                self.root = store.last_directory()
+                if self.root is not None:
+                    self.folder.setText(str(self.root))
+                    self.scan.setEnabled(not self.is_scanning())
+            records = store.entries(search=self.search.text(), favourites_only=self.favourites.isChecked(),
+                                           enabled_only=self.enabled.isChecked())
+            self.tree.blockSignals(True)
+            self.tree.clear()
+            folders = {}
+            for record in records:
+                root_key = (record["scope_id"], "")
+                if root_key not in folders:
+                    folders[root_key] = QTreeWidgetItem(self.tree, [Path(record["root"]).name + " [" + record["scope_id"][:8] + "]"])
+                    folders[root_key].setToolTip(0, record["root"])
+                parent = folders[root_key]
+                parts = Path(record["relative_path"]).parts
+                for depth, part in enumerate(parts[:-1], 1):
+                    key = (record["scope_id"], "/".join(parts[:depth]))
+                    if key not in folders:
+                        folders[key] = QTreeWidgetItem(parent, [part])
+                    parent = folders[key]
+                status = "Unprobed" if record["observed"] else "Not observed in latest scan"
+                if record["duplicate_filename"]:
+                    status += "; duplicate filename"
+                item = QTreeWidgetItem(parent, [parts[-1], "", "", status,
+                                                record["binary_sha256"][:16] + "...", str(record["size_bytes"])])
+                item.setData(0, Qt.UserRole, record["location_id"])
+                item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+                item.setCheckState(1, Qt.Checked if record["enabled"] else Qt.Unchecked)
+                item.setCheckState(2, Qt.Checked if record["favourite"] else Qt.Unchecked)
+                item.setToolTip(0, record["relative_path"])
+                item.setToolTip(4, record["binary_sha256"])
+                item.setToolTip(3, "Inventory is not proof of compilation, successful loading, buffer count or indicator semantics.")
+            if self.search.text():
+                self.tree.expandAll()
+            else:
+                self.tree.expandToDepth(1)
+            for column in range(4):
+                self.tree.resizeColumnToContents(column)
+        except Exception as error:
+            self.status.setText("Library unavailable: " + str(error))
+        finally:
+            self.tree.blockSignals(False)
+
+    def preference_changed(self, item, column):
+        key = item.data(0, Qt.UserRole)
+        if not key or column not in (1, 2):
+            return
+        try:
+            preference = "enabled" if column == 1 else "favourite"
+            self.store().set_preferences(key, **{preference: item.checkState(column) == Qt.Checked})
+            QTimer.singleShot(0, self.populate)
+        except Exception as error:
+            self.status.setText("Could not save library choice: " + str(error))

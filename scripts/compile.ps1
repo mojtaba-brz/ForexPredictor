@@ -1,5 +1,7 @@
 param(
-    [string]$MetaEditor = 'C:\Program Files\MetaTrader 5\metaeditor64.exe'
+    [string]$MetaEditor = 'C:\Program Files\MetaTrader 5\metaeditor64.exe',
+    [ValidateSet('IndicatorLabWorker', 'ReferenceClose', 'ReferenceMissing', 'ReferenceTyped', 'ReferenceTiming', 'ReferenceProfiles', 'ReferenceSource')]
+    [string[]]$Sources = @('IndicatorLabWorker', 'ReferenceClose', 'ReferenceMissing', 'ReferenceTyped', 'ReferenceTiming', 'ReferenceProfiles', 'ReferenceSource')
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
@@ -11,7 +13,7 @@ $mqlDirectory = Get-Item -LiteralPath $projectRoot
 while ($null -ne $mqlDirectory -and $mqlDirectory.Name -ne 'MQL5') {
     $mqlDirectory = $mqlDirectory.Parent
 }
-foreach ($sourceName in @('IndicatorLabWorker', 'ReferenceClose')) {
+foreach ($sourceName in $Sources) {
     $sourceFile = Join-Path $projectRoot ('mt5\' + $sourceName + '.mq5')
     $compileLog = Join-Path $artifactRoot ('compile-' + $sourceName + '.log')
     if (Test-Path -LiteralPath $compileLog) { Remove-Item -LiteralPath $compileLog }

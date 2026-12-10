@@ -1,6 +1,7 @@
 # Keep application source portable and stable across Windows checkouts.
 *.py text eol=lf
 *.mq5 text eol=lf
+*.mqh text eol=lf
 *.ps1 text eol=lf
 *.toml text eol=lf
 *.txt text eol=lf

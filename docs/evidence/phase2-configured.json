@@ -1,0 +1,466 @@
+{
+  "cli_live": {
+    "analysis_buffer_column": "buffer_2",
+    "analysis_directory": "artifacts\\configured-cli-analysis-043068ac",
+    "columns": [
+      "buffer_0",
+      "buffer_1",
+      "buffer_2"
+    ],
+    "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+    "eligible_h1": 399,
+    "job_id": "a3b43340926844729df5cd08dce5b1e3",
+    "rows": 500
+  },
+  "compiler": {
+    "ReferenceClose": {
+      "elapsed_ms": 524,
+      "errors": 0,
+      "warnings": 0
+    },
+    "ReferenceMissing": {
+      "elapsed_ms": 547,
+      "errors": 0,
+      "warnings": 0
+    },
+    "ReferenceTyped": {
+      "elapsed_ms": 521,
+      "errors": 0,
+      "warnings": 0
+    },
+    "worker": {
+      "elapsed_ms": 1716,
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "configured_run": {
+    "bridge": "0.13",
+    "jobs": [
+      {
+        "alias": "Typed reference extremes",
+        "all_primitive_types_verified": true,
+        "columns": [
+          "buffer_1",
+          "buffer_0"
+        ],
+        "configuration_id": "23b9af0f3a6604adb18d71a2c3fc3634ea391914b24c587344e56c0ccfd700ef",
+        "indices": [
+          1,
+          0
+        ],
+        "job_id": "0ac6c683230442d78b06fa3b11712848",
+        "rows": 80,
+        "status": "complete"
+      },
+      {
+        "alias": "Typed reference empty string",
+        "columns": [
+          "buffer_0",
+          "buffer_1"
+        ],
+        "configuration_id": "d258e79cc93eabc53b12324a4084dc4213c1a526a69a5e849f6d9f79712f7c63",
+        "empty_string_and_valid_zero_verified": true,
+        "indices": [
+          0,
+          1
+        ],
+        "job_id": "a4f74bb2382444958ed800d93dc09b98",
+        "rows": 80,
+        "status": "complete"
+      },
+      {
+        "case": "explicit_sentinel_derived_policy",
+        "derived_missing": 32,
+        "job_id": "b75e49065c5d42448613cbee1b3a3cca",
+        "raw_sentinels_preserved": 16,
+        "rows": 80,
+        "status": "complete",
+        "valid_raw_zeros": 17
+      },
+      {
+        "alias": "Waddah defaults",
+        "columns": [
+          "buffer_0",
+          "buffer_1",
+          "buffer_2"
+        ],
+        "configuration_id": "ddedbc81b0630283446f886080dbb2ca1a85ea1e94aa4c25ee4bdbefdd3ff6c4",
+        "exact_default_three_buffer_match": true,
+        "indices": [
+          0,
+          1,
+          2
+        ],
+        "job_id": "2737342c4c834ddb9733e661cde313f9",
+        "rows": 500,
+        "status": "complete"
+      },
+      {
+        "alias": "Waddah fast 10",
+        "columns": [
+          "buffer_0",
+          "buffer_1",
+          "buffer_2"
+        ],
+        "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+        "independent_changed_parameter_max_errors": [
+          7.387940086089895e-12,
+          4.440892098500626e-14,
+          0.0
+        ],
+        "indices": [
+          0,
+          1,
+          2
+        ],
+        "job_id": "47f5c4d5ac044ff3a3b20baa21724e96",
+        "rows": 500,
+        "status": "complete"
+      },
+      {
+        "case": "bad_buffer_no_partial_success",
+        "job_id": "38bf680d28864143bf3434a587fb75be",
+        "status": {
+          "attempt": 2,
+          "detail": "CopyBuffer incomplete; not proof of absent buffer: index=3, values=-1, expected=500, error=4806",
+          "job_id": "38bf680d28864143bf3434a587fb75be",
+          "max_attempts": 2,
+          "protocol_version": 2,
+          "state": "failed"
+        }
+      },
+      {
+        "case": "sidecar_hash_mismatch",
+        "job_id": "8d559cdb31cb47f595f4e4197ed9dc4f",
+        "status": {
+          "attempt": 0,
+          "detail": "invalid configured sidecars, hashes, types or selection",
+          "job_id": "8d559cdb31cb47f595f4e4197ed9dc4f",
+          "max_attempts": 2,
+          "protocol_version": 2,
+          "state": "failed"
+        }
+      },
+      {
+        "case": "protocol2_active_cancellation",
+        "job_id": "b0739326a13f42c09dfc18007619a471",
+        "status": {
+          "attempt": 1,
+          "detail": "cancel requested",
+          "job_id": "b0739326a13f42c09dfc18007619a471",
+          "max_attempts": 30,
+          "protocol_version": 2,
+          "state": "cancelled"
+        }
+      }
+    ],
+    "success": true,
+    "terminal_build": 6380
+  },
+  "legacy_lifecycle_bridge013": {
+    "jobs": [
+      {
+        "case": "missing_zero_negative_custom_sentinel",
+        "exact_rates_and_values": true,
+        "missing_rows": 16,
+        "negative_close_rows": 16,
+        "positive_close_rows": 15,
+        "preserved_custom_sentinel_rows": 16,
+        "request": {
+          "buffer_index": 0,
+          "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+          "indicator_sha256": "01ec065f98c1def76e9b4ac34aa5e72ccb86c23a07c2e1516519c82b315c62a9",
+          "job_id": "8b5a992af1c34633a6c5c052be681559",
+          "kind": "custom_default",
+          "ma_period": 14,
+          "max_attempts": 3,
+          "protocol_version": 1,
+          "start": 1796342400,
+          "stop": 1796799600,
+          "symbol": "EURUSD_o",
+          "terminal_id": "dd8bfc17576a8531",
+          "timeframe": "H1",
+          "warmup_rows": 0
+        },
+        "rows": 80,
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "8b5a992af1c34633a6c5c052be681559",
+          "max_attempts": 3,
+          "protocol_version": 1,
+          "state": "complete"
+        },
+        "valid_zero_rows": 17
+      },
+      {
+        "case": "known_invalid_buffer",
+        "request": {
+          "buffer_index": 1,
+          "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+          "indicator_sha256": "01ec065f98c1def76e9b4ac34aa5e72ccb86c23a07c2e1516519c82b315c62a9",
+          "job_id": "f63ef0b4a75848b586a665866a300b03",
+          "kind": "custom_default",
+          "ma_period": 14,
+          "max_attempts": 2,
+          "protocol_version": 1,
+          "start": 1796342400,
+          "stop": 1796799600,
+          "symbol": "EURUSD_o",
+          "terminal_id": "dd8bfc17576a8531",
+          "timeframe": "H1",
+          "warmup_rows": 0
+        },
+        "status": {
+          "attempt": 2,
+          "detail": "CopyBuffer incomplete; not proof of absent buffer: index=1, values=-1, expected=80, error=4806",
+          "job_id": "f63ef0b4a75848b586a665866a300b03",
+          "max_attempts": 2,
+          "protocol_version": 1,
+          "state": "failed"
+        },
+        "usable_partial_bundle": false
+      },
+      {
+        "case": "unavailable_symbol",
+        "request": {
+          "buffer_index": 0,
+          "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+          "indicator_sha256": "01ec065f98c1def76e9b4ac34aa5e72ccb86c23a07c2e1516519c82b315c62a9",
+          "job_id": "36763f38b24a4bc09885175853cd1db1",
+          "kind": "custom_default",
+          "ma_period": 14,
+          "max_attempts": 2,
+          "protocol_version": 1,
+          "start": 1796342400,
+          "stop": 1796799600,
+          "symbol": "IndicatorLab_NONEXISTENT_cb184c92",
+          "terminal_id": "dd8bfc17576a8531",
+          "timeframe": "H1",
+          "warmup_rows": 0
+        },
+        "status": {
+          "attempt": 2,
+          "detail": "SymbolSelect failed: 4305",
+          "job_id": "36763f38b24a4bc09885175853cd1db1",
+          "max_attempts": 2,
+          "protocol_version": 1,
+          "state": "failed"
+        },
+        "usable_partial_bundle": false
+      },
+      {
+        "case": "timeout_retention_and_active_cancellation",
+        "live_waiting_status": {
+          "attempt": 1,
+          "detail": "indicator calculation pending: 4806",
+          "job_id": "f3c67ba0e316418791f2aacd5e1455f9",
+          "max_attempts": 30,
+          "protocol_version": 1,
+          "state": "waiting_history"
+        },
+        "observation_timeout_retained_original_job": true,
+        "request": {
+          "buffer_index": 1,
+          "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+          "indicator_sha256": "01ec065f98c1def76e9b4ac34aa5e72ccb86c23a07c2e1516519c82b315c62a9",
+          "job_id": "f3c67ba0e316418791f2aacd5e1455f9",
+          "kind": "custom_default",
+          "ma_period": 14,
+          "max_attempts": 30,
+          "protocol_version": 1,
+          "start": 1796342400,
+          "stop": 1796799600,
+          "symbol": "EURUSD_o",
+          "terminal_id": "dd8bfc17576a8531",
+          "timeframe": "H1",
+          "warmup_rows": 0
+        },
+        "status": {
+          "attempt": 1,
+          "detail": "cancel requested",
+          "job_id": "f3c67ba0e316418791f2aacd5e1455f9",
+          "max_attempts": 30,
+          "protocol_version": 1,
+          "state": "cancelled"
+        },
+        "usable_partial_bundle": false
+      }
+    ],
+    "manual_data_window_confirmed": false,
+    "reference_binary_sha256": "01ec065f98c1def76e9b4ac34aa5e72ccb86c23a07c2e1516519c82b315c62a9",
+    "settings_changed": false,
+    "success": true,
+    "symbol": "EURUSD_o",
+    "terminal_build": 6380,
+    "timeframe": "H1",
+    "timestamp_utc": "2026-12-09T06:45:58.581338+00:00",
+    "utc_mapping_verified": false
+  },
+  "legacy_recovery_bridge013": {
+    "committed_replay": {
+      "attempt_counter_unchanged": true,
+      "immutable_hashes": {
+        "COMPLETE": "fa3bb6f53759f392930cd3ad202a65693b8e1da9d49fab3b9cce2c2c7d362294",
+        "data.csv": "7fc518fdc44effefcf42693b7ae1d8517fd8cc8953cd9be7e213bd52a0824c03",
+        "manifest.json": "1e222d662a805db8892396a9bda1e15a9888aa424c8b206791684e7bd01f504e"
+      },
+      "job_id": "62d7a531eb254881bbeacf0084ad532f",
+      "status": {
+        "attempt": 2,
+        "detail": "existing committed result retained",
+        "job_id": "62d7a531eb254881bbeacf0084ad532f",
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    "interrupted_job": {
+      "cancelled": {
+        "attempt": 2,
+        "detail": "cancel requested",
+        "job_id": "01c19074dd144cb69cbd6efa33cbbc30",
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "state": "cancelled"
+      },
+      "interrupted": {
+        "attempt": 1,
+        "detail": "worker detached; request retained for explicit restart/retry",
+        "job_id": "01c19074dd144cb69cbd6efa33cbbc30",
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "state": "interrupted"
+      },
+      "job_id": "01c19074dd144cb69cbd6efa33cbbc30",
+      "permission_states_unchanged": {
+        "10239": 0,
+        "10318": 1
+      },
+      "request_bytes_unchanged": true,
+      "resumed": {
+        "attempt": 2,
+        "detail": "indicator calculation pending: 4806",
+        "job_id": "01c19074dd144cb69cbd6efa33cbbc30",
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "state": "waiting_history"
+      },
+      "retry_budget_preserved": true
+    },
+    "jobs": [
+      {
+        "buffer_index": 0,
+        "indicator_path": "",
+        "indicator_sha256": "",
+        "job_id": "62d7a531eb254881bbeacf0084ad532f",
+        "kind": "builtin_ma",
+        "ma_period": 1,
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "start": 1796796000,
+        "stop": 1796799600,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      },
+      {
+        "buffer_index": 1,
+        "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+        "indicator_sha256": "01ec065f98c1def76e9b4ac34aa5e72ccb86c23a07c2e1516519c82b315c62a9",
+        "job_id": "01c19074dd144cb69cbd6efa33cbbc30",
+        "kind": "custom_default",
+        "ma_period": 14,
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "start": 1796342400,
+        "stop": 1796799600,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      },
+      {
+        "buffer_index": 0,
+        "indicator_path": "",
+        "indicator_sha256": "",
+        "job_id": "ad880393eb9b4fc0bb6165e21ac00922",
+        "kind": "builtin_ma",
+        "ma_period": 1,
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "start": 1796796000,
+        "stop": 1796799600,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      }
+    ],
+    "primary_chart": "EURUSD_o,M5",
+    "restored_probe_job_id": "ad880393eb9b4fc0bb6165e21ac00922",
+    "second_worker_rejection": {
+      "bridge_version": "0.13",
+      "chart_id": 128968169154443359,
+      "chart_symbol": "XAUUSD_o",
+      "chart_timeframe": "PERIOD_M1",
+      "error": 5004,
+      "event": "worker_lock_not_acquired",
+      "source_timestamp": 1796805946
+    },
+    "secondary_chart": "XAUUSD_o,M1",
+    "secondary_chart_empty_after_rejection": true,
+    "secondary_permissions_unchanged": {
+      "10239": 0,
+      "10318": 1
+    },
+    "settings_changed": false,
+    "success": true,
+    "terminal_build": 6380,
+    "timestamp_utc": "2026-12-09T06:45:40.859349+00:00",
+    "worker_binary_sha256": "41dbac3d188be82a2c16e4be1dab31560feb38f2c7d856ce583237754c3be480"
+  },
+  "native_type_alias_default_probe_job_id": "bac2ab19b5614023b7e488185bd30b85",
+  "phase2_complete": false,
+  "previous_trials": [
+    {
+      "error": "MT5 job failed: returned typed input differs at position 5",
+      "file": "artifacts/configured-mt5-first.json",
+      "job_ids": [
+        "3cb9958094684a149a9f205d71330d4a"
+      ],
+      "success": false
+    },
+    {
+      "context": "test assertion assumed equal modulo classes; fixed using exact source timestamps",
+      "file": "artifacts/configured-mt5-final.json",
+      "job_ids": [
+        "5f15826879df47c0aa9d73239b2c1221",
+        "ee8278b23bc74077b05ae7eb3cb184ed",
+        "94cc4f9aee1d4d5fb1820c138732fe64"
+      ],
+      "success": false
+    }
+  ],
+  "qt_renders": {
+    "bundle_rows": 500,
+    "editor_inputs": 12,
+    "interactive_acceptance": false,
+    "selected_buffer": 2,
+    "visually_inspected": true
+  },
+  "regression_suite": {
+    "passed": 110,
+    "seconds": 3.21,
+    "skipped": 0
+  },
+  "source_sha256": {
+    "mt5/ConfiguredProtocol.mqh": "9f4750480f34f92a999923cc78f23ecb29b0bdbf7942100fc9e4aa8174cd74d6",
+    "mt5/IndicatorLabWorker.mq5": "380fb7e94d26cbcf9ff12210448c8b2493ed7d63c65ccd87957e98479aead2f6",
+    "mt5/ReferenceTyped.mq5": "76ca2083b30e20a15f36fa1cbae0cdad3883bd5b2ffb21f309f034116c0f9246"
+  },
+  "utc_mapping_verified": false,
+  "worker_binary_sha256": "41dbac3d188be82a2c16e4be1dab31560feb38f2c7d856ce583237754c3be480"
+}

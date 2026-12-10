@@ -26,10 +26,11 @@ Keep broker symbol, historical dates and UTC mapping in the acceptance record.
 powershell -ExecutionPolicy Bypass -File scripts/compile.ps1
 ~~~
 
-Inspect both compiler logs in artifacts. A successful compiler process exit is
+Inspect all requested compiler logs in artifacts. A successful compiler process exit is
 not enough: the script requires 0 errors and 0 warnings from the actual log.
-MQL file properties use version 1.000 because installed compiler rejects 0.x
-Market version metadata; application remains the 0.1.0 development pilot.
+MQL file properties use 1.x versions because the installed compiler rejects 0.x
+Market version metadata. The current worker is 1.003 / bridge 0.13, distinct
+from application development version 0.1.0 and raw protocol version 1.
 
 The compiler script stages verified fresh binaries in build/mt5, including when
 MetaEditor publishes Shared Project outputs into native terminal folders.
@@ -46,6 +47,9 @@ An existing Shared Projects Navigator installation may be used directly instead
 of copying another worker; never attach both copies at once.
 The attachment/reload step can now be performed by the guarded helper described
 in WORKER_AUTOMATION.md; a live probe verifies the running bridge automatically.
+The default build also includes the separate ReferenceMissing fixture. It is
+not a replacement for ReferenceClose. Native Shared Projects installations are
+used by the verified development setup; extra copied aliases are optional.
 Read its Experts readiness message and sandbox path. This worker does not need
 permission to trade; it must never change existing global trading/security state.
 The terminal UI must actually permit this research worker's timer to execute.

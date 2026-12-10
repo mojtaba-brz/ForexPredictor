@@ -10,6 +10,7 @@ import time
 import uuid
 
 from .domain import ExtractionRequest, REQUEST_FIELDS, canonical_json, digest
+from .configurations import ConfiguredExtractionRequest, CONFIGURED_FIELDS
 
 
 def atomic_write(path: Path, content: bytes) -> None:
@@ -38,15 +39,20 @@ def terminal_mailbox(data_path: Path) -> Path:
     return files / "IndicatorLab" / "v1"
 
 
-def request_csv(request: ExtractionRequest) -> bytes:
+def request_csv(request: ExtractionRequest | ConfiguredExtractionRequest) -> bytes:
     stream = io.StringIO(newline="")
-    writer = csv.DictWriter(stream, fieldnames=REQUEST_FIELDS, lineterminator="\r\n")
+    fields = REQUEST_FIELDS
+    if request.protocol_version in (2, 3):
+        fields = CONFIGURED_FIELDS
+        if request.protocol_version == 3:
+            fields = (*fields, 'sources_sha256')
+    writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\r\n")
     writer.writeheader()
     writer.writerow(request.wire_values())
     return stream.getvalue().encode("utf-8")
 
 
-def submit(root: Path, request: ExtractionRequest) -> Path:
+def submit(root: Path, request: ExtractionRequest | ConfiguredExtractionRequest) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     lock = root / "enqueue.lock"
     # Exclusive creation protects concurrent Python submitters. A stale lock is an
@@ -63,6 +69,9 @@ def submit(root: Path, request: ExtractionRequest) -> Path:
             job = root / "jobs" / request.job_id
             job.mkdir(parents=True, exist_ok=False)
             atomic_write(job / "request.json", canonical_json(request.to_dict()))
+            if request.protocol_version in (2, 3):
+                for name, content in request.sidecars().items():
+                    atomic_write(job / name, content)
             atomic_write(job / "request.csv", request_csv(request))
             # Last operation publishes a fully prepared request to the worker.
             atomic_write(active, request_csv(request))
@@ -71,6 +80,46 @@ def submit(root: Path, request: ExtractionRequest) -> Path:
         # Windows disallows deleting an open file. Only remove our own lock.
         if owned:
             lock.unlink()
+
+
+def resume_submission(root: Path, request: ExtractionRequest | ConfiguredExtractionRequest) -> Path:
+    """Finish an interrupted unpublished request, never replace terminal work.
+
+    The worker contract commits status before removing its published request.
+    Any observed status/COMPLETE is therefore observation-only. No timeout or
+    stale producer lock authorizes a new attempt or overwriting existing bytes.
+    """
+    from .library import is_link_or_reparse
+    def unsafe(path):
+        try:return is_link_or_reparse(path.lstat())
+        except FileNotFoundError:return False
+    root=Path(root);job=root/'jobs'/request.job_id
+    if unsafe(job):raise ValueError('Unsafe retained job folder')
+    if not job.exists():return submit(root,request)
+    if unsafe(job) or job.resolve().parent!=(root/'jobs').resolve():raise ValueError('Unsafe retained job folder')
+    if (job/'COMPLETE').exists() or (job/'status.json').exists():return job
+    lock=root/'enqueue.lock';owned=False
+    try:
+        with lock.open('x',encoding='utf-8') as guard:
+            owned=True;guard.write(request.job_id);guard.flush()
+            expected={'request.json':canonical_json(request.to_dict()),'request.csv':request_csv(request)}
+            if request.protocol_version in (2,3):expected.update(request.sidecars())
+            for name,content in expected.items():
+                path=job/name
+                if unsafe(path):raise ValueError('Unsafe retained request member')
+                if path.exists() and path.read_bytes()!=content:raise ValueError('Retained request differs; never overwrite it')
+            active=root/'request.csv'
+            if active.exists():
+                if active.is_symlink() or active.read_bytes()!=expected['request.csv']:raise RuntimeError('terminal mailbox busy; retain the allocated attempt')
+                return job
+            # Recheck after taking the producer lock: published/running/completed
+            # terminal work must never be republished by this recovery path.
+            if (job/'COMPLETE').exists() or (job/'status.json').exists():return job
+            for name,content in expected.items():
+                if not (job/name).exists():atomic_write(job/name,content)
+            atomic_write(active,expected['request.csv']);return job
+    finally:
+        if owned:lock.unlink()
 
 
 def cancel(root: Path, job_id: str) -> None:

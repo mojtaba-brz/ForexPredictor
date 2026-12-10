@@ -1,0 +1,145 @@
+{
+  "binary_relative_path": "Shared Projects/ForexPredictor/mt5/ReferenceProfiles.ex5",
+  "binary_sha256": "bec79e90b47a9e6ff85d31ad3521b9eb2261734948a0debd7629914bfed1f2ab",
+  "buffers": [
+    {
+      "availability_lag_bars": 0,
+      "index": 0,
+      "name": "Applied-price change",
+      "plot_shift": 0,
+      "role": "numeric_histogram",
+      "sentinels": []
+    },
+    {
+      "availability_lag_bars": 0,
+      "index": 1,
+      "name": "0 positive / 1 negative / 2 flat",
+      "plot_shift": 0,
+      "role": "color_index",
+      "sentinels": []
+    }
+  ],
+  "default_provenance": "Supplied ReferenceProfiles source defaults; source SHA-256 a5100bc41eaf046ef25a33f9db61cf14505c9b9fbf2293757c2f6cbbb84a574a",
+  "family": "colour_index",
+  "feature_expression": "buffer_0",
+  "inputs": [
+    {
+      "choices": [
+        {
+          "label": "Moving Average",
+          "value": 0
+        },
+        {
+          "label": "Zero Centred Oscillator",
+          "value": 1
+        },
+        {
+          "label": "Two Line Crossover",
+          "value": 2
+        },
+        {
+          "label": "Colour Index",
+          "value": 3
+        },
+        {
+          "label": "Multi Buffer Bands",
+          "value": 4
+        }
+      ],
+      "default": 0,
+      "description": "",
+      "label": "Example family",
+      "maximum": null,
+      "minimum": null,
+      "mql_type": 7,
+      "name": "InpFamily",
+      "unit": ""
+    },
+    {
+      "choices": [],
+      "default": 5,
+      "description": "",
+      "label": "Fast period",
+      "maximum": 5000,
+      "minimum": 1,
+      "mql_type": 7,
+      "name": "InpFastPeriod",
+      "unit": "actual source bars"
+    },
+    {
+      "choices": [],
+      "default": 10,
+      "description": "Equal or reversed periods are permitted; flat outputs remain valid.",
+      "label": "Slow period",
+      "maximum": 5000,
+      "minimum": 1,
+      "mql_type": 7,
+      "name": "InpSlowPeriod",
+      "unit": "actual source bars"
+    },
+    {
+      "choices": [],
+      "default": 2.0,
+      "description": "",
+      "label": "Band standard deviations",
+      "maximum": 20.0,
+      "minimum": 0.0,
+      "mql_type": 13,
+      "name": "InpBandWidth",
+      "unit": ""
+    },
+    {
+      "choices": [
+        {
+          "label": "Close",
+          "value": 1
+        },
+        {
+          "label": "Open",
+          "value": 2
+        },
+        {
+          "label": "High",
+          "value": 3
+        },
+        {
+          "label": "Low",
+          "value": 4
+        },
+        {
+          "label": "Median (H+L)/2",
+          "value": 5
+        },
+        {
+          "label": "Typical (H+L+C)/3",
+          "value": 6
+        },
+        {
+          "label": "Weighted (H+L+2C)/4",
+          "value": 7
+        }
+      ],
+      "default": 1,
+      "description": "",
+      "label": "Applied price",
+      "maximum": null,
+      "minimum": null,
+      "mql_type": 7,
+      "name": "InpPrice",
+      "unit": ""
+    }
+  ],
+  "long_expression": "buffer_1==0",
+  "name": "Reference colour index",
+  "overrides": [
+    {
+      "position": 0,
+      "value": 3
+    }
+  ],
+  "schema": "indicator_lab.example_profile",
+  "schema_version": 1,
+  "short_expression": "buffer_1==1",
+  "signal_mode": "state",
+  "source_sha256": "a5100bc41eaf046ef25a33f9db61cf14505c9b9fbf2293757c2f6cbbb84a574a"
+}

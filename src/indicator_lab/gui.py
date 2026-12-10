@@ -3,18 +3,30 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sys
 
 import pandas as pd
-from PySide6.QtCore import QThread, Signal, Qt
-from PySide6.QtGui import QFont, QFontDatabase
+from PySide6.QtCore import QThread, Signal, Qt, QSize
+from PySide6.QtGui import QFont, QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
-                              QListWidget, QMainWindow, QPushButton, QSplitter, QTabWidget,
-                              QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget)
+                              QListWidget, QMainWindow, QPushButton, QSplitter, QTabWidget, QComboBox,
+                              QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QFrame, QScrollArea)
 
+from .ui import CollapsibleSection, WorkspaceSurface, apply_theme, primary
 from .storage import load_bundle
 from .targets import analysis_summary
+from .library_gui import LibraryPage
+from .signals_gui import SignalsPage
+from .data_gui import DataPage
+from .research_gui import ResearchPage
+from .relationships_gui import RelationshipsPage
+from .horizons_gui import HorizonsPage,PreviewHistoryPage
+from .comparison_gui import ComparisonPage
+from .reliability_gui import ReliabilityPage
+from .validation import ValidationStore,open_research_bundle
+from .validation_gui import LockedValidationPage
+from .walk_forward_gui import WalkForwardPage
 
 TABS = ["MT5 & Data", "Indicator Library & Configurations", "Features & Signals",
         "Direction & Probability", "Returns & Relationships", "Horizons & Regimes",
@@ -22,6 +34,7 @@ TABS = ["MT5 & Data", "Indicator Library & Configurations", "Features & Signals"
 
 
 def configure_application_font() -> None:
+    if QApplication.instance().style().objectName().lower()!='fusion':QApplication.instance().setStyle('Fusion')
     # Qt's offscreen Windows plugin does not discover system fonts reliably.
     # Use the same installed font for the real app and rendered acceptance images.
     font_file = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "segoeui.ttf"
@@ -35,77 +48,218 @@ class LoadWorker(QThread):
     loaded = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, path: Path, horizons: list[int], parent=None):
+    def __init__(self, path: Path, horizons: list[int], parent=None, buffer_column=None,locks_path=None):
         super().__init__(parent)
         self.path, self.horizons = path, horizons
+        self.buffer_column = buffer_column
+        self.locks_path=locks_path
 
     def run(self) -> None:
         try:
-            dataset = load_bundle(self.path)
-            frame, summary = analysis_summary(dataset.bars, self.horizons)
-            self.loaded.emit((dataset, frame, summary))
+            dataset = open_research_bundle(self.path,self.locks_path) if self.locks_path else load_bundle(self.path)
+            column = self.buffer_column if self.buffer_column in dataset.buffer_columns else dataset.buffer_columns[0]
+            frame, summary = analysis_summary(dataset.analysis_bars(column), self.horizons, column)
+            self.loaded.emit((dataset, frame, summary, column))
         except Exception as error:
             self.failed.emit(str(error))
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, *, library_database=Path("data/library.sqlite3")):
         super().__init__()
         configure_application_font()
-        self.setWindowTitle("MT5 Indicator Research Laboratory — Phase 0 / Phase 1 pilot")
-        self.resize(1250, 760)
+        self.setWindowTitle("MT5 Indicator Research Lab")
+        self.resize(1280, 840)
         self.worker = None
+        self.locks_path=Path(library_database).parent/'research_locks.sqlite3'
         self.bundle_path = None
+        self._loading_path = None
         outer = QWidget()
-        layout = QVBoxLayout(outer)
-        self.context = QLabel("No dataset selected. Research only. No live orders.")
-        self.context.setWordWrap(True)
-        layout.addWidget(self.context)
-        controls = QHBoxLayout()
-        self.open_button = QPushButton("Open extraction bundle…")
-        self.open_button.clicked.connect(self.choose_bundle)
-        controls.addWidget(self.open_button)
-        controls.addWidget(QLabel("Horizons (actual bars):"))
-        self.horizons = QLineEdit("1,2,3,5,10")
-        self.horizons.setMaximumWidth(200)
+        layout = QVBoxLayout(outer);layout.setContentsMargins(12,10,12,8);layout.setSpacing(10)
+        header=QFrame();header.setObjectName('AppHeader');header_layout=QHBoxLayout(header)
+        brand=QLabel('IndicatorLab');brand.setObjectName('Brand');header_layout.addWidget(brand)
+        badge=QLabel('Research only');badge.setObjectName('Muted');header_layout.addWidget(badge);header_layout.addStretch()
+        self.open_button=QPushButton('Open dataset');self.open_button.setToolTip('Open a completed extraction or aligned dataset (Ctrl+O)')
+        self.open_button.clicked.connect(self.choose_bundle);header_layout.addWidget(self.open_button)
+        self.next_step=QPushButton('Set up MT5');primary(self.next_step);self.next_index=0
+        self.next_step.clicked.connect(lambda:self.tabs.setCurrentIndex(self.next_index));header_layout.addWidget(self.next_step)
+        layout.addWidget(header)
+        row=QHBoxLayout();self.dataset_summary=QLabel('Start with MT5 data or try the synthetic sample below.');self.dataset_summary.setObjectName('DatasetSummary')
+        self.dataset_summary.setWordWrap(True);row.addWidget(self.dataset_summary,1)
+        self.source_badge=QLabel('No dataset');self.source_badge.setObjectName('SourceBadge');row.addWidget(self.source_badge);layout.addLayout(row)
+        self.dataset_details=CollapsibleSection('Dataset details and timeframe alignment')
+        self.context=QLabel('No dataset selected. Research only. No live orders.');self.context.setWordWrap(True);self.dataset_details.body.addWidget(self.context)
+        self.align_button=QPushButton('Align timeframes...');self.align_button.clicked.connect(self.open_alignment)
+        self.dataset_details.body.addWidget(self.align_button,0,Qt.AlignLeft);layout.addWidget(self.dataset_details)
+        controls=QHBoxLayout();controls.addWidget(QLabel('Forecast candles:'))
+        self.horizons=QLineEdit('1,2,3,5,10');self.horizons.setMaximumWidth(170)
+        self.horizons.setToolTip('Unique positive numbers of actual future bars, separated by commas. Gaps are not filled.')
         controls.addWidget(self.horizons)
-        self.recalculate = QPushButton("Recalculate")
-        self.recalculate.clicked.connect(lambda: self.load_path(self.bundle_path) if self.bundle_path else None)
-        controls.addWidget(self.recalculate)
-        controls.addStretch()
+        self.recalculate=QPushButton('Apply');self.recalculate.setToolTip('Reload the dataset with these horizons (Ctrl+Enter)')
+        self.recalculate.clicked.connect(lambda:self.load_path(self.bundle_path) if self.bundle_path else None);controls.addWidget(self.recalculate)
+        controls.addSpacing(15);controls.addWidget(QLabel('Indicator buffer:'));self.buffer=QComboBox();self.buffer.setMinimumWidth(180);self.buffer.setMinimumContentsLength(18);self.buffer.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.buffer.currentIndexChanged.connect(lambda:self.load_path(self.bundle_path) if self.bundle_path else None);controls.addWidget(self.buffer);controls.addStretch()
         layout.addLayout(controls)
-        splitter = QSplitter()
-        self.navigation = QListWidget()
-        self.navigation.addItem("Local research project")
-        self.navigation.setMaximumWidth(250)
-        splitter.addWidget(self.navigation)
-        self.tabs = QTabWidget()
+        self.error_banner=QLabel();self.error_banner.setObjectName('ErrorBanner');self.error_banner.setWordWrap(True);self.error_banner.hide();layout.addWidget(self.error_banner)
+        splitter=QSplitter();splitter.setChildrenCollapsible(False)
+        sidebar=QFrame();sidebar.setObjectName('Sidebar');sidebar.setMinimumWidth(180);sidebar.setMaximumWidth(200);side=QVBoxLayout(sidebar);side.setContentsMargins(5,10,5,10)
+        caption=QLabel('RESEARCH WORKSPACE');caption.setObjectName('Muted');side.addWidget(caption)
+        self.navigation=QListWidget();self.navigation.setObjectName('WorkspaceNavigation');side.addWidget(self.navigation,1)
+        self.project_context=QLabel('No dataset loaded');self.project_context.setWordWrap(True);self.project_context.setObjectName('Muted');side.addWidget(self.project_context)
+        splitter.addWidget(sidebar)
+        content=QWidget();content_layout=QVBoxLayout(content);content_layout.setContentsMargins(8,0,0,0)
+        self.page_title=QLabel();self.page_title.setObjectName('PageTitle');content_layout.addWidget(self.page_title)
+        self.page_description=QLabel();self.page_description.setObjectName('PageDescription');self.page_description.setWordWrap(True);content_layout.addWidget(self.page_description)
+        self.tabs=QTabWidget();self.tabs.tabBar().hide();content_layout.addWidget(self.tabs,1)
         self.data_table = QTableWidget()
         self.return_table = QTableWidget()
         self.provenance = QTextEdit()
         self.provenance.setReadOnly(True)
+        self.library = LibraryPage(library_database, self)
+        self.signals = SignalsPage(library_database,self)
+        self.research=ResearchPage(self.horizons,self)
+        self.signals.preview_ready.connect(self.research.set_signals)
+        self.signals.preview_ready.connect(self.signal_step_ready)
+        self.relationships=RelationshipsPage(self.horizons,self.return_table,self)
+        self.signals.preview_ready.connect(self.relationships.set_signals)
+        audit_path=Path(library_database).parent/'research_audit.sqlite3'
+        self.horizon_research=HorizonsPage(self.horizons,audit_path,self)
+        self.signals.preview_ready.connect(self.horizon_research.set_signals)
+        self.comparison=ComparisonPage(self.horizons,audit_path,self)
+        self.signals.preview_ready.connect(self.comparison.set_signals)
+        self.reliability=ReliabilityPage(self.horizons,audit_path,self)
+        self.signals.preview_ready.connect(self.reliability.set_signals)
+        self.locked_validation=LockedValidationPage(self.horizons,self.locks_path,audit_path,
+            lambda:[selection for selection in self.comparison.selections if self.comparison.included[selection.selection_id]],self)
+        self.locked_validation.prefix_requested.connect(lambda path:self.load_path(Path(path)))
+        self.reliability_workspace=QTabWidget();self.reliability_workspace.addTab(self.reliability,'Exploratory reliability')
+        self.reliability_workspace.addTab(self.locked_validation,'Locked final validation')
+        self.walk_forward=WalkForwardPage(self.horizons,audit_path,self);self.signals.preview_ready.connect(self.walk_forward.set_signals)
+        self.reliability_workspace.addTab(self.walk_forward,'Walk-forward')
+        self.preview_history=PreviewHistoryPage(audit_path,self)
+        self.horizon_research.audit_changed.connect(self.preview_history.refresh)
+        self.comparison.audit_changed.connect(self.preview_history.refresh)
+        self.reliability.audit_changed.connect(self.preview_history.refresh)
+        self.walk_forward.audit_changed.connect(self.preview_history.refresh)
+        self.history_workspace=QTabWidget();self.history_workspace.addTab(self.provenance,'Dataset provenance')
+        self.history_workspace.addTab(self.preview_history,'Research preview attempts')
+        from .batch_gui import BatchPage
+        self.batch=BatchPage(self.horizons,Path(library_database).parent/'batches.sqlite3',self.locks_path,self);self.history_workspace.addTab(self.batch,'Discovery batches')
+        self.data_page=DataPage(library_database,self.data_table,self)
+        from .extraction_gui import ExtractionPage
+        self.extractions=ExtractionPage(library_database,self);self.history_workspace.addTab(self.extractions,'MT5 parameter extractions')
+        self.extractions.paths_ready.connect(self.extractions_to_discovery)
+        from .workflow_gui import WorkflowPage
+        self.workflows=WorkflowPage(self.extractions,self.batch,self);self.history_workspace.addTab(self.workflows,'Automated workflows')
+        self.workflows.setup_requested.connect(lambda:(self.batch.setup.setExpanded(True),self.history_workspace.setCurrentWidget(self.batch)))
+        self.workflows.extraction_requested.connect(lambda:(self.extractions.setup.setExpanded(True),self.history_workspace.setCurrentWidget(self.extractions)))
+        self.workflows.discovery_requested.connect(self.open_workflow_discovery)
+        from .research_stages_gui import ResearchStagesPage
+        self.research_stages=ResearchStagesPage(self.workflows,self.batch,self.locked_validation,self);self.history_workspace.addTab(self.research_stages,'Research stages')
+        self.research_stages.validation_requested.connect(self.open_stage_validation)
+        self.research_stages.discovery_requested.connect(lambda:(self.batch.setup.setExpanded(True),self.history_workspace.setCurrentWidget(self.batch)))
+        self.research_stages.extraction_requested.connect(lambda:(self.extractions.setup.setExpanded(True),self.history_workspace.setCurrentWidget(self.extractions)))
+        self.research_stages.case_requested.connect(self.open_stage_case)
+        self.data_page.open_requested.connect(self.choose_bundle)
+        self.data_page.bundle_ready.connect(lambda path:self.load_path(Path(path)))
+        self.data_page.terminal_ready.connect(self.terminal_selected)
+        self.data_page.library_requested.connect(lambda:self.tabs.setCurrentIndex(1))
+        self.library.configurations_changed.connect(self.data_page.refresh_presets)
         for index, title in enumerate(TABS):
             if index == 0:
-                page = self.data_table
+                page = self.data_page
+            elif index == 1:
+                page = self.library
+            elif index == 2:
+                page = self.signals
+            elif index == 3:
+                page = self.research
             elif index == 4:
-                page = self.return_table
+                page = self.relationships
+            elif index == 5:
+                page = self.horizon_research
+            elif index == 6:
+                page = self.reliability_workspace
+            elif index == 7:
+                page = self.comparison
             elif index == 9:
-                page = self.provenance
+                page = self.history_workspace
             else:
                 page = QLabel(f"{title}\nScheduled for a later milestone; no computed results yet.")
                 page.setWordWrap(True)
-            self.tabs.addTab(page, title.replace("&", "&&"))
-        splitter.addWidget(self.tabs)
+            scroller=QScrollArea();scroller.setWidgetResizable(True);scroller.setFrameShape(QFrame.NoFrame);scroller.setWidget(WorkspaceSurface(page))
+            self.tabs.addTab(scroller, title.replace("&", "&&"))
+        names=['Data & MT5','Indicators','Features & signals','Direction','Returns','Horizons & regimes','Reliability','Compare','Profitability','Batches & history']
+        self.page_descriptions=[
+            'Connect your terminal, choose an indicator, and extract data. You can also explore a saved dataset.',
+            'Find indicators and save their input settings and buffer profiles.',
+            'Define the feature and signal rules to use in your research.',
+            'Study future direction and compare signals with the matched baseline.',
+            'Explore forward returns, relationships, and probability forecasts.',
+            'Compare forecast horizons and market conditions.',
+            'Estimate uncertainty, run walk-forward models, or protect a final validation period.',
+            'Compare selected indicators and rules on clearly defined samples.',
+            'Economic evaluation is planned for a later milestone. No profitability results are available.',
+            'Run saved-data discovery batches and review provenance and recorded research attempts.']
+        self.navigation.addItems(names)
+        self.navigation.setUniformItemSizes(True)
+        for i,title in enumerate(TABS):
+            self.navigation.item(i).setToolTip(title);self.navigation.item(i).setSizeHint(QSize(160,38))
+        self.navigation.currentRowChanged.connect(self.tabs.setCurrentIndex)
+        self.tabs.currentChanged.connect(self.update_navigation)
+        self.navigation.setCurrentRow(0);self.update_navigation(0)
+        splitter.addWidget(content);splitter.setStretchFactor(0,0);splitter.setStretchFactor(1,1);splitter.setSizes([190,1060])
         layout.addWidget(splitter, 1)
         self.setCentralWidget(outer)
-        self.statusBar().showMessage("Open a completed bundle or generate the explicitly synthetic pilot with the CLI.")
+        self.statusBar().showMessage("Connect to MT5 to extract data, or open a completed dataset.")
+        QShortcut(QKeySequence('Ctrl+O'),self,activated=self.choose_bundle)
+        QShortcut(QKeySequence('Ctrl+Return'),self,activated=self.recalculate.click)
+        self.recalculate.setEnabled(False);self.buffer.setEnabled(False)
+        apply_theme(self)
+
+    def update_navigation(self,index):
+        if index<0:return
+        self.navigation.blockSignals(True);self.navigation.setCurrentRow(index);self.navigation.blockSignals(False)
+        self.page_title.setText(self.navigation.item(index).text());self.page_description.setText(self.page_descriptions[index])
+
+    def signal_step_ready(self,result):
+        self.next_index=3;self.next_step.setText('View direction research')
+
+
+    def extractions_to_discovery(self,paths):
+        self.batch.paths.setPlainText('\n'.join(paths));self.tabs.setCurrentIndex(9);self.history_workspace.setCurrentWidget(self.batch)
+    def open_workflow_discovery(self,batch):
+        self.batch.batch_id=batch;self.batch.refresh();self.tabs.setCurrentIndex(9);self.history_workspace.setCurrentWidget(self.batch)
+    def open_stage_validation(self,plan):
+        self.locked_validation.plan_id=plan;self.locked_validation.refresh()
+        if plan and self.locked_validation.store.detail(plan)['status']=='reserved':self.locked_validation.plan_kind.setCurrentIndex(0)
+        self.tabs.setCurrentIndex(6);self.reliability_workspace.setCurrentWidget(self.locked_validation)
+    def open_stage_case(self,case):
+        self.open_workflow_discovery(case['workflow']['discovery_id'])
+        if case['job']:self.batch.open_job(case['job'])
+
+    def terminal_selected(self,data):
+        self.extractions.data_path.setText(str(data))
+        if not self.library.is_scanning():self.library.set_directory(Path(data)/'MQL5/Indicators')
+        self.library.populate()
 
     def choose_bundle(self):
-        selected = QFileDialog.getExistingDirectory(self, "Select bundle containing manifest.json and COMPLETE")
+        selected = QFileDialog.getExistingDirectory(self, "Select native or aligned dataset with COMPLETE")
         if selected:
             self.load_path(Path(selected))
 
+    def open_alignment(self):
+        if self.worker and self.worker.isRunning():return
+        from .alignment_gui import AlignmentDialog
+        path=self.bundle_path
+        if path and (path/'alignment.json').exists():path=path/'inputs/price'
+        dialog=AlignmentDialog(path,self);dialog.dataset_ready.connect(lambda value:self.load_path(Path(value)));dialog.exec()
+
     def load_path(self, path: Path):
+        if self.signals.worker and self.signals.worker.isRunning():
+            self.signals.cancel_work()
+            self.statusBar().showMessage('Cancelling signal preview; load the next dataset after it finishes.')
+            return
         if self.worker and self.worker.isRunning():
             return
         try:
@@ -115,21 +269,26 @@ class MainWindow(QMainWindow):
         except ValueError as error:
             self.show_error(str(error))
             return
-        self.bundle_path = path
+        self.error_banner.hide()
+        self._loading_path = path
         self.open_button.setEnabled(False)
         self.recalculate.setEnabled(False)
+        self.buffer.setEnabled(False)
         self.statusBar().showMessage("Loading and validating checksums, chronology and availability…")
-        self.worker = LoadWorker(path, horizons, self)
+        self.worker = LoadWorker(path, horizons, self, buffer_column=self.buffer.currentData(),locks_path=self.locks_path)
         self.worker.loaded.connect(self.show_dataset)
         self.worker.failed.connect(self.show_error)
         self.worker.finished.connect(self.loading_finished)
         self.worker.start()
 
     def loading_finished(self):
+        self._loading_path=None
         self.open_button.setEnabled(True)
-        self.recalculate.setEnabled(True)
+        self.recalculate.setEnabled(self.bundle_path is not None)
+        self.buffer.setEnabled(self.bundle_path is not None)
 
     def show_error(self, message: str):
+        self.error_banner.setText(message);self.error_banner.show()
         self.statusBar().showMessage("ERROR: " + message)
 
     @staticmethod
@@ -142,28 +301,107 @@ class MainWindow(QMainWindow):
         table.setHorizontalHeaderLabels([str(c) for c in preview.columns])
         for i, row in enumerate(preview.itertuples(index=False, name=None)):
             for j, value in enumerate(row):
-                item = QTableWidgetItem("N/A" if pd.isna(value) else str(value))
+                missing=pd.isna(value);name=str(preview.columns[j]);display="N/A" if missing else str(value)
+                if not missing:
+                    if name.endswith('_timestamp') or name.startswith('endpoint_'):
+                        try:display=pd.to_datetime(value,unit='s').strftime('%Y-%m-%d %H:%M:%S')
+                        except (ValueError,TypeError,OverflowError):pass
+                    elif isinstance(value,float):display=f'{value:.9g}'
+                item=QTableWidgetItem(display);item.setToolTip('Raw value: '+repr(value)+('; source clock, UTC mapping unverified' if name.endswith('_timestamp') or name.startswith('endpoint_') else ''))
                 item.setFlags(item.flags() & ~Qt.ItemIsEditable)
                 table.setItem(i, j, item)
         table.resizeColumnsToContents()
 
     def show_dataset(self, result):
-        dataset, frame, summary = result
+        dataset, frame, summary, column = result
+        try:ValidationStore(self.locks_path).observe(dataset,'main dataset display')
+        except ValueError as error:self.show_error(str(error));return
+        if self._loading_path is not None:self.bundle_path=self._loading_path
         manifest = dataset.manifest
         label = "SYNTHETIC — OFFLINE FIXTURE" if manifest["synthetic"] else "MT5 HISTORICAL — integration acceptance pending"
+        if manifest.get('dataset_format')=='causal_alignment':
+            label+=f" | DERIVED closed-source alignment {manifest['source_timeframe']} to {manifest['timeframe']}"
+        indicator = manifest["indicator"]
+        indicator_name = PureWindowsPath(indicator.get("relative_path", "")).name or indicator.get("kind", "unknown")
+        selected_buffer = int(column.removeprefix("buffer_")) if dataset.buffer_definitions else indicator.get("buffer_index", "unknown")
+        self.buffer.blockSignals(True)
+        self.buffer.clear()
+        for value in dataset.buffer_columns:
+            name = value
+            if dataset.buffer_definitions:
+                definition = next(b for b in indicator["buffers"] if value == "buffer_" + str(b["index"]))
+                name = value + (": " + definition["name"] if definition["name"] else "")
+            elif indicator.get("buffer_index", 0) != 0:
+                name = f"MT5 buffer {indicator['buffer_index']} ({value})"
+            self.buffer.addItem(name, value)
+        self.buffer.setCurrentIndex(self.buffer.findData(column))
+        self.buffer.blockSignals(False)
+        timing=''
+        if dataset.buffer_definitions:
+            definition=next(b for b in indicator['buffers'] if b['index']==selected_buffer)
+            units='actual source bars' if manifest.get('dataset_format')=='causal_alignment' else 'actual bars'
+            timing=f"Plot shift {definition['plot_shift']} compensated; analysis availability lag {definition['availability_lag_bars']} {units}. "
         self.context.setText(f"{label} | {manifest['symbol']} {manifest['timeframe']} | "
+                             f"{indicator_name} [buffer {selected_buffer}] | "
                              f"{dataset.diagnostics['rows']} bars | {manifest['clock_semantics']} | "
-                             "Raw change: price units. Return: %. Three-way direction; no inference.")
+                             f"{timing}Raw change: price units. Return: %. Target and uncertainty settings are shown in each analysis tab.")
+        if manifest.get('research_access'):self.context.setText(self.context.text()+f" Protected final holdout hidden: {manifest['research_access']['hidden_rows']} rows. Only the safe research prefix is available.")
         self.fill_table(self.data_table, dataset.bars)
         target_columns = [c for c in frame if c.startswith(("raw_change_", "return_pct_", "direction_", "endpoint_", "eligible_"))]
-        self.fill_table(self.return_table, frame[["bar_open_timestamp", "buffer_0", *target_columns]])
+        self.fill_table(self.return_table, frame[["bar_open_timestamp", column, *target_columns]])
         self.provenance.setPlainText(json.dumps({"manifest": manifest, "diagnostics": dataset.diagnostics,
-                                               "horizon_counts": summary}, indent=2))
-        self.navigation.clear()
-        self.navigation.addItems(["Local research project", dataset.dataset_id[:16], manifest['symbol'] + " " + manifest['timeframe']])
-        self.statusBar().showMessage("Validated bundle loaded. First 500 rows displayed; CLI exports complete Parquet values.")
+                                               "horizon_counts": summary, "selected_buffer_column": column,
+                                               "custom_sentinel_policy": "declared sentinels excluded and availability delayed in derived analysis only; raw data preserved"}, indent=2))
+        self.dataset_summary.setText(f"{manifest['symbol']}  |  {manifest['timeframe']}  |  {indicator_name}  |  {dataset.diagnostics['rows']:,} bars")
+        self.source_badge.setText('SYNTHETIC SAMPLE' if manifest['synthetic'] else 'MT5 historical data')
+        self.source_badge.setToolTip('Synthetic data for learning the workflow; no broker evidence.' if manifest['synthetic'] else 'Historical extraction; broker compatibility requires separate validation.')
+        self.project_context.setText(f"{manifest['symbol']} {manifest['timeframe']}\n{dataset.diagnostics['rows']:,} bars loaded")
+        self.project_context.setToolTip(dataset.dataset_id)
+        self.next_index=2;self.next_step.setText('Define signals');self.error_banner.hide()
+        self.library.current_dataset=dataset
+        self.signals.set_dataset(dataset)
+        self.research.set_dataset(dataset,column)
+        self.relationships.set_dataset(dataset,column)
+        self.horizon_research.set_dataset(dataset,column)
+        self.comparison.set_dataset(dataset,column,self.bundle_path)
+        self.reliability.set_dataset(dataset,column)
+        self.walk_forward.set_dataset(dataset,column)
+        self.statusBar().showMessage("Data validated. Open Data preview or Define signals to continue.")
 
     def closeEvent(self, event):
+        if self.research_stages.busy():
+            self.research_stages.cancel_work();self.statusBar().showMessage('Pausing research-stage work; close again after the checkpoint. Final protection stays retained.');event.ignore();return
+        if self.workflows.busy():
+            self.workflows.cancel_work();self.statusBar().showMessage('Pausing the workflow; close again after it reaches a checkpoint. The native job remains retained.');event.ignore();return
+        if self.extractions.busy():
+            self.extractions.cancel_work();self.statusBar().showMessage('Stopping extraction observation; the native job remains retained. Close again after the checkpoint.');event.ignore();return
+        if self.batch.busy():
+            self.batch.cancel_work();self.statusBar().showMessage('Pausing batch work; close again after it reaches a checkpoint.');event.ignore();return
+        if self.walk_forward.busy():
+            self.walk_forward.cancel_work();self.statusBar().showMessage('Cancelling walk-forward fitting; close again after the current solver checkpoint.');event.ignore();return
+        if self.locked_validation.busy():
+            self.locked_validation.cancel_work();self.statusBar().showMessage('Cancelling validation work; an opened final period remains consumed. Close again after it completes.');event.ignore();return
+        if self.reliability.busy():
+            self.reliability.cancel_work();self.statusBar().showMessage('Cancelling reliability calculation; close again after it completes.');event.ignore();return
+        if self.comparison.busy():
+            self.comparison.cancel_work();self.statusBar().showMessage('Cancelling comparison work; close again after it completes.');event.ignore();return
+        if self.horizon_research.busy():
+            self.horizon_research.cancel_work();self.statusBar().showMessage('Cancelling horizon research; close again after it completes.');event.ignore();return
+        if self.relationships.forecast.busy():
+            self.relationships.forecast.cancel_work();self.statusBar().showMessage('Finishing/cancelling model validation; close again after it completes.');event.ignore();return
+        if self.relationships.worker and self.relationships.worker.isRunning():
+            self.relationships.worker.requestInterruption();self.statusBar().showMessage('Cancelling relationship analysis; close again after it completes.');event.ignore();return
+        if self.research.worker and self.research.worker.isRunning():
+            self.statusBar().showMessage('Wait for the research calculation to finish before closing.');event.ignore();return
+        if self.data_page.busy():
+            self.data_page.cancel_work();self.statusBar().showMessage('Finishing or cancelling the terminal operation; close again after it completes.');event.ignore();return
+        if self.signals.worker and self.signals.worker.isRunning():
+            self.signals.cancel_work();self.statusBar().showMessage('Cancelling signal preview; close again after it finishes.');event.ignore();return
+        if self.library.is_scanning():
+            self.library.cancel_scan()
+            self.statusBar().showMessage("Cancelling library scan; close again after it finishes.")
+            event.ignore()
+            return
         if self.worker and self.worker.isRunning():
             self.statusBar().showMessage("Please wait for the bounded import to finish before closing.")
             event.ignore()
@@ -174,7 +412,9 @@ class MainWindow(QMainWindow):
 def launch(bundle: Path | None = None) -> int:
     app = QApplication.instance() or QApplication(sys.argv[:1])
     window = MainWindow()
-    window.show()
+    available=window.screen().availableGeometry()
+    if window.width()>available.width() or window.height()>available.height():window.showMaximized()
+    else:window.show()
     if bundle:
         window.load_path(bundle)
     return app.exec()

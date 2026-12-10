@@ -1,7 +1,8 @@
-"""Versioned contracts for the deliberately narrow Phase 1 path."""
+"""Legacy protocol-1 contracts; configured protocol 2 lives in configurations."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import PureWindowsPath
@@ -11,8 +12,16 @@ PROTOCOL_VERSION = 1
 TIMEFRAMES = {
     **{f"M{n}": (n, n * 60) for n in (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30)},
     **{f"H{n}": (16384 + n, n * 3600) for n in (1, 2, 3, 4, 6, 8, 12)},
-    "D1": (16408, 86400), "W1": (32769, 604800),
+    "D1": (16408, 86400), "W1": (32769, 604800), "MN1": (49153, None),
 }
+
+
+def next_month_open(source_timestamp: int) -> int:
+    """Calendar boundary on the encoded source clock; no UTC mapping claim."""
+    current=datetime.fromtimestamp(source_timestamp,timezone.utc)
+    year=current.year+(current.month==12)
+    month=1 if current.month==12 else current.month+1
+    return int(datetime(year,month,1,tzinfo=timezone.utc).timestamp())
 REQUEST_FIELDS = (
     "protocol_version", "job_id", "terminal_id", "symbol", "timeframe_code",
     "start", "stop", "kind", "indicator_path", "buffer_index", "ma_period",
@@ -55,7 +64,7 @@ class ExtractionRequest:
         if not self.symbol or any(ord(c) < 32 or c in ',"/\\' for c in self.symbol):
             raise ValueError("invalid explicit broker symbol")
         if self.timeframe not in TIMEFRAMES:
-            raise ValueError("Phase 1 supports fixed-duration MT5 timeframes only")
+            raise ValueError("Select a supported MT5 timeframe")
         for value in (self.start, self.stop, self.buffer_index, self.ma_period,
                       self.warmup_rows, self.max_attempts):
             if type(value) is not int:
@@ -70,7 +79,7 @@ class ExtractionRequest:
             raise ValueError("only builtin_ma and custom_default supported in Phase 1")
         path = PureWindowsPath(self.indicator_path)
         if self.kind == "custom_default":
-            if (not self.indicator_path or path.is_absolute() or path.drive
+            if (not self.indicator_path or path.is_absolute() or path.drive or path.root
                     or '..' in path.parts or any(ord(c) < 32 or c in ',\":' for c in self.indicator_path)
                     or path.suffix.lower() == '.ex5'):
                 raise ValueError("custom path must be relative to Indicators, without .ex5")

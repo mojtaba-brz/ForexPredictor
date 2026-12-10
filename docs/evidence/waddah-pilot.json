@@ -1,0 +1,288 @@
+{
+  "binary_sha256": "eb8f5374790222245508c8a480939c687e1a024fa73eaec1c5e1143aab1a0e46",
+  "compilation": {
+    "binary_sha256": "eb8f5374790222245508c8a480939c687e1a024fa73eaec1c5e1143aab1a0e46",
+    "errors": 0,
+    "name": "waddah_attar_explosion.mq5",
+    "source_sha256": "799a219d23d5ea29a2d230de050340d0aa9730008862701eb422be47e5e91eff",
+    "source_unchanged": true,
+    "warnings": 0
+  },
+  "default_inputs": [
+    {
+      "name": "Fast_MA",
+      "type": "int",
+      "value": 20
+    },
+    {
+      "name": "BBDeviation",
+      "type": "double",
+      "value": 2.0
+    },
+    {
+      "name": "Sensetive",
+      "type": "int",
+      "value": 150
+    },
+    {
+      "name": "DeadZonePip",
+      "type": "int",
+      "value": 400
+    },
+    {
+      "name": "ExplosionPower",
+      "type": "int",
+      "value": 15
+    },
+    {
+      "name": "TrendPower",
+      "type": "int",
+      "value": 150
+    },
+    {
+      "name": "AlertWindow",
+      "type": "bool",
+      "value": false
+    },
+    {
+      "name": "AlertCount",
+      "type": "int",
+      "value": 2
+    },
+    {
+      "name": "AlertLong",
+      "type": "bool",
+      "value": false
+    },
+    {
+      "name": "AlertShort",
+      "type": "bool",
+      "value": false
+    },
+    {
+      "name": "AlertExitLong",
+      "type": "bool",
+      "value": false
+    },
+    {
+      "name": "AlertExitShort",
+      "type": "bool",
+      "value": false
+    }
+  ],
+  "formula_comparisons": {
+    "0": {
+      "absolute_tolerance": 1e-10,
+      "comparison_rows": 500,
+      "exact_rate_and_timestamp_match": true,
+      "forming_bar_excluded": true,
+      "job_id": "eadb9f959bf147ef8b3c12ebfdd59d24",
+      "max_absolute_error": 2.665335833984539e-12,
+      "missing_rows": 0,
+      "raw_zero_rows": 0,
+      "rows": 500,
+      "unassigned_or_near_zero_color_reference_rows": 0
+    },
+    "1": {
+      "absolute_tolerance": 1e-10,
+      "comparison_rows": 500,
+      "exact_rate_and_timestamp_match": true,
+      "forming_bar_excluded": true,
+      "job_id": "7a2e0884c7164dc7b88bd1e2129dd356",
+      "max_absolute_error": 6.661338147750939e-14,
+      "missing_rows": 0,
+      "raw_zero_rows": 0,
+      "rows": 500,
+      "unassigned_or_near_zero_color_reference_rows": 0
+    },
+    "2": {
+      "absolute_tolerance": 0.0,
+      "comparison_rows": 500,
+      "exact_rate_and_timestamp_match": true,
+      "forming_bar_excluded": true,
+      "job_id": "903862beaf3f4afba1d5e9b51262d188",
+      "max_absolute_error": 0.0,
+      "missing_rows": 0,
+      "raw_zero_rows": 0,
+      "rows": 500,
+      "unassigned_or_near_zero_color_reference_rows": 0
+    }
+  },
+  "gap_count": 4,
+  "indicator": "waddah_attar_explosion",
+  "indicator_relative_path": "Shared Projects\\ForexPredictor\\MT4-5-IndicatorCollection\\MT5-Indicators\\waddah_attar_explosion",
+  "inference": "extraction/formula validation only, no predictive significance or profitability claim",
+  "job_ledger": [
+    {
+      "buffer_index": 0,
+      "complete": false,
+      "indicator_path": "Shared Projects\\ForexPredictor\\MT4-5-IndicatorCollection\\MT5-Indicators\\waddah_attar_explosion",
+      "job_id": "97b6799e6b184d6e9c5ec23bff397dee",
+      "status": {
+        "attempt": 15,
+        "detail": "indicator handle unavailable: 4802",
+        "job_id": "97b6799e6b184d6e9c5ec23bff397dee",
+        "max_attempts": 15,
+        "protocol_version": 1,
+        "state": "failed"
+      }
+    },
+    {
+      "buffer_index": 0,
+      "complete": false,
+      "indicator_path": "IndicatorLab\\Collection\\waddah_attar_explosion",
+      "job_id": "283d5ce0918b4b42901ef4f96b341257",
+      "status": {
+        "attempt": 5,
+        "detail": "indicator handle unavailable: 4802",
+        "job_id": "283d5ce0918b4b42901ef4f96b341257",
+        "max_attempts": 5,
+        "protocol_version": 1,
+        "state": "failed"
+      }
+    },
+    {
+      "buffer_index": 0,
+      "complete": false,
+      "indicator_path": "Shared Projects\\ForexPredictor\\MT4-5-IndicatorCollection\\MT5-Indicators\\waddah_attar_explosion",
+      "job_id": "72eba42f0a784824ac1061040b071e21",
+      "status": {
+        "attempt": 5,
+        "detail": "indicator handle unavailable: 4802",
+        "job_id": "72eba42f0a784824ac1061040b071e21",
+        "max_attempts": 5,
+        "protocol_version": 1,
+        "state": "failed"
+      }
+    },
+    {
+      "buffer_index": 0,
+      "complete": true,
+      "indicator_path": "Shared Projects\\ForexPredictor\\MT4-5-IndicatorCollection\\MT5-Indicators\\waddah_attar_explosion",
+      "job_id": "eadb9f959bf147ef8b3c12ebfdd59d24",
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "eadb9f959bf147ef8b3c12ebfdd59d24",
+        "max_attempts": 5,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    {
+      "buffer_index": 1,
+      "complete": true,
+      "indicator_path": "Shared Projects\\ForexPredictor\\MT4-5-IndicatorCollection\\MT5-Indicators\\waddah_attar_explosion",
+      "job_id": "7a2e0884c7164dc7b88bd1e2129dd356",
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "7a2e0884c7164dc7b88bd1e2129dd356",
+        "max_attempts": 8,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    {
+      "buffer_index": 2,
+      "complete": true,
+      "indicator_path": "Shared Projects\\ForexPredictor\\MT4-5-IndicatorCollection\\MT5-Indicators\\waddah_attar_explosion",
+      "job_id": "903862beaf3f4afba1d5e9b51262d188",
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "903862beaf3f4afba1d5e9b51262d188",
+        "max_attempts": 8,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    {
+      "buffer_index": 3,
+      "complete": false,
+      "indicator_path": "Shared Projects\\ForexPredictor\\MT4-5-IndicatorCollection\\MT5-Indicators\\waddah_attar_explosion",
+      "job_id": "b765bf6adea9428fbc8321d1ca16e584",
+      "status": {
+        "attempt": 8,
+        "detail": "CopyTime/CopyBuffer incomplete; not proof of absent buffer: times=500, values=-1, expected=500, error=4806",
+        "job_id": "b765bf6adea9428fbc8321d1ca16e584",
+        "max_attempts": 8,
+        "protocol_version": 1,
+        "state": "failed"
+      }
+    }
+  ],
+  "manual_data_window_confirmed": false,
+  "manual_data_window_samples": [
+    {
+      "close": 1.10141,
+      "color_index": 1,
+      "negative_trend_magnitude": -0.005365335932605575,
+      "raw_source_timestamp": 1794837600,
+      "signal_line": -0.0025839504639213473,
+      "source_clock_label": "2026.11.16 14:00"
+    },
+    {
+      "close": 1.09654,
+      "color_index": 1,
+      "negative_trend_magnitude": -0.013711141667571702,
+      "raw_source_timestamp": 1795550400,
+      "signal_line": -0.010877006941250045,
+      "source_clock_label": "2026.11.24 20:00"
+    },
+    {
+      "close": 1.08622,
+      "color_index": 2,
+      "negative_trend_magnitude": -0.00363535399350301,
+      "raw_source_timestamp": 1796792400,
+      "signal_line": -0.0034139502046750536,
+      "source_clock_label": "2026.12.09 05:00"
+    }
+  ],
+  "post_reload_repeat": {
+    "bridge": "0.11",
+    "buffer_index": 1,
+    "exact_match_to_previous_job": true,
+    "job_id": "b9d7e8fcf44a4180b90df3c0e871492e",
+    "rows": 500
+  },
+  "prehistory_before_output": 2500,
+  "qt_smoke": {
+    "indicator_name_visible": true,
+    "interactive_acceptance": false,
+    "returns_render_visually_inspected": true,
+    "rows": 500,
+    "selected_buffer": 1,
+    "tabs": 10
+  },
+  "reference_history_rows": 3000,
+  "regression_suite": {
+    "passed": 72,
+    "seconds": 1.35
+  },
+  "source_declared_numeric_zero_sentinel_counts": {
+    "0": 0,
+    "1": 0
+  },
+  "source_sha256": "799a219d23d5ea29a2d230de050340d0aa9730008862701eb422be47e5e91eff",
+  "symbol": "EURUSD_o",
+  "terminal_build": 6380,
+  "timeframe": "H1",
+  "unused_buffer_3": "declared but never assigned in source; bounded CopyBuffer failure; excluded",
+  "utc_mapping_verified": false,
+  "warmup_rows_per_numeric_bundle": 100,
+  "worker_reload": {
+    "chart": "EURUSD_o,M5",
+    "observed_attach_command": 33021,
+    "permission_states_left_unchanged": {
+      "10239": 0,
+      "10318": 1
+    },
+    "readiness_probe_job_id": "ec2c735569bf460b8cfe99cc385b2512",
+    "readiness_probe_rows": 2,
+    "running_bridge": "0.11",
+    "settings_changed": false,
+    "success": true,
+    "timestamp_utc": "2026-12-09T05:22:23.351735+00:00"
+  }
+}

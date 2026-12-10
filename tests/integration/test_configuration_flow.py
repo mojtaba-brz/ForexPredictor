@@ -1,0 +1,67 @@
+import json
+
+import pytest
+
+from indicator_lab.cli import main
+from indicator_lab.configurations import IndicatorConfiguration, TypedParameter
+from indicator_lab.library import IndicatorDefinition, LibraryStore
+
+
+def catalog(tmp_path):
+    data = tmp_path/'terminal'
+    root = data/'MQL5/Indicators'
+    root.mkdir(parents=True)
+    (data/'MQL5/Files').mkdir()
+    (root/'test.ex5').write_bytes(b'explicit fake binary fixture')
+    store = LibraryStore(tmp_path/'library.sqlite3')
+    row = store.refresh(root)['records'][0]
+    definition = IndicatorDefinition(**{k: row[k] for k in ('schema_version','scope_id','relative_path','binary_sha256')})
+    return data, store, row, definition
+
+
+def test_preset_cli_roundtrip_enforces_enabled_current_binary(tmp_path, capsys):
+    data, store, row, definition = catalog(tmp_path)
+    value = IndicatorConfiguration(definition, (TypedParameter(7, 10),))
+    store.save_configuration(value, 'default')
+    output = tmp_path/'preset.json'
+    base = ['configuration','--database',str(store.path)]
+    assert main([*base,'export','default','--output',str(output)]) == 0
+    assert main([*base,'import',str(output),'--alias','clone']) == 0
+    assert store.load_configuration('clone') == value
+    args = ['enqueue','--terminal-data',str(data),'--symbol','EURUSD','--start','1','--stop','2',
+            '--configuration','clone','--library',str(store.path),'--buffers','2','0','--warmup','0']
+    capsys.readouterr()
+    assert main(args) == 0
+    published = json.loads(capsys.readouterr().out)
+    request = json.loads((data/'MQL5/Files/IndicatorLab/v1/jobs'/published['job_id']/'request.json').read_text())
+    assert request['protocol_version'] == 2 and [b['index'] for b in request['buffers']] == [2,0]
+    store.set_preferences(row['location_id'], enabled=False)
+    assert main(args) == 2
+    store.set_preferences(row['location_id'], enabled=True)
+    (data/'MQL5/Indicators/test.ex5').write_bytes(b'changed binary')
+    assert main(args) == 2
+
+
+def test_typed_editor_load_edit_clone_reset_and_error(tmp_path):
+    from PySide6.QtWidgets import QApplication
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    app = QApplication.instance() or QApplication([])
+    _, store, row, definition = catalog(tmp_path)
+    initial = IndicatorConfiguration(definition, (TypedParameter(7, 10, 'Period'), TypedParameter(1, False, 'Flag')))
+    dialog = ConfigurationDialog(store, row)
+    dialog.set_configuration(initial)
+    dialog.alias.setText('default')
+    dialog.save()
+    dialog.table.item(0,3).setText('20')
+    dialog.table.item(1,3).setText('true')
+    dialog.alias.setText('edited')
+    dialog.save()
+    edited = store.load_configuration('edited')
+    assert edited.parameters[0].value == 20 and edited.parameters[1].value is True
+    assert store.load_configuration('default') == initial
+    dialog.set_configuration(dialog.loaded)
+    assert dialog.current_configuration() == initial
+    dialog.table.item(0,3).setText('not an integer')
+    with pytest.raises(ValueError):
+        dialog.current_configuration()
+    dialog.close()

@@ -1,0 +1,418 @@
+{
+  "alignments": [
+    {
+      "dataset_id": "00954c8b3782a63875271e4201b45ff1c638e9fb36b098b955a7adcbfa4d0e0d",
+      "diagnostics": {
+        "alignment_status_counts": {
+          "available": 240
+        },
+        "buffer_columns": [
+          "buffer_0",
+          "buffer_1"
+        ],
+        "clock_semantics": "MQL5 raw source datetime; broker wall-clock/UTC mapping UNVERIFIED",
+        "gap_count": 2,
+        "indicator_warmup_rows": 0,
+        "inference": "causal alignment only; no statistical or profitability validation",
+        "per_buffer": {
+          "buffer_0": {
+            "missing_in_causal_view": 0,
+            "missing_mapped_raw": 0
+          },
+          "buffer_1": {
+            "missing_in_causal_view": 0,
+            "missing_mapped_raw": 0
+          }
+        },
+        "policy": {
+          "holding": "last_closed",
+          "max_age_seconds": null,
+          "missing_value_policy": "preserve_new_missing",
+          "outside_coverage": "missing",
+          "schema_version": 1
+        },
+        "price_warmup_rows": 0,
+        "rows": 240,
+        "source_coverage_end": 1796810400,
+        "source_gap_count": 3,
+        "source_rows": 100,
+        "source_timeframe": "H4",
+        "synthetic": false,
+        "target_timeframe": "H1",
+        "utc_mapping_verified": false,
+        "warmup_rows": 0
+      },
+      "independent_reference_exact": true,
+      "member_hashes": {
+        "aligned.parquet": "bad80fea7a4151282501fe51cb6134380dc21bf4b3a86031017f80822abcbce7",
+        "alignment.json": "00954c8b3782a63875271e4201b45ff1c638e9fb36b098b955a7adcbfa4d0e0d",
+        "diagnostics.json": "0b9701a9b987d52399ad691ed426d8fdc308793c5475ba23b3d376142f46ee70",
+        "inputs/indicator/COMPLETE": "170a51941538ceb05fb9b75131f8aa9ca4364040e507abce46534b14ff5d9753",
+        "inputs/indicator/data.csv": "8f73cd33883a08d85b7e5450145d5d98d0599df40a376e59749c73a59de5c4b8",
+        "inputs/indicator/manifest.json": "a6be16aecc4aaa20ba4560da349c8c65f5dd9e7c39526e99cf70a17f5e1d53fe",
+        "inputs/price/COMPLETE": "b35c16058e68bf7f53c4b724d22ad0522657db11c72c6d4b5e108b9b2418f5db",
+        "inputs/price/data.csv": "1c6c305f7febfb5c3c357de1a753e6aa22ee64a9c6b20fe9dc09d6085731f808",
+        "inputs/price/manifest.json": "ea45aa8e8cbdc872050cba7e53ddf439beefec2adc434a65fbe8a02b1c358c71"
+      },
+      "name": "timing-hold",
+      "rows": 240
+    },
+    {
+      "dataset_id": "67b58f7026a87e3c7a78586e4a7fd2da26eb4b54168adf5651cf0aef60c6dcda",
+      "diagnostics": {
+        "alignment_status_counts": {
+          "available": 60,
+          "not_source_close": 180
+        },
+        "buffer_columns": [
+          "buffer_0",
+          "buffer_1"
+        ],
+        "clock_semantics": "MQL5 raw source datetime; broker wall-clock/UTC mapping UNVERIFIED",
+        "gap_count": 2,
+        "indicator_warmup_rows": 0,
+        "inference": "causal alignment only; no statistical or profitability validation",
+        "per_buffer": {
+          "buffer_0": {
+            "missing_in_causal_view": 180,
+            "missing_mapped_raw": 180
+          },
+          "buffer_1": {
+            "missing_in_causal_view": 180,
+            "missing_mapped_raw": 180
+          }
+        },
+        "policy": {
+          "holding": "at_close_only",
+          "max_age_seconds": null,
+          "missing_value_policy": "preserve_new_missing",
+          "outside_coverage": "missing",
+          "schema_version": 1
+        },
+        "price_warmup_rows": 0,
+        "rows": 240,
+        "source_coverage_end": 1796810400,
+        "source_gap_count": 3,
+        "source_rows": 100,
+        "source_timeframe": "H4",
+        "synthetic": false,
+        "target_timeframe": "H1",
+        "utc_mapping_verified": false,
+        "warmup_rows": 0
+      },
+      "independent_reference_exact": true,
+      "member_hashes": {
+        "aligned.parquet": "3b1ff88bf67d70d64e1eb83a76ac8b122d824e3b4ff4c7c9764912f84d4fc470",
+        "alignment.json": "67b58f7026a87e3c7a78586e4a7fd2da26eb4b54168adf5651cf0aef60c6dcda",
+        "diagnostics.json": "87b55b7e74653c503070e0db4449cfa5d854444f537a65b03a0e99e20958f685",
+        "inputs/indicator/COMPLETE": "170a51941538ceb05fb9b75131f8aa9ca4364040e507abce46534b14ff5d9753",
+        "inputs/indicator/data.csv": "8f73cd33883a08d85b7e5450145d5d98d0599df40a376e59749c73a59de5c4b8",
+        "inputs/indicator/manifest.json": "a6be16aecc4aaa20ba4560da349c8c65f5dd9e7c39526e99cf70a17f5e1d53fe",
+        "inputs/price/COMPLETE": "b35c16058e68bf7f53c4b724d22ad0522657db11c72c6d4b5e108b9b2418f5db",
+        "inputs/price/data.csv": "1c6c305f7febfb5c3c357de1a753e6aa22ee64a9c6b20fe9dc09d6085731f808",
+        "inputs/price/manifest.json": "ea45aa8e8cbdc872050cba7e53ddf439beefec2adc434a65fbe8a02b1c358c71"
+      },
+      "name": "timing-exact",
+      "rows": 240
+    },
+    {
+      "dataset_id": "642f5e09276dae2dd23109fa18f614057a3082b507d7b34edbc726f8896be6c2",
+      "diagnostics": {
+        "alignment_status_counts": {
+          "available": 120,
+          "stale": 120
+        },
+        "buffer_columns": [
+          "buffer_0",
+          "buffer_1"
+        ],
+        "clock_semantics": "MQL5 raw source datetime; broker wall-clock/UTC mapping UNVERIFIED",
+        "gap_count": 2,
+        "indicator_warmup_rows": 0,
+        "inference": "causal alignment only; no statistical or profitability validation",
+        "per_buffer": {
+          "buffer_0": {
+            "missing_in_causal_view": 120,
+            "missing_mapped_raw": 120
+          },
+          "buffer_1": {
+            "missing_in_causal_view": 120,
+            "missing_mapped_raw": 120
+          }
+        },
+        "policy": {
+          "holding": "last_closed",
+          "max_age_seconds": 3600,
+          "missing_value_policy": "preserve_new_missing",
+          "outside_coverage": "missing",
+          "schema_version": 1
+        },
+        "price_warmup_rows": 0,
+        "rows": 240,
+        "source_coverage_end": 1796810400,
+        "source_gap_count": 3,
+        "source_rows": 100,
+        "source_timeframe": "H4",
+        "synthetic": false,
+        "target_timeframe": "H1",
+        "utc_mapping_verified": false,
+        "warmup_rows": 0
+      },
+      "independent_reference_exact": true,
+      "member_hashes": {
+        "aligned.parquet": "0b609cef8120df78f1e6ff619d11ea58587476f0c5dc0a04bc10b6d20dff75e3",
+        "alignment.json": "642f5e09276dae2dd23109fa18f614057a3082b507d7b34edbc726f8896be6c2",
+        "diagnostics.json": "2fdd5e772ea7418742b30c51c65d9e67e2934b41f2842aa602edbcd2716cc286",
+        "inputs/indicator/COMPLETE": "170a51941538ceb05fb9b75131f8aa9ca4364040e507abce46534b14ff5d9753",
+        "inputs/indicator/data.csv": "8f73cd33883a08d85b7e5450145d5d98d0599df40a376e59749c73a59de5c4b8",
+        "inputs/indicator/manifest.json": "a6be16aecc4aaa20ba4560da349c8c65f5dd9e7c39526e99cf70a17f5e1d53fe",
+        "inputs/price/COMPLETE": "b35c16058e68bf7f53c4b724d22ad0522657db11c72c6d4b5e108b9b2418f5db",
+        "inputs/price/data.csv": "1c6c305f7febfb5c3c357de1a753e6aa22ee64a9c6b20fe9dc09d6085731f808",
+        "inputs/price/manifest.json": "ea45aa8e8cbdc872050cba7e53ddf439beefec2adc434a65fbe8a02b1c358c71"
+      },
+      "name": "timing-age3600",
+      "rows": 240
+    },
+    {
+      "dataset_id": "8b391eebc6235fa20c50c8dc80c9c9dadb2fe33dafcefa9fedcb65168c6bff5f",
+      "diagnostics": {
+        "alignment_status_counts": {
+          "available": 240
+        },
+        "buffer_columns": [
+          "buffer_0",
+          "buffer_1",
+          "buffer_2"
+        ],
+        "clock_semantics": "MQL5 raw source datetime; broker wall-clock/UTC mapping UNVERIFIED",
+        "gap_count": 2,
+        "indicator_warmup_rows": 0,
+        "inference": "causal alignment only; no statistical or profitability validation",
+        "per_buffer": {
+          "buffer_0": {
+            "missing_in_causal_view": 0,
+            "missing_mapped_raw": 0
+          },
+          "buffer_1": {
+            "missing_in_causal_view": 0,
+            "missing_mapped_raw": 0
+          },
+          "buffer_2": {
+            "missing_in_causal_view": 0,
+            "missing_mapped_raw": 0
+          }
+        },
+        "policy": {
+          "holding": "last_closed",
+          "max_age_seconds": null,
+          "missing_value_policy": "preserve_new_missing",
+          "outside_coverage": "missing",
+          "schema_version": 1
+        },
+        "price_warmup_rows": 0,
+        "rows": 240,
+        "source_coverage_end": 1796810400,
+        "source_gap_count": 3,
+        "source_rows": 100,
+        "source_timeframe": "H4",
+        "synthetic": false,
+        "target_timeframe": "H1",
+        "utc_mapping_verified": false,
+        "warmup_rows": 0
+      },
+      "independent_reference_exact": true,
+      "member_hashes": {
+        "aligned.parquet": "4e298647d7eecb05a92a2ba6f8fd63850859de12e2a0d0ac7b708739a5e2fd11",
+        "alignment.json": "8b391eebc6235fa20c50c8dc80c9c9dadb2fe33dafcefa9fedcb65168c6bff5f",
+        "diagnostics.json": "0f0b6c691a8a866911fc5b6666ac722626aa6a1f72736e7bc7571e40cf713cc0",
+        "inputs/indicator/COMPLETE": "7747e5371c5fde4bc95a22d33039b3f6951adaf4b6816f9cc278dfd75dc12c26",
+        "inputs/indicator/data.csv": "70aaa4fe6bd726f79a7291acb0cee3883e17c15019382ca93c1adcee930d8be4",
+        "inputs/indicator/manifest.json": "398f6bf12e88ba06062d11ed5c0244ad1887bf8cfc3219616b859fe70233151b",
+        "inputs/price/COMPLETE": "b35c16058e68bf7f53c4b724d22ad0522657db11c72c6d4b5e108b9b2418f5db",
+        "inputs/price/data.csv": "1c6c305f7febfb5c3c357de1a753e6aa22ee64a9c6b20fe9dc09d6085731f808",
+        "inputs/price/manifest.json": "ea45aa8e8cbdc872050cba7e53ddf439beefec2adc434a65fbe8a02b1c358c71"
+      },
+      "name": "waddah-hold",
+      "rows": 240
+    }
+  ],
+  "bridge_version": "0.14",
+  "date": "2026-12-09",
+  "gui": {
+    "dataset_id": "00954c8b3782a63875271e4201b45ff1c638e9fb36b098b955a7adcbfa4d0e0d",
+    "diagnostics": {
+      "alignment_status_counts": {
+        "available": 240
+      },
+      "buffer_columns": [
+        "buffer_0",
+        "buffer_1"
+      ],
+      "clock_semantics": "MQL5 raw source datetime; broker wall-clock/UTC mapping UNVERIFIED",
+      "gap_count": 2,
+      "indicator_warmup_rows": 0,
+      "inference": "causal alignment only; no statistical or profitability validation",
+      "per_buffer": {
+        "buffer_0": {
+          "missing_in_causal_view": 0,
+          "missing_mapped_raw": 0
+        },
+        "buffer_1": {
+          "missing_in_causal_view": 0,
+          "missing_mapped_raw": 0
+        }
+      },
+      "policy": {
+        "holding": "last_closed",
+        "max_age_seconds": null,
+        "missing_value_policy": "preserve_new_missing",
+        "outside_coverage": "missing",
+        "schema_version": 1
+      },
+      "price_warmup_rows": 0,
+      "rows": 240,
+      "source_coverage_end": 1796810400,
+      "source_gap_count": 3,
+      "source_rows": 100,
+      "source_timeframe": "H4",
+      "synthetic": false,
+      "target_timeframe": "H1",
+      "utc_mapping_verified": false,
+      "warmup_rows": 0
+    },
+    "dialog_sha256": "a37763c5309b75bf3b04a161ee6367a7003de2c1a43d6350d76b599969e15e81",
+    "gui_sha256": "7ab657f39e7f9d59495ab19ce1818117c25563bfad19b89ba39ca83f92488926",
+    "interactive_acceptance": false,
+    "signals": {
+      "configuration_id": "bf8c69b1c90c2f5104c731201855899f16a943b6c0cb6f90f9b454c4c9914324",
+      "conflict_policy": "ambiguous",
+      "dataset_id": "00954c8b3782a63875271e4201b45ff1c638e9fb36b098b955a7adcbfa4d0e0d",
+      "feature_id": "2b003a0d56ec3bf7423bec62ec7bf723a5c2b626bc9bb0be98d3c3b2ba2cb983",
+      "inference": "causal rule trace only; no significance, profitability or trade submission",
+      "missing_policy": "strict unknown propagation; never implicit false",
+      "mode": "state",
+      "n_ambiguous": 0,
+      "n_eligible": 240,
+      "n_known": 240,
+      "n_long": 0,
+      "n_missing": 0,
+      "n_missing_feature": 0,
+      "n_neutral": 240,
+      "n_rows": 240,
+      "n_short": 0,
+      "n_warmup": 0,
+      "signal_id": "eb5501ed2593fe0ebf5edcc94d33489f8ab67bfb333f4c03d741e786b68d99f0"
+    }
+  },
+  "junit_sha256": "c4dc96f774319ed292874a8e21a910049c039ed20f57a53072a3bf93eac1da8d",
+  "limitations": [
+    "source/applied-price handle dependencies still required",
+    "UTC/DST and historical coverage mapping unverified",
+    "no indicator-convergence, statistical, profitability or packaged-release claim",
+    "remaining Phase 2 metadata/profiles/job UI and Phases 3-7 still required"
+  ],
+  "milestone": "Phase 2 fully closed source-to-target alignment",
+  "native_jobs": [
+    {
+      "dataset_id": "002d1de66b7a19c710ede5692895ed4feaf934610d9459b256975b23230b6001",
+      "job_id": "3de6a81573e644ac8fb4f6312405bc0c",
+      "name": "H1 target prices; built-in buffer discarded by alignment",
+      "raw_sha256": "1c6c305f7febfb5c3c357de1a753e6aa22ee64a9c6b20fe9dc09d6085731f808",
+      "rows": 240,
+      "state": "complete",
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "3de6a81573e644ac8fb4f6312405bc0c",
+        "max_attempts": 10,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    {
+      "dataset_id": "70c498d7e5b3c1a3f18ef3025ed4b648c275dc8e925c85a1bee6c72f3940b146",
+      "job_id": "04256d32788044b8859655d73aad1e1f",
+      "name": "H4 opposite-shift and two-source-bar delay",
+      "raw_sha256": "8f73cd33883a08d85b7e5450145d5d98d0599df40a376e59749c73a59de5c4b8",
+      "rows": 100,
+      "state": "complete",
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "04256d32788044b8859655d73aad1e1f",
+        "max_attempts": 10,
+        "protocol_version": 2,
+        "state": "complete"
+      }
+    },
+    {
+      "dataset_id": "4486366cfef175667d32cc12de6ff112bf044379472ff957bdaa98336b2f4a38",
+      "job_id": "b80a7d35a8c94fed928a1044b434f771",
+      "name": "Waddah fast 10 H4, explicit plot/sentinel policy",
+      "raw_sha256": "70aaa4fe6bd726f79a7291acb0cee3883e17c15019382ca93c1adcee930d8be4",
+      "rows": 100,
+      "state": "complete",
+      "status": {
+        "attempt": 2,
+        "detail": "committed data, provenance and SHA-256 checksums",
+        "job_id": "b80a7d35a8c94fed928a1044b434f771",
+        "max_attempts": 10,
+        "protocol_version": 2,
+        "state": "complete"
+      }
+    }
+  ],
+  "reference_hashes": {
+    "reference-h1.parquet": "70db7dec09f7e7181c7ee2a9f6191a845019dc23579e479ae9e26ad7135f88d9",
+    "reference-h4.parquet": "cd01269c6f45be45b4de50401682753058df08a11ab45150f034fb8c7f715e2a"
+  },
+  "regression": {
+    "errors": "0",
+    "failures": "0",
+    "hostname": "ASUS-TUF",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "236",
+    "time": "7.876",
+    "timestamp": "2026-12-09T11:42:51.962417+03:30"
+  },
+  "schema_version": 1,
+  "screenshots": {
+    "mtf-alignment-dialog.png": "a37763c5309b75bf3b04a161ee6367a7003de2c1a43d6350d76b599969e15e81",
+    "mtf-signal-preview.png": "41a701b3c4deb88d35635d0f242890a258a0115e514891e86bf2da98b3bd9650"
+  },
+  "source_hashes": {
+    "src\\indicator_lab\\alignment.py": "4d1ade781d3e4e840d63d88328696d6ed84b0578cd7790afe16dcabb5580d2ce",
+    "src\\indicator_lab\\alignment_gui.py": "1b4e84d3f7b35522247729ebab33cf0e4941e33852a8a86aecd1133adc9adc00",
+    "src\\indicator_lab\\storage.py": "ed2d43089dac0e9363d0f57ddc027e56bceabb1b118d224fa8dab18ddf903271",
+    "src\\indicator_lab\\timing.py": "a5eeb08177c8f3ef586eccd51c74d79bdd082f7d352064fe845346f7dbd22499"
+  },
+  "symbol": "EURUSD_o",
+  "terminal_build": 6380,
+  "waddah_event_summary": {
+    "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+    "conflict_policy": "ambiguous",
+    "dataset_id": "8b391eebc6235fa20c50c8dc80c9c9dadb2fe33dafcefa9fedcb65168c6bff5f",
+    "feature_id": "19b1a5c613e9eb1feb147120490e3976a62f0b91958fec633973f0f8064e4923",
+    "inference": "causal rule trace only; no significance, profitability or trade submission",
+    "missing_policy": "strict unknown propagation; never implicit false",
+    "mode": "event",
+    "n_ambiguous": 0,
+    "n_eligible": 239,
+    "n_known": 239,
+    "n_long": 8,
+    "n_missing": 1,
+    "n_missing_feature": 0,
+    "n_neutral": 227,
+    "n_rows": 240,
+    "n_short": 4,
+    "n_warmup": 0,
+    "signal_id": "7b1635f13ff09ab7f635e8ca7379b8a743fad8b32743f7360ac4887dbe37b9f1"
+  },
+  "waddah_export_hashes": {
+    "preview.png": "2f8c76cff1587d716ab9b6a43b97a5299c8300253e0ca6718b0a8efe52ad8da0",
+    "schemas.json": "14820eac1b5210d65d1d3932a8896b9f9b562a12d2a51d09d932230dc03c982b",
+    "summary.json": "a56c2bb505b3b396d0cd45a27a44530b314291e07ed7eea965ded3667e8c2579",
+    "traces.parquet": "52e49a8cf2dd5af757bdf57c3441f8ed83102ebd64870a1c5fd18a62e85f059d"
+  }
+}

@@ -1,0 +1,582 @@
+{
+  "compile_log_sha256": "81169c749a6fdda9a66b71e524ba64f63632e735fbaa2ca95b5e1fca1961b756",
+  "compile_result": "Result: 0 errors, 0 warnings, 584 ms elapsed, cpu='X64 Regular'",
+  "date": "2026-12-09",
+  "expected_negative": 1,
+  "family_traces": {
+    "colour_index": {
+      "parquet_sha256": "384b58405676c1f88f6ff5a5e9829d85dfb9f5c70d4bc66df5140812efb5ec47",
+      "summary": {
+        "configuration_id": "beb03ea81070e3182288477dbc4b6ce3783f24232938c1fea910fd5deff65caf",
+        "conflict_policy": "ambiguous",
+        "dataset_id": "9c0835ffa61b5f7eb097892fa91dc10a6635342f66d42fc9906f85d5b40d2c6e",
+        "feature_id": "9ea7fed395d84bd2aaf838e17a2f1e46da15ff614117d3c1d28154fa8209882d",
+        "inference": "causal rule trace only; no significance, profitability or trade submission",
+        "missing_policy": "strict unknown propagation; never implicit false",
+        "mode": "state",
+        "n_ambiguous": 0,
+        "n_eligible": 80,
+        "n_known": 80,
+        "n_long": 39,
+        "n_missing": 0,
+        "n_missing_feature": 0,
+        "n_neutral": 2,
+        "n_rows": 80,
+        "n_short": 39,
+        "n_warmup": 0,
+        "signal_id": "8eb8f3f84daa166efc0d89bf737c999be2b41088eef182c5871483318dfa7819"
+      }
+    },
+    "moving_average": {
+      "parquet_sha256": "6aefeaad44d79ad37ee9c0ae8c1af6f050ef218a6df91dfd8cf59e64a5dd1d17",
+      "summary": {
+        "configuration_id": "b716175e5d61d014cd0ac78e7c96b1a1fcd949e59bf914afc574511c996f6164",
+        "conflict_policy": "ambiguous",
+        "dataset_id": "4bb7f3dfe57f48bf449e40c5450d7280906b7d030e657fa97a1cd48aee428da8",
+        "feature_id": "cad56b0af113e8fc348a749276dcf07551cf984bbd366a167a637f1579af5f99",
+        "inference": "causal rule trace only; no significance, profitability or trade submission",
+        "missing_policy": "strict unknown propagation; never implicit false",
+        "mode": "state",
+        "n_ambiguous": 0,
+        "n_eligible": 80,
+        "n_known": 80,
+        "n_long": 41,
+        "n_missing": 0,
+        "n_missing_feature": 0,
+        "n_neutral": 0,
+        "n_rows": 80,
+        "n_short": 39,
+        "n_warmup": 0,
+        "signal_id": "bda1abb1b00cc658111de578cf6deda82f138cc116db823e71b63f13bd8455d7"
+      }
+    },
+    "multi_buffer_bands": {
+      "parquet_sha256": "5f17306df787d9b2d0491aa6e7074344dc9bf7f1aefa3b9c313e569496a7834c",
+      "summary": {
+        "configuration_id": "802f3ecfc39c5e73bb7f4de1a3696ecc6e7d3c1f590508a841f78cccbc2099b2",
+        "conflict_policy": "ambiguous",
+        "dataset_id": "8461e5a548bb99c98e9affdc11b7b2f24507d1775ba61ea8d447dce8b6dd9531",
+        "feature_id": "74ef0f84a11a45df0f75cf3c35db09b15cf128d153a0b6abe6352fddc83e1340",
+        "inference": "causal rule trace only; no significance, profitability or trade submission",
+        "missing_policy": "strict unknown propagation; never implicit false",
+        "mode": "event",
+        "n_ambiguous": 0,
+        "n_eligible": 79,
+        "n_known": 79,
+        "n_long": 0,
+        "n_missing": 1,
+        "n_missing_feature": 0,
+        "n_neutral": 79,
+        "n_rows": 80,
+        "n_short": 0,
+        "n_warmup": 0,
+        "signal_id": "9b9db857907be553fdc24ba9228f00c371516fd2eecc45aebb5b8d8bee47d60a"
+      }
+    },
+    "two_line_crossover": {
+      "parquet_sha256": "a3a3121c084ce6eb2f181a54d650cf54b0e47aa135fbed3e29c12166ee501d40",
+      "summary": {
+        "configuration_id": "f95f5288b47fe7981f56c29ba3ee64eb1df5e5c18dda5f05aba1cb01b6b6fe52",
+        "conflict_policy": "ambiguous",
+        "dataset_id": "bb0429a6a6f4bd69248d09237f898add238aa4fcfbb905b06e1ca0e006912197",
+        "feature_id": "0edce553cf7f37ef593f11f0e992e97bf37bdaf5a9e31af92ccecec23dc4a4af",
+        "inference": "causal rule trace only; no significance, profitability or trade submission",
+        "missing_policy": "strict unknown propagation; never implicit false",
+        "mode": "state",
+        "n_ambiguous": 0,
+        "n_eligible": 79,
+        "n_known": 79,
+        "n_long": 4,
+        "n_missing": 1,
+        "n_missing_feature": 0,
+        "n_neutral": 71,
+        "n_rows": 80,
+        "n_short": 4,
+        "n_warmup": 0,
+        "signal_id": "ab3481f3f4ef35fa7e695f7373b7230c28cb487c1d269cf6a8daf033022a8041"
+      }
+    },
+    "zero_centred_oscillator": {
+      "parquet_sha256": "84e82938fd14198beb70caf14381df06f27e78e90452ea93810e36fafab69d2b",
+      "summary": {
+        "configuration_id": "16675e26e4776a5006a4aa9f4625fb9c37ac96f7a58e05ff2644f771b7f8a1ca",
+        "conflict_policy": "ambiguous",
+        "dataset_id": "6ba72bab770f6c8d19cf4788756bc9f3666ca32f40dea0d97efbc925d776318b",
+        "feature_id": "efdfc00b4ad35a0c5dc463b1f1737f4b6723e4d346c257a48c22d33a4a305486",
+        "inference": "causal rule trace only; no significance, profitability or trade submission",
+        "missing_policy": "strict unknown propagation; never implicit false",
+        "mode": "state",
+        "n_ambiguous": 0,
+        "n_eligible": 80,
+        "n_known": 80,
+        "n_long": 36,
+        "n_missing": 0,
+        "n_missing_feature": 0,
+        "n_neutral": 0,
+        "n_rows": 80,
+        "n_short": 44,
+        "n_warmup": 0,
+        "signal_id": "5f5494dfe13bcf4e3e52410eb084d26b54d05d8d4b6200b80f939a2dc00d5be6"
+      }
+    }
+  },
+  "first_failed_load": {
+    "job_id": "39949569279c4620a4a43d197155a3c0",
+    "name": "Native factory/default descriptor probe",
+    "state": "failed",
+    "status": {
+      "attempt": 10,
+      "detail": "indicator handle unavailable: 4802",
+      "job_id": "39949569279c4620a4a43d197155a3c0",
+      "max_attempts": 10,
+      "protocol_version": 1,
+      "state": "failed"
+    }
+  },
+  "gui": {
+    "boolean_values_remain_typed": true,
+    "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+    "declared_waddah_defaults_match_accepted_native_config": true,
+    "estimate": {
+      "axis_counts": [
+        2,
+        3,
+        2
+      ],
+      "configuration_budget": 12,
+      "execution": "plan only; no MT5 jobs submitted",
+      "planned_configurations": 12,
+      "within_budget": true
+    },
+    "friendly_price_choice_and_reset_verified": true,
+    "interactive_acceptance": false,
+    "members": {
+      "metadata.json": "e885052d597d589ed2ddbde603c860901a40991b0190b4133d4b6942b9a4edd0",
+      "parameter-plan.png": "5b515fd6385470dffd494385b874b593cd841ba0e53e1f82e16e01b153493e59",
+      "plan.json": "7e8bd06392e3127ae6db47c35c49f13b99fdf6a953b2fa8e95304c06a6d7710b",
+      "profile-editor.png": "90462dc978cd3346d08812a9da6e2e1f06f2917159b28366347c419de99903ad"
+    },
+    "metadata_id": "e885052d597d589ed2ddbde603c860901a40991b0190b4133d4b6942b9a4edd0",
+    "no_mt5_jobs_submitted": true,
+    "plan_id": "7e8bd06392e3127ae6db47c35c49f13b99fdf6a953b2fa8e95304c06a6d7710b"
+  },
+  "junit_sha256": "2a4bae7445a4f17b5501107c27722112ea9a3871752de742e7c06f5239346cfd",
+  "library_schema_version": 4,
+  "limitations": [
+    "source-handle graphs and terminal/job GUI controls remain required",
+    "plans do not execute jobs or constitute a full trial registry",
+    "no statistical/profitability/broker-wide/release claim",
+    "Phase 2 remaining work and Phases 3-7 still required"
+  ],
+  "milestone": "Phase 2 explicit input metadata, parameter plans and profile families",
+  "native": {
+    "binary_sha256": "bec79e90b47a9e6ff85d31ad3521b9eb2261734948a0debd7629914bfed1f2ab",
+    "bridge_version": "0.14",
+    "cases": [
+      {
+        "dataset_id": "4f6b8a1386edd1b00b5344a99cf7d429b9da151eca16109a0b2b4589c030a3b3",
+        "declared_factory_values_match_native_defaults": true,
+        "job_id": "ad9dd5f61a2f42d787a5ec7f551060b4",
+        "name": "Native factory/default descriptor probe",
+        "raw_sha256": "fe50db5d46d101230009bc625efdaa4c2ccfff18f32de329a5a2e092192dfdf1",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "ad9dd5f61a2f42d787a5ec7f551060b4",
+          "max_attempts": 10,
+          "protocol_version": 1,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "beb03ea81070e3182288477dbc4b6ce3783f24232938c1fea910fd5deff65caf",
+        "dataset_id": "9c0835ffa61b5f7eb097892fa91dc10a6635342f66d42fc9906f85d5b40d2c6e",
+        "declared_inputs_exact": true,
+        "family": 3,
+        "job_id": "e77828ca0e924254b81109ad4b680241",
+        "max_errors": {
+          "buffer_0": 0.0,
+          "buffer_1": 0.0
+        },
+        "name": "Reference colour index",
+        "observed_color_counts": {
+          "0": 39,
+          "1": 39,
+          "2": 2
+        },
+        "price_code": 1,
+        "raw_sha256": "ae33dd96de9b36303060779e829c5e9859ae9bb0724b61c595b54bd11fd9c8aa",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "e77828ca0e924254b81109ad4b680241",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "b716175e5d61d014cd0ac78e7c96b1a1fcd949e59bf914afc574511c996f6164",
+        "dataset_id": "4bb7f3dfe57f48bf449e40c5450d7280906b7d030e657fa97a1cd48aee428da8",
+        "declared_inputs_exact": true,
+        "family": 0,
+        "job_id": "7e5f7aaa806e433bbe314d407f029492",
+        "max_errors": {
+          "buffer_0": 8.881784197001252e-16
+        },
+        "name": "Reference moving average",
+        "price_code": 1,
+        "raw_sha256": "fe50db5d46d101230009bc625efdaa4c2ccfff18f32de329a5a2e092192dfdf1",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "7e5f7aaa806e433bbe314d407f029492",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "802f3ecfc39c5e73bb7f4de1a3696ecc6e7d3c1f590508a841f78cccbc2099b2",
+        "dataset_id": "8461e5a548bb99c98e9affdc11b7b2f24507d1775ba61ea8d447dce8b6dd9531",
+        "declared_inputs_exact": true,
+        "family": 4,
+        "job_id": "c958830b02a1479db1f06916ae72020b",
+        "max_errors": {
+          "buffer_0": 8.881784197001252e-16,
+          "buffer_1": 1.9118040484045196e-13,
+          "buffer_2": 1.9162449405030202e-13
+        },
+        "name": "Reference multi buffer bands",
+        "price_code": 1,
+        "raw_sha256": "8fdf80d9d0135aff92f300be4f1f1a2c0dd4b2bdb8538bd72713ed37e8ec6623",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "c958830b02a1479db1f06916ae72020b",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "f95f5288b47fe7981f56c29ba3ee64eb1df5e5c18dda5f05aba1cb01b6b6fe52",
+        "dataset_id": "bb0429a6a6f4bd69248d09237f898add238aa4fcfbb905b06e1ca0e006912197",
+        "declared_inputs_exact": true,
+        "family": 2,
+        "job_id": "96a9bad079954fcf92be73c17cd8b6ff",
+        "max_errors": {
+          "buffer_0": 8.881784197001252e-16,
+          "buffer_1": 2.6645352591003757e-15
+        },
+        "name": "Reference two line crossover",
+        "price_code": 1,
+        "raw_sha256": "51acafe45f14c638bb8a626fada80ee9bb2ae795b27bbed208bbe689bcb147d6",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "96a9bad079954fcf92be73c17cd8b6ff",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "16675e26e4776a5006a4aa9f4625fb9c37ac96f7a58e05ff2644f771b7f8a1ca",
+        "dataset_id": "6ba72bab770f6c8d19cf4788756bc9f3666ca32f40dea0d97efbc925d776318b",
+        "declared_inputs_exact": true,
+        "family": 1,
+        "job_id": "6dba006c0a864455aae07d5521940dbb",
+        "max_errors": {
+          "buffer_0": 3.1086244689504383e-15
+        },
+        "name": "Reference zero centred oscillator",
+        "price_code": 1,
+        "raw_sha256": "25f8d3d58a2d350633204871832b248e7d80ee5222abd70ef6437c38cb73523b",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "6dba006c0a864455aae07d5521940dbb",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "636f0ccaff66d955d5f6a3d37d1ead998560fc27d6e4c4a1ef35ec2c858fc85a",
+        "dataset_id": "f6eed5d7071fc7b0a1816c74ade8d7c877231b2d7e9461e63897ed460efdb34a",
+        "declared_inputs_exact": true,
+        "family": 0,
+        "job_id": "10daeb22b66e41208b5d5153093f0ca2",
+        "max_errors": {
+          "buffer_0": 1.3322676295501878e-15
+        },
+        "name": "Reference applied-price 2",
+        "price_code": 2,
+        "raw_sha256": "70bb483168102cb2d927fa5e0dc63c563ce749d1e0b171f5d1b76e340b61402f",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "10daeb22b66e41208b5d5153093f0ca2",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "66d322d145408a9ffdbbb2f55d0a9ab6b56ff2aa378f21a72f556a52e1b4b142",
+        "dataset_id": "bdbfee3e3b2cedc519c0cb12fc32d08ffd968a525803dcd86ec89b3da679520b",
+        "declared_inputs_exact": true,
+        "family": 0,
+        "job_id": "3ee700c7446245249344472f625d398d",
+        "max_errors": {
+          "buffer_0": 5.10702591327572e-15
+        },
+        "name": "Reference applied-price 3",
+        "price_code": 3,
+        "raw_sha256": "c3f3e12780f143f544abcba7844ac95eced931a3b37faf4529f47544949be4a3",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "3ee700c7446245249344472f625d398d",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "f27f66e843bcc537383e8490cebc30a2ae4aa8d302369b4e2b332942c97a64c3",
+        "dataset_id": "0442a4694159a9649d27559a6660a9e8c289932df6171b7776e48929ccf25175",
+        "declared_inputs_exact": true,
+        "family": 0,
+        "job_id": "df7ac112078e4f3689de3e1ad51ed698",
+        "max_errors": {
+          "buffer_0": 4.218847493575595e-15
+        },
+        "name": "Reference applied-price 4",
+        "price_code": 4,
+        "raw_sha256": "aaaff5554460266b7f93e71f8b89997e1cac77e0857be49b043f371c5d5ae48c",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "df7ac112078e4f3689de3e1ad51ed698",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "13a7382a7e0ec251c69d21640f79f9d9cffba66b25865c28cbdbae47f8592be9",
+        "dataset_id": "0f704317e1d0b1c36df61dc95b94172bee6102368a65a900b4b229b16dbdbe9d",
+        "declared_inputs_exact": true,
+        "family": 0,
+        "job_id": "931cc206a0c84c60a318bfd511454913",
+        "max_errors": {
+          "buffer_0": 1.1102230246251565e-15
+        },
+        "name": "Reference applied-price 5",
+        "price_code": 5,
+        "raw_sha256": "0ac106b5a594b2089e8a33141aa38570e0dfad47d023d0e5364de4017b7e3516",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "931cc206a0c84c60a318bfd511454913",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "0cefc72f6ac18124db88ffd01fd28a5930b9a2960c293a66618bbdd219abe963",
+        "dataset_id": "bbe5c8e7c588d7208c15d331445b031b5b8277ec3a484fb9cf2450489d1a61f3",
+        "declared_inputs_exact": true,
+        "family": 0,
+        "job_id": "3366065c33a44f83ba41ea065599057c",
+        "max_errors": {
+          "buffer_0": 2.4424906541753444e-15
+        },
+        "name": "Reference applied-price 6",
+        "price_code": 6,
+        "raw_sha256": "2fb33e5adfcb995e3b433e87484a8b28fc2bb85275e61210af623cba55cbe59a",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "3366065c33a44f83ba41ea065599057c",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "06782f1ab4c168e2199374de6eda85168d51098b76dd1cc1eb50f8d3f6ae24b0",
+        "dataset_id": "630a70bba0243602b5d98728cc71d47aa86f8baa7ead85e73cc7d2b81e08a680",
+        "declared_inputs_exact": true,
+        "family": 0,
+        "job_id": "7c3f9f3f10a64c33921104d1a9bef609",
+        "max_errors": {
+          "buffer_0": 1.7763568394002505e-15
+        },
+        "name": "Reference applied-price 7",
+        "price_code": 7,
+        "raw_sha256": "cb02b17484b99f7bdc6a2c0c88908838d949c23c488a733b0b50635d845116aa",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "7c3f9f3f10a64c33921104d1a9bef609",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "3457e7af6458668184e31f60afc3143ba70928298a2244e7e69dc4aff3cb2820",
+        "dataset_id": "7644aa77e17fba891b602969c1c81c1c94c522aadb2d9c1818194ab83dd8e73a",
+        "declared_inputs_exact": true,
+        "family": 1,
+        "job_id": "69a7b120f9344236bb45c257c09b63ee",
+        "max_errors": {
+          "buffer_0": 0.0
+        },
+        "name": "Reference equal-period oscillator zeros",
+        "price_code": 1,
+        "raw_sha256": "dfff2bbc616b9ee4ccb6c0db3ba39b4570cfad895645eac047a28367e1e1089b",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "69a7b120f9344236bb45c257c09b63ee",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "b2647b6d5d3c7decbc515425f41101e4352e3aa9b5e3a00fb5970bafcc65a929",
+        "dataset_id": "f073e96aa0681b9228a0c8cfca93b7fe6f471e31d175a377365c0dfec0821727",
+        "declared_inputs_exact": true,
+        "family": 4,
+        "job_id": "fff5d8660e654a1c814146c6f97ee0ba",
+        "max_errors": {
+          "buffer_0": 8.881784197001252e-16,
+          "buffer_1": 8.881784197001252e-16,
+          "buffer_2": 8.881784197001252e-16
+        },
+        "name": "Reference zero-width bands",
+        "price_code": 1,
+        "raw_sha256": "4ac575738efb7485d13458d32437876be9669a99b2efaa7e8e20145408c3e44c",
+        "rows": 80,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "fff5d8660e654a1c814146c6f97ee0ba",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      },
+      {
+        "expected_failure": true,
+        "interpretation": "Retained failed auxiliary test; unreadable is not all-missing or proof of absent buffer",
+        "job_id": "987ad93f0fc94b869ea6d1a5159d86c7",
+        "name": "Reference explicit all-missing unused buffer",
+        "state": "failed",
+        "status": {
+          "attempt": 10,
+          "detail": "CopyBuffer incomplete; not proof of absent buffer: index=3, values=-1, expected=80, error=4806",
+          "job_id": "987ad93f0fc94b869ea6d1a5159d86c7",
+          "max_attempts": 10,
+          "protocol_version": 2,
+          "state": "failed"
+        }
+      },
+      {
+        "all_missing_rows": 1,
+        "constant_flag_is_not_finite_value_evidence": true,
+        "dataset_id": "dce1057203a456d31c80ef13d3d2677a87b4208e70730332defc0c3423863473",
+        "job_id": "dd2346c69dee48a38794e284dae14f6a",
+        "name": "Controlled all-missing closed-bar extraction",
+        "raw_sha256": "cb12772035032c6c91f75e926409770de12cc219d2504d0da842889317021ddb",
+        "rows": 1,
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "dd2346c69dee48a38794e284dae14f6a",
+          "max_attempts": 5,
+          "protocol_version": 1,
+          "state": "complete"
+        }
+      }
+    ],
+    "reference_sha256": "2609342cadac9045a5fc747c3eb7441d4ab89d1fc82656851798807f9c7dad1e",
+    "retained_run": "artifacts\\profiles-native-002\\state.json",
+    "schema_version": 1,
+    "source_sha256": "a5100bc41eaf046ef25a33f9db61cf14505c9b9fbf2293757c2f6cbbb84a574a",
+    "success": true,
+    "symbol": "EURUSD_o",
+    "terminal_build": 6380
+  },
+  "native_completed": 15,
+  "navigator_refresh": {
+    "command_caption": "Refresh",
+    "note": "Caller must still verify the requested indicator/job; command dispatch alone is not extraction success.",
+    "observed_command_id": 33416,
+    "refresh_command_sent": true,
+    "settings_changed": false,
+    "timestamp_utc": "2026-12-09T08:39:40.719969+00:00"
+  },
+  "regression": {
+    "errors": "0",
+    "failures": "0",
+    "hostname": "ASUS-TUF",
+    "name": "pytest",
+    "skipped": "0",
+    "tests": "268",
+    "time": "7.981",
+    "timestamp": "2026-12-09T12:30:02.677730+03:30"
+  },
+  "schema_version": 1,
+  "screenshots": {
+    "parameter-plan.png": "5b515fd6385470dffd494385b874b593cd841ba0e53e1f82e16e01b153493e59",
+    "parameter-profile-editor.png": "90462dc978cd3346d08812a9da6e2e1f06f2917159b28366347c419de99903ad"
+  },
+  "source_hashes": {
+    "src\\indicator_lab\\configuration_gui.py": "7846a018765b5159f6ab971ef5f034a524ed84dd430648bc4f52bc0ef9c108f2",
+    "src\\indicator_lab\\input_metadata.py": "c0b7cbddd316beaf0a1630f82943f9fd8045b6d1709ef37f236e2a2b29e26757",
+    "src\\indicator_lab\\parameter_plan_gui.py": "e296e4a4bbf4b4ffaac65a81c37c78b5d047c72b7e0d67d31e46d7b2ae49e364",
+    "src\\indicator_lab\\profile_templates.py": "112337025db8801a772efa106c4aea30f8bffba9e7a52fd4fe0f2323732f5454"
+  },
+  "templates": {
+    "colour_index.json": "38e545ca9a5b91f3f788da1fa8c3dc8cdb6f14757d388a1b90630402e364db6f",
+    "moving_average.json": "686c1165fce6e26bdafc6d7cadb9079dab956950472ce718d3e3e250bb9cfc5b",
+    "multi_buffer_bands.json": "eae5d17efea2259212cc578a37680cb0fa408ce63ce6da2eefa91815d683e5cc",
+    "two_line_crossover.json": "bce9a1b3a1a0fcee35b3b4fe5735766f67b4286783e68fb50962d8c36fb67407",
+    "zero_centred_oscillator.json": "7049893e69de6b509668e66460177384be881e019a50858dca0e56bdad513d91"
+  }
+}

@@ -1,0 +1,1130 @@
+{
+  "fixture_sha256": "a7a276698b95aaa270ab835b20b1c88597e16e54722792533a78f503862013eb",
+  "gui": {
+    "configuration_id": "67c4d25eeef658e4bf98dcba72210c5ad80218651cbb147f663341653c3f6f91",
+    "dataset_id": "e8f54c4195c36545ff34629dd09656c86b57e74eb4ad8ecabfbdae97357ce0cc",
+    "graph_builder_and_clone_verified": true,
+    "interactive_acceptance": false,
+    "known_state_actions": {
+      "long": 80,
+      "short": 0
+    },
+    "members": {
+      "source-editor.png": "033a13b7f258a7fe6fda6c5d820ebd5bf5732c29a2e4a41596342cf3652b1b72",
+      "source-settings.png": "7c7f8c49fbb9f00ba71e4f9cbfffc3414978129762bc45983a2f7b612f9a8d14",
+      "source-signals.png": "6a77702f27aaf4defe54a20b4f03d824ae4f33424bda394e6c3944d7d60f4363"
+    },
+    "no_native_jobs_submitted": true,
+    "root_only_columns_verified": true,
+    "rows": 80
+  },
+  "limitations": [
+    "Build 6380, EURUSD_o H1, source-available fixture only",
+    "Returned selector 8 does not independently identify the parent; effective creation arguments are retained",
+    "Manual short-OnCalculate and upstream timing declarations; no hidden dependency discovery",
+    "No nonzero upstream buffer, shifted/delayed/cross-grid source adapter or custom ordinary integer handles",
+    "Other built-in signatures have a dispatch path but are not individually validated",
+    "Graph parameter axes and interactive/package acceptance remain pending"
+  ],
+  "native": {
+    "cases": [
+      {
+        "configuration_id": "143f38ca4baf4bec807b0f8bfe4f586535f077b461ccd834b8b069ddef222b4c",
+        "dataset_id": "d9b3c770e9d440a9a467e1e6ea7678de0621f781ea7c44aa3973d0d167f92e06",
+        "handle_cleanup": [
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          }
+        ],
+        "import_reloaded": true,
+        "job_id": "e790df61e23640728263a07a58fd656d",
+        "maximum_absolute_error": 0.0,
+        "name": "Source median price",
+        "raw_sha256": "8b5149cc6db224b066eb07c6faf49f1c7585184a2e53034921b48e0b216c0c32",
+        "rows": 80,
+        "source_nodes": [
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 5
+              }
+            ],
+            "handle": 10,
+            "indicator_type": "CUSTOM",
+            "node": 0,
+            "typed_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 5
+              }
+            ]
+          }
+        ],
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "e790df61e23640728263a07a58fd656d",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "67c4d25eeef658e4bf98dcba72210c5ad80218651cbb147f663341653c3f6f91",
+        "dataset_id": "e8f54c4195c36545ff34629dd09656c86b57e74eb4ad8ecabfbdae97357ce0cc",
+        "handle_cleanup": [
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 11,
+            "success": true
+          },
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          }
+        ],
+        "import_reloaded": true,
+        "job_id": "b05bde79382a49dc996d942dc94aa4c8",
+        "maximum_absolute_error": 3.108624468950438e-14,
+        "name": "Source SMA 3",
+        "raw_sha256": "2f8a68f4397a7feba8171e52c993f531119a1c63ef071e507eb49a86f9b2f6f3",
+        "rows": 80,
+        "source_nodes": [
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 7,
+                "position": 0,
+                "value": 3
+              },
+              {
+                "mql_type": 7,
+                "position": 1,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 2,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 1
+              }
+            ],
+            "handle": 10,
+            "indicator_type": "MA",
+            "node": 0,
+            "typed_parameters": [
+              {
+                "mql_type": 7,
+                "position": 0,
+                "value": 3
+              },
+              {
+                "mql_type": 7,
+                "position": 1,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 2,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 1
+              }
+            ]
+          },
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 10
+              }
+            ],
+            "handle": 11,
+            "indicator_type": "CUSTOM",
+            "node": 1,
+            "typed_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 8
+              }
+            ]
+          }
+        ],
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "b05bde79382a49dc996d942dc94aa4c8",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "67c4d25eeef658e4bf98dcba72210c5ad80218651cbb147f663341653c3f6f91",
+        "dataset_id": "d26f550fe21da180fbe2c3b160fb9344907dd4bdd1b558a4c75050a9e5e26a91",
+        "handle_cleanup": [
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 12,
+            "success": true
+          },
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          }
+        ],
+        "import_reloaded": true,
+        "job_id": "6c29f29dcbf7446db3057f82a8af058d",
+        "maximum_absolute_error": 3.108624468950438e-14,
+        "name": "Source SMA 3 repeat",
+        "raw_sha256": "2f8a68f4397a7feba8171e52c993f531119a1c63ef071e507eb49a86f9b2f6f3",
+        "rows": 80,
+        "source_nodes": [
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 7,
+                "position": 0,
+                "value": 3
+              },
+              {
+                "mql_type": 7,
+                "position": 1,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 2,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 1
+              }
+            ],
+            "handle": 10,
+            "indicator_type": "MA",
+            "node": 0,
+            "typed_parameters": [
+              {
+                "mql_type": 7,
+                "position": 0,
+                "value": 3
+              },
+              {
+                "mql_type": 7,
+                "position": 1,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 2,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 1
+              }
+            ]
+          },
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 10
+              }
+            ],
+            "handle": 12,
+            "indicator_type": "CUSTOM",
+            "node": 1,
+            "typed_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 8
+              }
+            ]
+          }
+        ],
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "6c29f29dcbf7446db3057f82a8af058d",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "c44e85f238635feb339ee277aec0b1d64c755902c2aa613b53d4487115fb6be5",
+        "dataset_id": "2f07beb643cfaf5b43e830fbb19fc1a5c0d0e62602c45e25bbd30fad490ff5b5",
+        "handle_cleanup": [
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 13,
+            "success": true
+          },
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          }
+        ],
+        "import_reloaded": true,
+        "job_id": "fec077cba59d41679eaa0949e74fd0dd",
+        "maximum_absolute_error": 0.0,
+        "name": "Source custom affine",
+        "raw_sha256": "c33541b3d3a4f936538d4c2ea1d15b71ef145d926ac39b16f4da1631e23cb71e",
+        "rows": 80,
+        "source_nodes": [
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 1
+              }
+            ],
+            "handle": 10,
+            "indicator_type": "CUSTOM",
+            "node": 0,
+            "typed_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 1
+              }
+            ]
+          },
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 3
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 2
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 10
+              }
+            ],
+            "handle": 13,
+            "indicator_type": "CUSTOM",
+            "node": 1,
+            "typed_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 3
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 2
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 8
+              }
+            ]
+          }
+        ],
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "fec077cba59d41679eaa0949e74fd0dd",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "complete"
+        }
+      },
+      {
+        "configuration_id": "bf1fb27a49c2f6f51198bbb3512ca091ec8591af2266e8fc2e0e93c5c1aefb48",
+        "dataset_id": "f0016201601010a27190d94a2822d48beef1a7fac4de9567e7fa435c51d244cd",
+        "handle_cleanup": [
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 15,
+            "success": true
+          },
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 14,
+            "success": true
+          },
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          }
+        ],
+        "import_reloaded": true,
+        "job_id": "bb07c5162dbc4e44bb894f93260de46c",
+        "maximum_absolute_error": 2.0872192862952943e-14,
+        "name": "Source nested SMA",
+        "raw_sha256": "027ddcccd2d125145ed3d8549cc7cbc390ca339e0e961432c2c88e4fb474abe7",
+        "rows": 80,
+        "source_nodes": [
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 7,
+                "position": 0,
+                "value": 3
+              },
+              {
+                "mql_type": 7,
+                "position": 1,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 2,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 1
+              }
+            ],
+            "handle": 10,
+            "indicator_type": "MA",
+            "node": 0,
+            "typed_parameters": [
+              {
+                "mql_type": 7,
+                "position": 0,
+                "value": 3
+              },
+              {
+                "mql_type": 7,
+                "position": 1,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 2,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 1
+              }
+            ]
+          },
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 7,
+                "position": 0,
+                "value": 5
+              },
+              {
+                "mql_type": 7,
+                "position": 1,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 2,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 10
+              }
+            ],
+            "handle": 14,
+            "indicator_type": "MA",
+            "node": 1,
+            "typed_parameters": [
+              {
+                "mql_type": 7,
+                "position": 0,
+                "value": 5
+              },
+              {
+                "mql_type": 7,
+                "position": 1,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 2,
+                "value": 0
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 8
+              }
+            ]
+          },
+          {
+            "effective_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 14
+              }
+            ],
+            "handle": 15,
+            "indicator_type": "CUSTOM",
+            "node": 2,
+            "typed_parameters": [
+              {
+                "mql_type": 14,
+                "position": 0,
+                "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceSource"
+              },
+              {
+                "mql_type": 13,
+                "position": 1,
+                "value": 2
+              },
+              {
+                "mql_type": 13,
+                "position": 2,
+                "value": 1
+              },
+              {
+                "mql_type": 7,
+                "position": 3,
+                "value": 8
+              }
+            ]
+          }
+        ],
+        "state": "complete",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "bb07c5162dbc4e44bb894f93260de46c",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "complete"
+        }
+      },
+      {
+        "handle_cleanup": [
+          {
+            "attempt": 1,
+            "error": 0,
+            "handle": 11,
+            "success": true
+          },
+          {
+            "attempt": 1,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          },
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 11,
+            "success": true
+          },
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          }
+        ],
+        "job_id": "8b2e007bf10b481dacce1f0ec71fbc26",
+        "name": "Source invalid signature",
+        "state": "failed",
+        "status": {
+          "attempt": 2,
+          "detail": "source node 1 returned input count/type differs",
+          "job_id": "8b2e007bf10b481dacce1f0ec71fbc26",
+          "max_attempts": 2,
+          "protocol_version": 3,
+          "state": "failed"
+        }
+      },
+      {
+        "handle_cleanup": [
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 16,
+            "success": true
+          },
+          {
+            "attempt": 2,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          }
+        ],
+        "job_id": "6395143d87b548448dbba5ceda2da586",
+        "name": "Source bad buffer",
+        "state": "failed",
+        "status": {
+          "attempt": 2,
+          "detail": "CopyBuffer incomplete; not proof of absent buffer: index=3, values=-1, expected=80, error=4806",
+          "job_id": "6395143d87b548448dbba5ceda2da586",
+          "max_attempts": 2,
+          "protocol_version": 3,
+          "state": "failed"
+        }
+      },
+      {
+        "handle_cleanup": [
+          {
+            "attempt": 1,
+            "error": 0,
+            "handle": 17,
+            "success": true
+          },
+          {
+            "attempt": 1,
+            "error": 0,
+            "handle": 10,
+            "success": true
+          }
+        ],
+        "job_id": "e1df86f36dd44214b6386ca0edd97f38",
+        "name": "Source active cancellation",
+        "state": "cancelled",
+        "status": {
+          "attempt": 1,
+          "detail": "cancel requested",
+          "job_id": "e1df86f36dd44214b6386ca0edd97f38",
+          "max_attempts": 30,
+          "protocol_version": 3,
+          "state": "cancelled"
+        }
+      },
+      {
+        "dataset_id": "1caa3f620f0e1d2abf25d2292eb95886b0ea04a452e841fcc1418e6d05d975e6",
+        "job_id": "83f81dc6fe334f66a6a02e5435116a9c",
+        "name": "Protocol 2 after source cleanup",
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "83f81dc6fe334f66a6a02e5435116a9c",
+          "max_attempts": 5,
+          "protocol_version": 2,
+          "state": "complete"
+        }
+      }
+    ],
+    "fixture_sha256": "a7a276698b95aaa270ab835b20b1c88597e16e54722792533a78f503862013eb",
+    "schema_version": 1,
+    "success": true
+  },
+  "pre_calculation_negatives": {
+    "cases": [
+      {
+        "job_id": "5a3673aa17f54355b79e62de04dac315",
+        "name": "source_checksum_mismatch",
+        "rejected_before_calculation": true,
+        "state": "prepared",
+        "status": {
+          "attempt": 0,
+          "detail": "invalid source DAG, hashes, inputs or bounds",
+          "job_id": "5a3673aa17f54355b79e62de04dac315",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "failed"
+        }
+      },
+      {
+        "job_id": "6635829f17954cdaa380e8b99270f84c",
+        "name": "source_self_cycle",
+        "rejected_before_calculation": true,
+        "state": "prepared",
+        "status": {
+          "attempt": 0,
+          "detail": "invalid source DAG, hashes, inputs or bounds",
+          "job_id": "6635829f17954cdaa380e8b99270f84c",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "failed"
+        }
+      },
+      {
+        "job_id": "93bf783ddef34746b73511ac41df7b83",
+        "name": "nonzero_source_buffer",
+        "rejected_before_calculation": true,
+        "state": "prepared",
+        "status": {
+          "attempt": 0,
+          "detail": "invalid source DAG, hashes, inputs or bounds",
+          "job_id": "93bf783ddef34746b73511ac41df7b83",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "failed"
+        }
+      },
+      {
+        "job_id": "f17541adf402414dbcbaf9a2fc3b60d1",
+        "name": "unknown_native_type",
+        "rejected_before_calculation": true,
+        "state": "prepared",
+        "status": {
+          "attempt": 0,
+          "detail": "invalid source DAG, hashes, inputs or bounds",
+          "job_id": "f17541adf402414dbcbaf9a2fc3b60d1",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "failed"
+        }
+      },
+      {
+        "job_id": "297990adbcf84888b1c965c65bb06e92",
+        "name": "cross_program_custom_integer",
+        "rejected_before_calculation": true,
+        "state": "prepared",
+        "status": {
+          "attempt": 0,
+          "detail": "invalid source DAG, hashes, inputs or bounds",
+          "job_id": "297990adbcf84888b1c965c65bb06e92",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "failed"
+        }
+      },
+      {
+        "job_id": "8118526ac42d49e2b71537af939f72b2",
+        "name": "shifted_upstream_ma",
+        "rejected_before_calculation": true,
+        "state": "prepared",
+        "status": {
+          "attempt": 0,
+          "detail": "invalid source DAG, hashes, inputs or bounds",
+          "job_id": "8118526ac42d49e2b71537af939f72b2",
+          "max_attempts": 5,
+          "protocol_version": 3,
+          "state": "failed"
+        }
+      }
+    ],
+    "success": true
+  },
+  "schema_version": 1,
+  "statistical_validation_claimed": false,
+  "success": true,
+  "typed_graph": {
+    "all_primitive_types_verified": true,
+    "configuration_id": "0586b85487f2e9e29b60fb8107637586b5a4f9f63e03ad98463559e4c5b3876a",
+    "dataset_id": "2ea9dfec018fd732f0d2a1ee58174fafdb866661275dc37510a2d10b0c19690d",
+    "handle_cleanup": [
+      {
+        "attempt": 2,
+        "error": 0,
+        "handle": 10,
+        "success": true
+      }
+    ],
+    "job_id": "89dc046393b8429e9e02f3b9af77055b",
+    "raw_sha256": "07473f22d0ea8026497f20f1afd69d3acaa2c00f8d5b302292509ad62284494d",
+    "rows": 80,
+    "signed_color_creation_and_unsigned_return_verified": true,
+    "source_nodes": [
+      {
+        "effective_parameters": [
+          {
+            "mql_type": 14,
+            "position": 0,
+            "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceTyped"
+          },
+          {
+            "mql_type": 1,
+            "position": 1,
+            "value": 1
+          },
+          {
+            "mql_type": 2,
+            "position": 2,
+            "value": -128
+          },
+          {
+            "mql_type": 3,
+            "position": 3,
+            "value": 255
+          },
+          {
+            "mql_type": 4,
+            "position": 4,
+            "value": -32768
+          },
+          {
+            "mql_type": 5,
+            "position": 5,
+            "value": 65535
+          },
+          {
+            "mql_type": 6,
+            "position": 6,
+            "value": -1
+          },
+          {
+            "mql_type": 7,
+            "position": 7,
+            "value": -7
+          },
+          {
+            "mql_type": 8,
+            "position": 8,
+            "value": 4294967295
+          },
+          {
+            "mql_type": 9,
+            "position": 9,
+            "value": 1796790000
+          },
+          {
+            "mql_type": 10,
+            "position": 10,
+            "value": -9223372036854775808
+          },
+          {
+            "mql_type": 11,
+            "position": 11,
+            "value": 18446744073709551615
+          },
+          {
+            "mql_type": 12,
+            "position": 12,
+            "value": 1.100000023841858
+          },
+          {
+            "mql_type": 13,
+            "position": 13,
+            "value": 1.75
+          },
+          {
+            "mql_type": 14,
+            "position": 14,
+            "value": "comma, quote\" slash\\\n\t\b \u03a9 \u0641"
+          },
+          {
+            "mql_type": 7,
+            "position": 15,
+            "value": 5
+          }
+        ],
+        "handle": 10,
+        "indicator_type": "CUSTOM",
+        "node": 0,
+        "typed_parameters": [
+          {
+            "mql_type": 14,
+            "position": 0,
+            "value": "\\Indicators\\Shared Projects\\ForexPredictor\\mt5\\ReferenceTyped"
+          },
+          {
+            "mql_type": 1,
+            "position": 1,
+            "value": 1
+          },
+          {
+            "mql_type": 2,
+            "position": 2,
+            "value": -128
+          },
+          {
+            "mql_type": 3,
+            "position": 3,
+            "value": 255
+          },
+          {
+            "mql_type": 4,
+            "position": 4,
+            "value": -32768
+          },
+          {
+            "mql_type": 5,
+            "position": 5,
+            "value": 65535
+          },
+          {
+            "mql_type": 8,
+            "position": 6,
+            "value": 4294967295
+          },
+          {
+            "mql_type": 7,
+            "position": 7,
+            "value": -7
+          },
+          {
+            "mql_type": 8,
+            "position": 8,
+            "value": 4294967295
+          },
+          {
+            "mql_type": 10,
+            "position": 9,
+            "value": 1796790000
+          },
+          {
+            "mql_type": 10,
+            "position": 10,
+            "value": -9223372036854775808
+          },
+          {
+            "mql_type": 11,
+            "position": 11,
+            "value": 18446744073709551615
+          },
+          {
+            "mql_type": 13,
+            "position": 12,
+            "value": 1.100000023841858
+          },
+          {
+            "mql_type": 13,
+            "position": 13,
+            "value": 1.75
+          },
+          {
+            "mql_type": 14,
+            "position": 14,
+            "value": "comma, quote\" slash\\\n\t\b \u03a9 \u0641"
+          },
+          {
+            "mql_type": 7,
+            "position": 15,
+            "value": 5
+          }
+        ]
+      }
+    ],
+    "status": {
+      "attempt": 2,
+      "detail": "committed data, provenance and SHA-256 checksums",
+      "job_id": "89dc046393b8429e9e02f3b9af77055b",
+      "max_attempts": 5,
+      "protocol_version": 3,
+      "state": "complete"
+    },
+    "success": true
+  },
+  "verification_published_native_jobs": false,
+  "waddah_regression": {
+    "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+    "dataset_id": "c357ab9febc3965c057f2fc570356a2cc26500300e7170c95342fe62e4b40d9f",
+    "exact_columns": [
+      "bar_open_timestamp",
+      "decision_timestamp",
+      "open",
+      "high",
+      "low",
+      "close",
+      "tick_volume",
+      "real_volume",
+      "spread_points",
+      "buffer_0",
+      "buffer_1",
+      "buffer_2",
+      "is_warmup"
+    ],
+    "job_id": "f00ea744a5e34ba080693e8bcb53a234",
+    "raw_sha256": "af06dc1cab01e5bef0865689a93099c7b13f8b10ea3b2ca701e5e6904c2315b9",
+    "reference_job": "a3b43340926844729df5cd08dce5b1e3",
+    "rows": 500,
+    "status": {
+      "attempt": 2,
+      "detail": "committed data, provenance and SHA-256 checksums",
+      "job_id": "f00ea744a5e34ba080693e8bcb53a234",
+      "max_attempts": 3,
+      "protocol_version": 2,
+      "state": "complete"
+    },
+    "success": true
+  },
+  "worker_sha256": "28dd9fe115954204eff5d788ae97cae4a295362ce319fe6c8e5075a0c126ad3a"
+}

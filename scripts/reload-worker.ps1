@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$Chart,
-    [string]$ExpectedBridge = '0.11',
+    [string]$ExpectedBridge = '0.16',
     [switch]$AttachOnly
 )
 $ErrorActionPreference = 'Stop'
@@ -19,6 +19,13 @@ if (-not (Test-Path -LiteralPath $uiTools)) {
 }
 $runId = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 $report = Join-Path $projectRoot ('artifacts\worker-ui\' + $runId + '.json')
+$refreshReport = Join-Path $projectRoot ('artifacts\worker-ui\' + $runId + '-navigator.json')
+$refreshArguments = @(
+    (Join-Path $PSScriptRoot 'refresh_mt5_navigator.py'),
+    '--terminal-data', $mqlDirectory.Parent.FullName, '--output', $refreshReport
+)
+& $labPython @refreshArguments
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $arguments = @(
     (Join-Path $PSScriptRoot 'attach_mt5_worker.py'),
     '--terminal-data', $mqlDirectory.Parent.FullName,

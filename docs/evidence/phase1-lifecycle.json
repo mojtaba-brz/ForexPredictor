@@ -1,0 +1,412 @@
+{
+  "compilation": {
+    "build": 6380,
+    "elapsed_ms": 526,
+    "errors": 0,
+    "source": "mt5/ReferenceMissing.mq5",
+    "source_sha256": "392e0ca4554a3d7b792878ff0b47d17dcfd265a3f5afd284903275e2f6bd13ce",
+    "warnings": 0
+  },
+  "data_window_native_comparison": {
+    "all_fixture_codes_compared": true,
+    "chart": "EURUSD_o,H1",
+    "display_precision_absolute_tolerance": 5.0001e-07,
+    "manual_visual_review_pending": true,
+    "mouse_clicks": 0,
+    "samples": [
+      {
+        "displayed_rows": {
+          "Close": "1.08668",
+          "Date": "2026.12.08",
+          "EURUSD_o,H1": "",
+          "High": "1.08696",
+          "Indicator window 1": "",
+          "Indicator window 2": "",
+          "Low": "1.08633",
+          "MACD": "-0.000879",
+          "Open": "1.08634",
+          "Reference missing/zero/sentinel": "",
+          "Signal Line": "-0.003618",
+          "Spread": "0",
+          "Tick Volume": "1934",
+          "Time": "22:00",
+          "Volume": "0"
+        },
+        "fixture_code": 2,
+        "ohlc_and_reference_match": true,
+        "screenshot": "data-window-1796767200.png",
+        "source_timestamp": 1796767200,
+        "waddah_match_at_display_precision": true,
+        "x": 21
+      },
+      {
+        "displayed_rows": {
+          "Close": "1.08635",
+          "Date": "2026.12.08",
+          "EURUSD_o,H1": "",
+          "High": "1.08667",
+          "Indicator window 1": "",
+          "Indicator window 2": "",
+          "Low": "1.08623",
+          "MACD": "-0.001871",
+          "Open": "1.08667",
+          "Reference missing/zero/sentinel": "1.08635",
+          "Signal Line": "-0.003512",
+          "Spread": "0",
+          "Tick Volume": "1125",
+          "Time": "23:00",
+          "Volume": "0"
+        },
+        "fixture_code": 3,
+        "ohlc_and_reference_match": true,
+        "screenshot": "data-window-1796770800.png",
+        "source_timestamp": 1796770800,
+        "waddah_match_at_display_precision": true,
+        "x": 27
+      },
+      {
+        "displayed_rows": {
+          "Close": "1.08631",
+          "Date": "2026.12.09",
+          "EURUSD_o,H1": "",
+          "High": "1.08645",
+          "Indicator window 1": "",
+          "Indicator window 2": "",
+          "Low": "1.08618",
+          "MACD": "-0.002208",
+          "Open": "1.08635",
+          "Reference missing/zero/sentinel": "-1.08631",
+          "Signal Line": "-0.003493",
+          "Spread": "0",
+          "Tick Volume": "489",
+          "Time": "00:00",
+          "Volume": "0"
+        },
+        "fixture_code": 4,
+        "ohlc_and_reference_match": true,
+        "screenshot": "data-window-1796774400.png",
+        "source_timestamp": 1796774400,
+        "waddah_match_at_display_precision": true,
+        "x": 33
+      },
+      {
+        "displayed_rows": {
+          "Close": "1.08652",
+          "Date": "2026.12.09",
+          "EURUSD_o,H1": "",
+          "High": "1.08670",
+          "Indicator window 1": "",
+          "Indicator window 2": "",
+          "Low": "1.08622",
+          "MACD": "-0.000746",
+          "Open": "1.08625",
+          "Reference missing/zero/sentinel": "",
+          "Signal Line": "-0.003492",
+          "Spread": "0",
+          "Tick Volume": "720",
+          "Time": "01:00",
+          "Volume": "0"
+        },
+        "fixture_code": 0,
+        "ohlc_and_reference_match": true,
+        "screenshot": "data-window-1796778000.png",
+        "source_timestamp": 1796778000,
+        "waddah_match_at_display_precision": true,
+        "x": 45
+      },
+      {
+        "displayed_rows": {
+          "Close": "1.08619",
+          "Date": "2026.12.09",
+          "EURUSD_o,H1": "",
+          "High": "1.08668",
+          "Indicator window 1": "",
+          "Indicator window 2": "",
+          "Low": "1.08570",
+          "MACD": "-0.003247",
+          "Open": "1.08652",
+          "Reference missing/zero/sentinel": "0.00000",
+          "Signal Line": "-0.003488",
+          "Spread": "0",
+          "Tick Volume": "1754",
+          "Time": "02:00",
+          "Volume": "0"
+        },
+        "fixture_code": 1,
+        "ohlc_and_reference_match": true,
+        "screenshot": "data-window-1796781600.png",
+        "source_timestamp": 1796781600,
+        "waddah_match_at_display_precision": true,
+        "x": 51
+      },
+      {
+        "displayed_rows": {
+          "Close": "1.08668",
+          "Date": "2026.12.09",
+          "EURUSD_o,H1": "",
+          "High": "1.08678",
+          "Indicator window 1": "",
+          "Indicator window 2": "",
+          "Low": "1.08589",
+          "MACD": "-0.000329",
+          "Open": "1.08620",
+          "Reference missing/zero/sentinel": "",
+          "Signal Line": "-0.003491",
+          "Spread": "0",
+          "Tick Volume": "3058",
+          "Time": "03:00",
+          "Volume": "0"
+        },
+        "fixture_code": 2,
+        "ohlc_and_reference_match": true,
+        "screenshot": "data-window-1796785200.png",
+        "source_timestamp": 1796785200,
+        "waddah_match_at_display_precision": true,
+        "x": 57
+      },
+      {
+        "displayed_rows": {
+          "Close": "1.08681",
+          "Date": "2026.12.09",
+          "EURUSD_o,H1": "",
+          "High": "1.08682",
+          "Indicator window 1": "",
+          "Indicator window 2": "",
+          "Low": "1.08633",
+          "MACD": "-0.000897",
+          "Open": "1.08668",
+          "Reference missing/zero/sentinel": "1.08681",
+          "Signal Line": "-0.003414",
+          "Spread": "0",
+          "Tick Volume": "2159",
+          "Time": "04:00",
+          "Volume": "0"
+        },
+        "fixture_code": 3,
+        "ohlc_and_reference_match": true,
+        "screenshot": "data-window-1796788800.png",
+        "source_timestamp": 1796788800,
+        "waddah_match_at_display_precision": true,
+        "x": 69
+      },
+      {
+        "displayed_rows": {
+          "Close": "1.08622",
+          "Date": "2026.12.09",
+          "EURUSD_o,H1": "",
+          "High": "1.08698",
+          "Indicator window 1": "",
+          "Indicator window 2": "",
+          "Low": "1.08616",
+          "MACD": "-0.003635",
+          "Open": "1.08681",
+          "Reference missing/zero/sentinel": "-1.08622",
+          "Signal Line": "-0.003414",
+          "Spread": "0",
+          "Tick Volume": "1523",
+          "Time": "05:00",
+          "Volume": "0"
+        },
+        "fixture_code": 4,
+        "ohlc_and_reference_match": true,
+        "screenshot": "data-window-1796792400.png",
+        "source_timestamp": 1796792400,
+        "waddah_match_at_display_precision": true,
+        "x": 75
+      }
+    ],
+    "skipped": [],
+    "utc_mapping_verified": false
+  },
+  "lifecycle_run": {
+    "jobs": [
+      {
+        "case": "missing_zero_negative_custom_sentinel",
+        "exact_rates_and_values": true,
+        "missing_rows": 16,
+        "negative_close_rows": 16,
+        "positive_close_rows": 16,
+        "preserved_custom_sentinel_rows": 16,
+        "request": {
+          "buffer_index": 0,
+          "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+          "indicator_sha256": "2f85cd4c70cc3fdb7a4e656453bdc0a2e80813ecb3026731e3db555df65c6352",
+          "job_id": "cf47633288514d78962e5f6f046c9837",
+          "kind": "custom_default",
+          "ma_period": 14,
+          "max_attempts": 3,
+          "protocol_version": 1,
+          "start": 1796338800,
+          "stop": 1796796000,
+          "symbol": "EURUSD_o",
+          "terminal_id": "dd8bfc17576a8531",
+          "timeframe": "H1",
+          "warmup_rows": 0
+        },
+        "rows": 80,
+        "status": {
+          "attempt": 2,
+          "detail": "committed data, provenance and SHA-256 checksums",
+          "job_id": "cf47633288514d78962e5f6f046c9837",
+          "max_attempts": 3,
+          "protocol_version": 1,
+          "state": "complete"
+        },
+        "valid_zero_rows": 16
+      },
+      {
+        "case": "known_invalid_buffer",
+        "request": {
+          "buffer_index": 1,
+          "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+          "indicator_sha256": "2f85cd4c70cc3fdb7a4e656453bdc0a2e80813ecb3026731e3db555df65c6352",
+          "job_id": "6c13d83ba42943afb8e65a5c7042bc0d",
+          "kind": "custom_default",
+          "ma_period": 14,
+          "max_attempts": 2,
+          "protocol_version": 1,
+          "start": 1796338800,
+          "stop": 1796796000,
+          "symbol": "EURUSD_o",
+          "terminal_id": "dd8bfc17576a8531",
+          "timeframe": "H1",
+          "warmup_rows": 0
+        },
+        "status": {
+          "attempt": 2,
+          "detail": "CopyTime/CopyBuffer incomplete; not proof of absent buffer: times=80, values=-1, expected=80, error=4806",
+          "job_id": "6c13d83ba42943afb8e65a5c7042bc0d",
+          "max_attempts": 2,
+          "protocol_version": 1,
+          "state": "failed"
+        },
+        "usable_partial_bundle": false
+      },
+      {
+        "case": "unavailable_symbol",
+        "request": {
+          "buffer_index": 0,
+          "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+          "indicator_sha256": "2f85cd4c70cc3fdb7a4e656453bdc0a2e80813ecb3026731e3db555df65c6352",
+          "job_id": "33cb5c02c5e94a73b1c919aef67b89cf",
+          "kind": "custom_default",
+          "ma_period": 14,
+          "max_attempts": 2,
+          "protocol_version": 1,
+          "start": 1796338800,
+          "stop": 1796796000,
+          "symbol": "IndicatorLab_NONEXISTENT_34ce466e",
+          "terminal_id": "dd8bfc17576a8531",
+          "timeframe": "H1",
+          "warmup_rows": 0
+        },
+        "status": {
+          "attempt": 2,
+          "detail": "SymbolSelect failed: 4305",
+          "job_id": "33cb5c02c5e94a73b1c919aef67b89cf",
+          "max_attempts": 2,
+          "protocol_version": 1,
+          "state": "failed"
+        },
+        "usable_partial_bundle": false
+      },
+      {
+        "case": "timeout_retention_and_active_cancellation",
+        "live_waiting_status": {
+          "attempt": 1,
+          "detail": "indicator calculation pending: 4806",
+          "job_id": "2964bf6ba8df4ba4bf06b723df4e2d44",
+          "max_attempts": 30,
+          "protocol_version": 1,
+          "state": "waiting_history"
+        },
+        "observation_timeout_retained_original_job": true,
+        "request": {
+          "buffer_index": 1,
+          "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+          "indicator_sha256": "2f85cd4c70cc3fdb7a4e656453bdc0a2e80813ecb3026731e3db555df65c6352",
+          "job_id": "2964bf6ba8df4ba4bf06b723df4e2d44",
+          "kind": "custom_default",
+          "ma_period": 14,
+          "max_attempts": 30,
+          "protocol_version": 1,
+          "start": 1796338800,
+          "stop": 1796796000,
+          "symbol": "EURUSD_o",
+          "terminal_id": "dd8bfc17576a8531",
+          "timeframe": "H1",
+          "warmup_rows": 0
+        },
+        "status": {
+          "attempt": 1,
+          "detail": "cancel requested",
+          "job_id": "2964bf6ba8df4ba4bf06b723df4e2d44",
+          "max_attempts": 30,
+          "protocol_version": 1,
+          "state": "cancelled"
+        },
+        "usable_partial_bundle": false
+      }
+    ],
+    "manual_data_window_confirmed": false,
+    "reference_binary_sha256": "2f85cd4c70cc3fdb7a4e656453bdc0a2e80813ecb3026731e3db555df65c6352",
+    "settings_changed": false,
+    "success": true,
+    "symbol": "EURUSD_o",
+    "terminal_build": 6380,
+    "timeframe": "H1",
+    "timestamp_utc": "2026-12-09T05:29:36.762299+00:00",
+    "utc_mapping_verified": false
+  },
+  "regression_suite": {
+    "passed": 72,
+    "seconds": 1.37
+  },
+  "restored_worker": {
+    "bridge": "0.11",
+    "job_id": "23cee59163d24fb69c3119f40055d53a",
+    "original_other_chart_preserved": "XAUUSD_o,M1",
+    "restored_chart": "EURUSD_o,M5",
+    "rows": 2,
+    "success": true,
+    "two_added_indicators_removed": true
+  },
+  "utc_mapping_verified": false,
+  "visual_review": {
+    "all_five_fixture_cases_visually_reviewed": true,
+    "reviewed_by": "Codex visual inspection",
+    "reviewed_cases": [
+      {
+        "fixture_code": 0,
+        "image": "reference-data-window-1796778000.png",
+        "sha256": "ea16378096e371f86abbdbb764e53201ff20187b0245a63941e76be138140de7",
+        "source_timestamp": 1796778000
+      },
+      {
+        "fixture_code": 1,
+        "image": "reference-data-window-1796781600.png",
+        "sha256": "873c37c14d22e069790afe7b8cb481209958e4e0ddebb64e2c55ca00ed5089fc",
+        "source_timestamp": 1796781600
+      },
+      {
+        "fixture_code": 2,
+        "image": "reference-data-window-1796785200.png",
+        "sha256": "7e00cdfa5996a9bbdd021d35b19faaa2379cbba868a76b11e3bde77404c9e2f1",
+        "source_timestamp": 1796785200
+      },
+      {
+        "fixture_code": 3,
+        "image": "reference-data-window-1796788800.png",
+        "sha256": "d9b9782994e1e14871443d2215f3ab5d7551818e6da6ce3184c80bc45f162430",
+        "source_timestamp": 1796788800
+      },
+      {
+        "fixture_code": 4,
+        "image": "reference-data-window-1796792400.png",
+        "sha256": "f6201e58caa8b132b5363270ce6b9f6b83e34777e2dc4d4a21810e2b44860355",
+        "source_timestamp": 1796792400
+      }
+    ],
+    "scope": "five fixture-case values and Waddah numeric plots; no universal compatibility claim"
+  }
+}

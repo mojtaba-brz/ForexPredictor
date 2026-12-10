@@ -30,7 +30,7 @@ def test_qt_shell_background_import_and_error_state(bundle):
     from PySide6.QtWidgets import QApplication
     from indicator_lab.gui import MainWindow
     app = QApplication.instance() or QApplication([])
-    window = MainWindow()
+    window = MainWindow(library_database=bundle.parent / "test-library.sqlite3")
     window.show()
     window.load_path(bundle)
     deadline = time.monotonic() + 10
@@ -57,6 +57,6 @@ def test_qt_shell_background_import_and_error_state(bundle):
 def test_research_code_has_no_order_submission_calls():
     import re
     root = Path(__file__).resolve().parents[2]
-    for folder, suffix in (("src", "*.py"), ("mt5", "*.mq5"), ("scripts", "*.py")):
+    for folder, suffix in (("src", "*.py"), ("mt5", "*.mq5"), ("mt5", "*.mqh"), ("scripts", "*.py")):
         for path in (root / folder).rglob(suffix):
             assert not re.search(r"\b(OrderSend|OrderSendAsync|order_send|CTrade)\s*[\(.]", path.read_text())

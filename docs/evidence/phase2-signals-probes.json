@@ -1,0 +1,169 @@
+{
+  "bridge_version": "0.13",
+  "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+  "date": "2026-12-09",
+  "interactive_acceptance": false,
+  "limitations": [
+    "source clock UTC mapping unverified",
+    "nonzero shifts/lags/MTF adapters still required",
+    "no statistical inference or profitability validation",
+    "Phases 3-7 not implemented"
+  ],
+  "milestone": "Phase 2, probing and causal signal slice",
+  "probe_observations": [
+    {
+      "exact_reference_match": true,
+      "index": 0,
+      "job_id": "a7e21055a3e1417d88c21ad5b712da79",
+      "raw_sha256": "5a55c1a255d44f0c3b06099d9fce860ac63e1981f316f74209a9e3940240372a",
+      "rows": 500
+    },
+    {
+      "exact_reference_match": true,
+      "index": 1,
+      "job_id": "180e0861285a48d98dd7e907efdf6426",
+      "raw_sha256": "768a8aa670cea898b9a9e5d153e137b7d2ed521ae9a128603ec47d79c5281987",
+      "rows": 500
+    },
+    {
+      "exact_reference_match": true,
+      "index": 2,
+      "job_id": "85c8c6db23334341ba7cef6e2a9967b3",
+      "raw_sha256": "5e24c2139388535fb75b083eedb451b774ebdadc7f4765b53f2dcac7fdd583d1",
+      "rows": 500
+    },
+    {
+      "index": 3,
+      "job_id": "36c46f2ce8484d48ba368d8a9296581c",
+      "meaning": "bounded CopyBuffer failure; no inferred buffer count",
+      "status": {
+        "attempt": 2,
+        "detail": "CopyBuffer incomplete; not proof of absent buffer: index=3, values=-1, expected=500, error=4806",
+        "job_id": "36c46f2ce8484d48ba368d8a9296581c",
+        "max_attempts": 2,
+        "protocol_version": 2,
+        "state": "failed"
+      }
+    }
+  ],
+  "reference_dataset_id": "4c59ddb19b50b183cee912ae3781980989b4106e7c6a10083287f86cdfe3833a",
+  "regression": {
+    "errors": "0",
+    "failures": "0",
+    "junit_sha256": "14604206ff83f3d3ab33b9fe2f6eaf48c64fefd6243bc5364afcc3c5bd9e5d1c",
+    "skipped": "0",
+    "tests": "181",
+    "time": "4.955"
+  },
+  "schema_version": 1,
+  "signal_exports": {
+    "event": {
+      "exact_reference_match": true,
+      "gui_sha256": "6fc6d8454acbb0a0e57ec4483be44444d69f8e9712a723b3107a3c45f8c708fd",
+      "member_hashes": {
+        "preview.png": "8856e3cf404a7bf140f75a06e35d7566f56cb4e30782ced73393cc76e5787080",
+        "schemas.json": "14820eac1b5210d65d1d3932a8896b9f9b562a12d2a51d09d932230dc03c982b",
+        "summary.json": "dc2040349ede4d262ac39f323ce3ce13cdc6dcdc32c7fea0e4dfca85d77cb21e",
+        "traces.parquet": "012cd26d75c4c5ed68ff4a3bad8bd4808da4b4f1e18befae3173dd3d2e29997e"
+      },
+      "summary": {
+        "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+        "conflict_policy": "ambiguous",
+        "dataset_id": "4c59ddb19b50b183cee912ae3781980989b4106e7c6a10083287f86cdfe3833a",
+        "feature_id": "19b1a5c613e9eb1feb147120490e3976a62f0b91958fec633973f0f8064e4923",
+        "inference": "causal rule trace only; no significance, profitability or trade submission",
+        "missing_policy": "strict unknown propagation; never implicit false",
+        "mode": "event",
+        "n_ambiguous": 0,
+        "n_eligible": 400,
+        "n_known": 499,
+        "n_long": 39,
+        "n_missing": 1,
+        "n_missing_feature": 0,
+        "n_neutral": 318,
+        "n_rows": 500,
+        "n_short": 43,
+        "n_warmup": 100,
+        "signal_id": "7b1635f13ff09ab7f635e8ca7379b8a743fad8b32743f7360ac4887dbe37b9f1"
+      },
+      "trace_nodes": 13
+    },
+    "state": {
+      "exact_reference_match": true,
+      "gui_sha256": "3d8de85121b7a9ab9339c18d01f59c319f84bfeb61b4b2e5a25669395b245f36",
+      "member_hashes": {
+        "preview.png": "7b12b9a0fa0d319965fe8a2f128938689a0f2cad3d95502ffeb1a350e635cf25",
+        "schemas.json": "aaa23ad3a41cdf2c06cf348082422155f65408a9d9143a4f965b657ef26b459d",
+        "summary.json": "4efcaa758a5f805734d8db72df429d83a30fcbf7c83426603f1732202da547ba",
+        "traces.parquet": "1c8e602c9bbfd28cf67a3a45e15d43f103c331be0cb506d33debc64e77ad5f05"
+      },
+      "summary": {
+        "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+        "conflict_policy": "ambiguous",
+        "dataset_id": "4c59ddb19b50b183cee912ae3781980989b4106e7c6a10083287f86cdfe3833a",
+        "feature_id": "19b1a5c613e9eb1feb147120490e3976a62f0b91958fec633973f0f8064e4923",
+        "inference": "causal rule trace only; no significance, profitability or trade submission",
+        "missing_policy": "strict unknown propagation; never implicit false",
+        "mode": "state",
+        "n_ambiguous": 0,
+        "n_eligible": 400,
+        "n_known": 500,
+        "n_long": 125,
+        "n_missing": 0,
+        "n_missing_feature": 0,
+        "n_neutral": 138,
+        "n_rows": 500,
+        "n_short": 137,
+        "n_warmup": 100,
+        "signal_id": "dbc79a7ae1047b6aba587b5ec370827c60057929d5846021d9d275b4f41218ad"
+      },
+      "trace_nodes": 13
+    }
+  },
+  "terminal_build": 6380,
+  "timeout_resume_cancellation": {
+    "duplicate_jobs_created": false,
+    "final_worker_state": {
+      "attempt": 1,
+      "detail": "cancel requested",
+      "job_id": "e07ca4331a774d47950eea313ea3e07f",
+      "max_attempts": 30,
+      "protocol_version": 2,
+      "state": "cancelled"
+    },
+    "first_state": "waiting",
+    "job_id": "e07ca4331a774d47950eea313ea3e07f",
+    "resumed_state": "cancelled"
+  },
+  "wizard_extraction": {
+    "buffer_profile_id": "7630b4d592bc3467f79d9e43cc09f589184583ed163ab7d148ca4bf3aaff5064",
+    "configuration_id": "32fc4f77084d3b81eb4c7668919525598530003d0034703eb3704be2d9e4aeed",
+    "dataset_id": "b0c40ee1aed70c6cb84adf4bd3a5774fad94ae6729697219f005b8c72201e010",
+    "interactive_acceptance": false,
+    "job_id": "55dc93c73d4042f98a86bc6771a553e1",
+    "live_extraction_requested": true,
+    "preview_rows": 500,
+    "probe_jobs": {
+      "0": "a7e21055a3e1417d88c21ad5b712da79",
+      "1": "180e0861285a48d98dd7e907efdf6426",
+      "2": "85c8c6db23334341ba7cef6e2a9967b3",
+      "3": "36c46f2ce8484d48ba368d8a9296581c"
+    },
+    "raw_vectors_exact": true,
+    "rows": 500,
+    "source_profile": "examples\\profiles\\waddah_attar_explosion.default.json",
+    "terminal_build": 6380
+  },
+  "wizard_native_export_hashes": {
+    "buffers.json": "7630b4d592bc3467f79d9e43cc09f589184583ed163ab7d148ca4bf3aaff5064",
+    "gui-after-extraction.png": "f26cb840d5ff29f1ae3ef6227a8498e57cf17d2510e421fd7c0e95ba769de455",
+    "gui.png": "532d6458213310e593036001a0192f26128db5917e37e47502b2b0c4c205a348",
+    "submitted.json": "567c40bcb24447614f876861145ee52dc660f8556278e9dffb798956b35130e4",
+    "verification.json": "c6d211d984e96fb84f7341edd370c0d3a556100f5e0f1a4d0d70dca212012b7a"
+  },
+  "wizard_render_hashes": {
+    "buffers.json": "7630b4d592bc3467f79d9e43cc09f589184583ed163ab7d148ca4bf3aaff5064",
+    "gui.png": "a8772760e4b0e481966007cb819e2e91a1954a8cc263b63b68c959080fdc1e05",
+    "verification.json": "20c4ed789908d505e9184af1a574b0b4aa0cebe5441965d797ace17564b02929"
+  }
+}

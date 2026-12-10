@@ -1,0 +1,83 @@
+{
+  "all_capabilities_unprobed": true,
+  "directories_visited": 29,
+  "elapsed_seconds": 0.3325,
+  "full_regression_suite": {
+    "passed": 86,
+    "seconds": 2.39,
+    "skipped": 0
+  },
+  "gui_smoke": {
+    "interactive_acceptance": false,
+    "matching_rows": 4,
+    "render_visually_inspected": true,
+    "tabs": 10
+  },
+  "issues": [],
+  "phase2_complete": false,
+  "records": 184,
+  "root": "selected terminal MQL5/Indicators",
+  "source_compilation_claim": false,
+  "waddah_matches": [
+    {
+      "binary_sha256": "eb8f5374790222245508c8a480939c687e1a024fa73eaec1c5e1143aab1a0e46",
+      "capability": "unprobed",
+      "definition_id": "8609ed01f89fb15a8ab3c8bcbceef33991a327fc9da8466b290852c941299bae",
+      "duplicate_filename": true,
+      "enabled": true,
+      "favourite": false,
+      "location_id": "a0b8c2ebbc3e1ff88e46af15f176950d85fe7f79b88b6d93c63bb0041be5df51",
+      "mtime_ns": 1796792499874928300,
+      "observed": true,
+      "relative_path": "IndicatorLab/Collection/waddah_attar_explosion.ex5",
+      "schema_version": 1,
+      "scope_id": "8f410a397544ff82537b9fa2b95ccd85d11978beefa4f3b537be6dc7913ac733",
+      "size_bytes": 16690
+    },
+    {
+      "binary_sha256": "eb8f5374790222245508c8a480939c687e1a024fa73eaec1c5e1143aab1a0e46",
+      "capability": "unprobed",
+      "definition_id": "67d57d1571f81aeb77887007a7454f3cca5ba89edcf3795d11dc84146698ddf4",
+      "duplicate_filename": true,
+      "enabled": true,
+      "favourite": false,
+      "location_id": "6eb259d6ab40bce8b4b1c33fc6f773815eec40bb15a0285f7c1f39119f0d6553",
+      "mtime_ns": 1796792131570653200,
+      "observed": true,
+      "relative_path": "Shared Projects/ForexPredictor/MT4-5-IndicatorCollection/MT5-Indicators/waddah_attar_explosion.ex5",
+      "schema_version": 1,
+      "scope_id": "8f410a397544ff82537b9fa2b95ccd85d11978beefa4f3b537be6dc7913ac733",
+      "size_bytes": 16690
+    },
+    {
+      "binary_sha256": "9d7b3719e894252f806cf83195b10f8e851b3ecb6b6b64e4313c6dfa229dee2b",
+      "capability": "unprobed",
+      "definition_id": "e55fc7a9b2ea832a616cb54ab2dc1b48497ddf7e6d0d9f42593217c6f4af9c37",
+      "duplicate_filename": true,
+      "enabled": true,
+      "favourite": false,
+      "location_id": "580b9a39079b1d59fb4e82e19bfa3f3925cf39d4189584054a364b8bdcaa179e",
+      "mtime_ns": 1789988268802352100,
+      "observed": true,
+      "relative_path": "Shared Projects/TrendTrader/Indicators/MT4-5-IndicatorCollection/MT5-Indicators/waddah_attar_explosion.ex5",
+      "schema_version": 1,
+      "scope_id": "8f410a397544ff82537b9fa2b95ccd85d11978beefa4f3b537be6dc7913ac733",
+      "size_bytes": 16230
+    },
+    {
+      "binary_sha256": "9d7b3719e894252f806cf83195b10f8e851b3ecb6b6b64e4313c6dfa229dee2b",
+      "capability": "unprobed",
+      "definition_id": "aa91413ccb94972dfb3a897b25806efdc70e9f9a38c9963f839cfd2e60aea7a6",
+      "duplicate_filename": true,
+      "enabled": true,
+      "favourite": false,
+      "location_id": "0d31d3e92e8d286313b3212990ebdec7c6ad0fd2733c43ec23e2157a2ee992c2",
+      "mtime_ns": 1789988268802352100,
+      "observed": true,
+      "relative_path": "waddah_attar_explosion.ex5",
+      "schema_version": 1,
+      "scope_id": "8f410a397544ff82537b9fa2b95ccd85d11978beefa4f3b537be6dc7913ac733",
+      "size_bytes": 16230
+    }
+  ]
+}

@@ -1,11 +1,80 @@
 # Actual validation — 2026-12-08
 
+## Walk-forward increment, 2026-12-09
+
+Expanding/rolling model windows, cutoff purging, embargo, past-window fitting,
+unique test origins and pending-label forecasts are implemented. The full suite
+passed 387 tests in 79.09 seconds. Retained Waddah data matched 20 independent
+scikit-learn fits and 990 forecasts across four folds/five horizons; nine plots,
+export hashes and numeric replay passed. Actual Windows rendering/close of the
+saved preview passed without refitting. See TESTING.md for scope and artifacts.
+These are exploratory previews, not fresh final validation or profitability.
+Robust forecast-loss inference and locked fitted-model plans remain Phase 4 work.
+
+## Locked final-family increment, 2026-12-09
+
+Implemented and reference-tested one-cohort native fixed-feature/rule reservation,
+safe research prefixes, frozen finalists/settings/primary metrics, atomic single
+opening, permanent consumption on failure/cancel and saved-result reopening.
+376 tests passed; the synthetic 1,200-row GUI lifecycle and Windows saved-result
+check are detailed in TESTING.md. Real retained Waddah data was rejected as fresh
+after seeding 177 legacy exposures. Fresh independent market validation remains
+unverified. Locked fitted-model integration, broader cohort/alignment support, power/MDE
+and safe interrupted-run recovery remain outstanding; Phase 4 is not complete.
+
+Earlier native extraction checkpoint: [Phase 2 calculation sources](PHASE_2_SOURCES.md), 2026-12-09.
+289 tests pass with no skips. Final worker and fixture compile cleanly. Nine
+native cases, six rejection cases, actual handle-release calls, immutable reload
+and Qt graph/root-only traces are verified. Initial descriptor-alias failures and
+the inactive-tab smoke failure remain retained. Build-6380 evidence does not
+establish arbitrary EX5/broker, statistical, cold-restart or package acceptance.
+See [source evidence](evidence/phase2-sources.json). Phase 2 remains in progress.
+
+Previous increment: [Phase 2 parameter metadata and profiles](PHASE_2_PARAMETER_PROFILES.md),
+2026-12-09. 268 tests pass without skips. ReferenceProfiles compiles cleanly;
+15 native completions plus a retained unsupported auxiliary negative are checked,
+along with actual metadata/default editors and a Waddah 12-setting plan that
+submits no jobs. Initial 4802/4806 reports are retained and distinguished from
+accepted missing-value evidence. See [evidence](evidence/phase2-parameters.json).
+Phase 2 source handles/jobs/MN1 and Phases 3–7 remain required.
+
+Previous increment: [Phase 2 closed-source alignment](PHASE_2_MTF.md), 2026-12-09.
+236 Python tests pass without skips. Three live H1/H4 inputs and four independent
+join cases pass on existing bridge 0.14; actual Qt alignment/Waddah event traces
+and immutable import are verified. No MQL build or permission change was needed.
+See [retained evidence](evidence/phase2-mtf.json). Source dependencies, remaining
+Phase 2 metadata/profiles/jobs UI and Phases 3–7 remain required.
+
+Previous increment: [Phase 2 declared timing](PHASE_2_TIMING.md), 2026-12-09.
+204 Python tests pass without skips. The updated worker and timing fixture
+compile cleanly; live opposite-shift/delay cases, exact Waddah repeat and eight
+configured acceptance regressions pass on bridge 0.14. GUI causal traces and
+raw preservation are verified. See [retained evidence](evidence/phase2-timing.json).
+MTF/source dependencies, other Phase 2 requirements and later phases remain open.
+
+Previous increment: [Phase 2 probes and causal signal previews](PHASE_2_SIGNALS_AND_PROBES.md),
+2026-12-09. 181 Python tests pass with no skips; four real bounded Waddah probe
+observations, same-job timeout/resume/cancel and a three-buffer wizard extraction
+are retained. All 500 raw rows match the reference, and state/event exports match
+separate array calculations. [Evidence hashes and counts](evidence/phase2-signals-probes.json)
+record the scope. Nonzero offsets/MTF and other Phase 2 requirements remain open;
+no predictive, statistical, profitability or release claim is made.
+
 Follow-up connection investigation: see MT5_IPC_DIAGNOSTICS.md. The results
 below remain the original Phase 0/1 snapshot.
 First real worker extraction: see PHASE_1_LIVE_VALIDATION.md.
+Selected-indicator follow-up on 2026-12-09: see
+[Waddah validation](WADDAH_PILOT_VALIDATION.md), including 500-bar independent
+checks, build-6380 live reload and the 72-test regression suite.
+Further Phase 1 checks: [missing values, Data Window and lifecycle](PHASE_1_LIFECYCLE_VALIDATION.md).
+Recovery follow-up: [bridge 0.12 retry/exclusivity/replay](PHASE_1_RECOVERY_VALIDATION.md).
+Phase 2 begins incrementally with [the implemented indicator library](PHASE_2_LIBRARY.md).
+Phase 2 now also includes [typed configurations and simultaneous multi-buffer extraction](PHASE_2_CONFIGURATIONS.md),
+with actual bridge-0.13 and edited/default Waddah tests. The overall phase remains open.
 
-Scope: Phase 0 foundation and the smallest Phase 1 offline path. Phase 1 terminal
-acceptance is incomplete. Phase 2 has not started.
+Historical snapshot below: Phase 0 foundation and the smallest Phase 1 offline
+path. Later linked reports supersede the corresponding historical blockers;
+Phase 2 library work has now started. No later phase completion is implied.
 
 ## Environment and decisions
 

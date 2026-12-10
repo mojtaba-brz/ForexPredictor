@@ -1,5 +1,18 @@
 # Future work and retained milestones
 
+## Desktop usability follow-up
+
+- Broaden keyboard/accessibility and display-scaling checks beyond the verified
+  1280x820 Windows workflow. Continue simplifying complex comparison/final-plan
+  screens as their remaining research capabilities are implemented.
+
+## Current crash investigation
+
+- Identify the action and native component behind the reported Python memory-write
+  error. Full tests and an isolated Windows desktop load/render/close check exited
+  cleanly; the original failure remains unconfirmed. Launcher diagnostics now
+  persist runtime details and available Python/native fault traces.
+
 This file preserves required later work. It does not remove any method or
 architectural constraint from the primary specification.
 
@@ -16,33 +29,225 @@ architectural constraint from the primary specification.
   automatic/explicit discovery and a ten-closed-bar EURUSD_o H1 probe verified.
 - Keep live checks on the normal desktop and investigate if the freeze recurs;
   the underlying cause of the frozen process is not established.
-- Select real broker symbol, historical range, timeframe and accessible custom EX5.
+- Selected and verified: Waddah Attar Explosion source-default buffers 0/1/2,
+  EURUSD_o H1, 500 closed bars, exact rates/timestamps and independent formulas.
+  Buffer 3 is source-unwritten and failed a bounded live probe. See
+  docs/WADDAH_PILOT_VALIDATION.md; manual source-backed profile is not Phase 2.
 - Install/attach the research worker, execute built-in SMA and reference/custom
   jobs, compare exact timestamps/OHLC/buffers against MT5 Data Window.
-- Exercise missing values, invalid index, loading history, retries/timeouts,
-  cancellation, terminal restart, exclusive worker lock and partial-file failures.
+- Completed: real ReferenceMissing extraction (80 rows, 16 per missing/zero/
+  sentinel/signed-close case), invalid-buffer and unavailable-symbol bounded
+  failures, retained client timeout and active cancellation. Eight stable MT5
+  Data Window samples agree; five fixture-case captures visually reviewed.
+  See docs/PHASE_1_LIFECYCLE_VALIDATION.md.
+- Completed on bridge 0.12: active-job EA detach/reattach, persisted retry budget,
+  completed-result replay with immutable hashes and actual second-worker rejection.
+  See docs/PHASE_1_RECOVERY_VALIDATION.md. A cold MT5 process restart/reconnect
+  remains untested. Existing offline tests reject partial/corrupt bundles.
+- Keep explicit zero-sentinel policy and zero-change color ambiguity when adding
+  Waddah rules; negative numeric plots do not define a bearish signal.
 - Verify broker/UTC clock and date coverage; capture safe provenance.
 - Strengthen extraction-time EX5 hash guarantees and warmup convergence/coverage
   before cache reuse or reproducibility claims.
 
-## Required remaining application milestones
+## Phase 2 progress and required remaining application milestones
 
-- Phase 2: terminal/indicator discovery tree without symlink loops, duplicate
-  relative paths, search/favourites/enablement, type-safe inputs and presets,
-  manual metadata, bounded probes, multi-buffer wizard, source/shift/MTF/sentinel
-  adapters, profiles for MA/oscillator/crossover/colour/bands, visual safe rules.
-- Phase 3: all additional target formulas and neutral modes; causal feature
-  transforms/binning; all probability, return, relationship, calibration,
-  horizon/regime/matched-date comparison plots and exports in their tabs.
-- Phase 4: full dependence-aware statistics, Wilson reference intervals,
-  bootstrap/HAC, raw/adjusted tests, families, Holm/BH/BY, purging,
-  chronological holdout/walk-forward, power/MDE and dependent-null experiments.
+- Completed library slice: confined recursive EX5 inventory, immutable definition
+  IDs, exact duplicate paths/hashes, search, persisted favourites/enablement,
+  transactional refresh/cancellation, audit records, CLI and integrated Qt page.
+  Actual selected-root scan: 184 files/29 directories; four Waddah paths with
+  two hashes. Library entries remain unprobed; legacy enqueue is not catalog-driven.
+
+- Completed configured slice: immutable typed settings/aliases and schema-2
+  migration, matching-profile/bundle loading, Qt input editor, JSON presets,
+  enabled/current-hash CLI selection, same-handle multi-buffer protocol 2 and
+  explicit derived sentinel policy. Bridge 0.13 and edited/default Waddah tested;
+  110 regression tests passed. See docs/PHASE_2_CONFIGURATIONS.md.
+
+- Completed probe/rule slice: bounded explicit-index probes, retained timeout
+  observation/resume/cancel, manual buffer profiles and wizard extraction,
+  safe typed causal DAGs and nested visual rules, state/event/conflicts, exact
+  intermediate traces and candle/feature previews, schemas/Parquet/PNG export.
+  Library schema 3 preserves earlier definitions. 181 regression tests pass;
+  actual Waddah probe/wizard and independent state/event references verified.
+  See docs/PHASE_2_SIGNALS_AND_PROBES.md; that checkpoint preceded inference previews.
+
+- Completed same-source timing slice: bridge 0.14 compensates declared per-buffer
+  plot shifts, stamps the raw calculation-bar contract, and applies explicit
+  publication delays only in derived analysis/rules with source timestamps.
+  Three actual opposite-shift/delay cases, exact Waddah repeat and eight native
+  configured regressions pass; Python suite 204 passed. See docs/PHASE_2_TIMING.md.
+
+- Completed external source-grid slice: fully closed actual-timestamp joins,
+  source-bar delays, explicit holding/expiry/coverage/missing policies, raw input
+  preservation, independently recomputed immutable artifacts, GUI/CLI and import.
+  Delayed warm-up remains excluded. Three real H1/H4 jobs, four alignment policies
+  and Qt/Waddah traces verified; 236 tests pass. See docs/PHASE_2_MTF.md.
+
+- Completed metadata/profile slice: immutable explicit input names/choices/bounds/
+  defaults, factory-value evidence, reset and import/export, schema-4 migration,
+  ordered parameter lists/ranges and bounded plans. Five source-available family
+  templates are installed and independently tested against real MT5 values.
+  Fifteen native completions, a retained unsupported-buffer negative and actual
+  Waddah 12-setting plan/editor flows verified; 268 tests pass. See
+  docs/PHASE_2_PARAMETER_PROFILES.md. Plans do not execute MT5 jobs.
+
+- Completed native source slice: stable graphs and payload 3, effective/returned
+  descriptors, same-grid buffer-0 chaining, Qt graph editing and root-only rules.
+  Nine actual native cases, six rejection cases, release diagnostics and 289
+  Python tests pass, plus primitive-type and exact 500-row Waddah regressions.
+  See docs/PHASE_2_SOURCES.md. Generic type dispatch does not
+  verify every built-in/EX5 signature.
+
+- GUI extraction now connects to the selected terminal, prepares the existing lab
+  worker, selects presets/profiles and calendar/recent ranges, opens results and
+  observes/cancels/retries retained jobs. Real 500-row and recent-80-row Waddah
+  paths pass. Cross-terminal worker provisioning beyond this project layout and
+  broader interactive acceptance remain required.
+- Phase 2's named library/input/buffer/rule/preview milestone and listed core
+  test gates are implemented and tested. Retained broader parameter/source/UX
+  requirements still include graph parameter axes,
+  nonzero-buffer and shifted/delayed upstream adapters, adapters for hidden internal
+  multi-symbol/MTF behavior, richer historical-pattern editing,
+  interactive usability checks. Nonzero shifts/lags require explicitly declared
+  metadata and bridge 0.14's timing contract; general EX5 timing is not inferred.
+- Completed MN1 support: calendar-month diagnostics (including leap/year-boundary
+  tests), actual-bar horizons, GUI selection and 24 real monthly source-chain rows.
+  Bridge 0.16 is active; month lengths are never approximated by a fixed duration.
+- Permit known plot-shift metadata in bounded candidate probe plans. Current
+  probes explicitly assume zero shift; a different declared selection must be
+  extracted before displaying its compensated preview.
+- Improve bounded probe resume UX across application restarts (CLI report-path
+  resume is implemented); retain explicit handling of prepared-but-unpublished
+  jobs and all failed attempts in the later general job registry.
+- Add explicit preset rebinding/import between different terminal directory scopes;
+  current IDs deliberately prevent silently applying a preset to another definition.
+- Phase 3 core: future body/extrema/range/volatility and neutral policies,
+  matched-sample direction probabilities and descriptive return summaries, rule
+  groups and chart/export are implemented. Actual Waddah counts/means and synthetic
+  references pass. Causal raw/fixed/fitted/rolling/price/ATR/discrete transforms and
+  discovery-only manual/width/quantile bins are now implemented, with ties/empty/
+  overflow cases. Returns & Relationships has ten interactive plots, binned
+  summaries and descriptive correlations/MI; real Waddah references pass.
+  Logistic forecast validation now includes purged discovery labels, later-only
+  model/baseline metrics, ROC/calibration/confusion plots and coefficient exports.
+  Horizons & Regimes now includes discovery-fitted price regimes, declared sessions,
+  hour slices, heatmaps/curves and rolling effects available as of each plotted time.
+  All requested slices and failed/cancelled attempts are retained in preview history.
+  The Phase 3 core workflow now includes multi-dataset Comparison: own/common
+  samples, source-clock scopes, per-cohort references, paired forecasts, coverage,
+  realized-time ranks, conditional distributions and selection/horizon heatmaps.
+  Waddah/SMA checks and export-only replay pass. Exploratory uncertainty is now
+  available; frozen multi-run families and locked final holdouts remain Phase 4. Full comparative batch
+  execution/saved project loading remain Phase 5, final usability Phase 7.
+- Phase 4 completed increments: Wilson, ordinary t, full-grid ratio/delta HAC,
+  joint moving-block percentile CIs (including median/rank correlations), and
+  pooled preview Holm/BH/BY. Comparison now includes conditional-mask differences,
+  simultaneous forecast contrasts, paired t references, sensitivity plots and
+  export-only numeric replay. Preview audit schema 2 retains inference exclusions.
+- Phase 4 locked increment: reserve unseen native final periods before display;
+  safe research prefix, immutable finalists/definitions/horizons/primary metrics,
+  pooled final correction, one atomic opening, permanently consumed failures,
+  checksummed persistence, saved-result reopening and explicit consumed release.
+  Exposure matches declared source/symbol time intervals across dataset/config/TF
+  IDs; 177 retained exports/native jobs were seeded and old Waddah data rejected.
+- Phase 4 walk-forward increment: expanding/rolling logistic windows, explicit
+  embargo, purged training labels, past-window scaler/category fits, fixed decision
+  thresholds and exactly one test-origin forecast per timestamp/horizon. Pending
+  labels remain unscored. Matched model/frequency-baseline scores, fold exclusions,
+  stability, nine plot views, replay matrices and numeric coefficients are retained.
+  Waddah rolling references checked 20 fits/990 forecasts across five horizons.
+- Phase 4 forecast-loss increment: conditional HAC/joint-block contrasts now exist
+  for walk-forward Brier/log losses with audit/export. Independent reference and
+  GUI checks pass. A predeclared 100-trial stationary equal-risk null diagnostic
+  now retains full loss grids/draws and Monte Carlo uncertainty: h5 log-loss
+  block intervals rejected 8-11/100 true nulls, HAC 4-5/100, paired t 19/100.
+  Fitted-model/refit and nonstationary calibration remain unverified.
+- Phase 4 static-model backend: discovery-only logistic coefficients, normalization
+  and frequency baseline now freeze into the existing one-opening ledger; no final
+  refit, full-grid loss families, numeric replay and checksummed reload are tested.
+  Model-plan GUI integration now covers reserve/freeze/open/saved-result/export
+  and actual Windows synthetic lifecycle tests. Custom feature inputs, multiple
+  native cohorts and predeclared updating/refitting schedules remain outstanding.
+- Phase 4 remaining: broader fitted-model/refit and nonstationary loss validation,
+  broader predeclared model families and updating-model final evaluation;
+  empirical calibration of prospective effect/power designs. Approximate HAC-SE
+  effect planning and user practical magnitudes now exist in result tabs, preserving
+  full timeline/family size and separating planning from frozen tests. Do not treat dependent fold scores as
+  independent observations for a t-test. Extend locked evaluation to multiple cohorts,
+  nonmatching source coverages, supported aligned-source exposure and frozen model
+  families. Verify cross-terminal/feed/symbol aliases; do not infer independence
+  from a new source ID or related market. The current lock uses the workspace
+  ledger plus an explicit outside-inspection declaration, not a security boundary.
+  Fresh market final validation remains unverified; already viewed history cannot
+  supply it. Preserve exposure/plan databases with result backups.
+  Interrupted opened evaluations remain consumed; safe exact-plan checkpoint
+  recovery belongs to the Phase 5 resume work, never clear a lock to call it fresh.
+  Integrate uncertainty into direction/bin/regime result contexts and remaining
+  class-specific metrics; allow independent-group references only where justified.
+  Expand null/coverage/multiplicity designs and resampling calibration. Current
+  stationary AR experiments demonstrate material finite-sample undercoverage;
+  preserve the original plans/results and Monte Carlo uncertainty, never tune
+  settings retrospectively and call the same experiment independent validation.
 - Later validation: assess available arch APIs and suitable implementations for
   Hansen SPA, White Reality Check and Romano-Wolf with declared benchmark,
   aligned loss arrays, costs and dependence. Do not silently substitute tests.
-- Phase 5: complete experiment audit registry, Cartesian estimates, budgets,
+- Phase 5 now reopens complete walk-forward exports through the GUI with checksum,
+  fold/origin coverage, replay and protected-period checks. Settings/views restore
+  read-only without refitting. Full project/library import, active-plan restoration
+  and automated continuation remain outstanding.
+- Phase 5 pilot now provides budgeted saved-data discovery Cartesian jobs,
+  recorded planning rejections and all duplicate/status rows, content/engine-keyed
+  checked derived reuse, serial background GUI execution, pause/resume and actual
+  process-death lock recovery. Waddah 60-job/runtime/resource evidence is retained.
+- Phase 5 rule increment now registers arbitrary approved causal feature/signal
+  variants, state/event and conflict semantics, with budgeted jobs and checked
+  trace reuse/export. Same-configuration saved dataset variants are supported;
+  typed-parameter extraction plans now have a separate registered workflow.
+- Phase 5 extraction backend now registers typed parameter/symbol/timeframe jobs,
+  exact retained-snapshot reuse and same-native-attempt timeout observation under
+  explicit buffer-invariance declarations. GUI handoff, matching partial-file
+  recovery and two live Waddah parameter variants now pass. Snapshot reuse creates
+  no new native attempts. Stale producer locks still require explicit diagnosis;
+  they are never stolen. Wider feeds/periods/indicators remain unverified.
+- Phase 5 now links extraction and predeclared discovery in one saved GUI workflow,
+  with immutable settings, all trial rows, same-native-attempt observation and
+  idempotent discovery registration after process death. Failed extractions do
+  not silently narrow the family. The 144-job retained Waddah pilot took 18.110s
+  initially / 6.139s checked reuse, peak working set 104,267,776 bytes.
+  A separate live workflow completed two new native requests and 24 downstream
+  jobs in 10.417s with unchanged native IDs/output paths on resume.
+- Phase 5 remaining: full experiment registry coverage, coordinated discovery
+  refinement and frozen-validation stages,
+  fitted-normalization caches and broader shared calculations;
+  causal frame/price-target caches now share vectorized horizon families, but
+  profiling identified repeated DDL/version reads and their removal reduced the
+  measured small-case run to 5.979s cold/2.386s checked reuse. Larger and controlled
+  repeated resource benchmarks remain outstanding;
+  complete project import and larger scientific workloads/benchmarks.
+- Phase 5 now caps serialized discovery/workflow definitions at 32 MiB with
+  atomic rejection, and pages job/trial metadata without full-family spec loads.
+  A native Windows 10,000-job synthetic metadata view measured 43-73ms operations
+  and 100 visible rows. Global filtering preserves all status/duplicate counts;
+  sorted clicks open stable saved identities. History-selector paging, large
+  scientific CPU/memory workloads and broader engine scheduling remain open.
+- Phase 5 now supports optional Windows CPU subprocesses with committed-memory
+  caps, private interpreter gating, parent-exit cleanup, OS lease recovery and
+  concurrent per-key array-cache writer protection. Serial/process output equality,
+  actual memory denial, windowless startup and parent/worker death are tested.
+  The final retained 120-job Waddah case took 14.433s serial / 11.018s two workers;
+  checked reuse was 4.566s / 4.845s, so serial remains the default. Frozen helper
+  packaging, broader inference pools, orphan result reconciliation, cross-platform
+  resource adapters, incremental live cache/failure counters and larger controlled
+  scientific benchmarks remain open.
+- Continue experiment audit coverage, Cartesian estimates, budgets,
   stages, deterministic task IDs/caches, bounded workers/memory, safe checkpoint
-  pause/cancel/resume and representative-machine benchmarks.
+  pause/cancel/resume and representative-machine benchmarks. Cover planning
+  rejections and remaining analysis engines as well as current started previews.
+- Expand bounded parameter planning into the full experiment product, including
+  symbols/timeframes/horizons/rules/families and registered failed/excluded trials;
+  keep memory-bounded iteration/chunking. Current parameter axes have 1000-value
+  limits and a configuration budget; they are not batch execution or trial audits.
 - Phase 6: executable research simulation, first feasible entry, explicit costs,
   contract/currency/sizing/overlap policies, holding and SL/TP exits, ambiguity,
   trade logs, gross/net/equity/drawdown/sensitivity and correct risk metrics.

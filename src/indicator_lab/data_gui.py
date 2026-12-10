@@ -1,0 +1,333 @@
+"""Integrated terminal selection, extraction and retained-job controls."""
+from __future__ import annotations
+
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import uuid
+
+from PySide6.QtCore import QDateTime, QThread, Signal, Qt, QTimeZone
+from PySide6.QtWidgets import (QComboBox,QDateTimeEdit,QFileDialog,QFormLayout,QGroupBox,QHBoxLayout,
+    QLabel,QLineEdit,QPlainTextEdit,QProgressBar,QPushButton,QSpinBox,QVBoxLayout,QWidget,QScrollArea)
+
+from .ui import CollapsibleSection,primary
+from .bridge import cancel,discover_terminal,submit,terminal_identity,terminal_mailbox
+from .configurations import BufferDefinition,ConfiguredExtractionRequest
+from .domain import TIMEFRAMES
+from .library import LibraryStore
+from .probing import BufferProfile,observe_request,verify_configuration_location
+from .terminal_jobs import list_jobs,read_job,recent_closed_range
+
+
+class DataWorker(QThread):
+    completed=Signal(object);failed=Signal(str);progress=Signal(object)
+    def __init__(self,action,parent=None):super().__init__(parent);self.action=action
+    def run(self):
+        try:self.completed.emit(self.action(self.progress.emit,self.isInterruptionRequested))
+        except Exception as error:self.failed.emit(str(error))
+
+
+class DataPage(QWidget):
+    bundle_ready=Signal(str);terminal_ready=Signal(str);library_requested=Signal();open_requested=Signal()
+    def __init__(self,database,table,parent=None):
+        super().__init__(parent)
+        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0
+        outer=QVBoxLayout(self);outer.setContentsMargins(8,8,8,8)
+        scroll=QScrollArea();scroll.setWidgetResizable(True);setup=QWidget();setup.setObjectName('SetupSurface');layout=QVBoxLayout(setup);scroll.setWidget(setup);outer.addWidget(scroll,2)
+        row=QHBoxLayout();intro=QLabel('Already have data?');row.addWidget(intro)
+        self.open_saved=QPushButton('Open saved dataset');self.open_saved.clicked.connect(self.open_requested.emit);row.addWidget(self.open_saved)
+        self.sample_button=QPushButton('Try synthetic sample');self.sample_button.setToolTip('Learn the workflow with 36 explicitly synthetic bars. No MT5 connection required.')
+        self.sample_button.clicked.connect(self.open_sample);row.addWidget(self.sample_button);row.addStretch();layout.addLayout(row)
+        box=QGroupBox('1. Connect to MetaTrader 5');connection_layout=QVBoxLayout(box);row=QHBoxLayout()
+        default=Path(os.environ.get('PROGRAMFILES','C:/Program Files'))/'MetaTrader 5/terminal64.exe'
+        self.executable=QLineEdit(str(default) if default.is_file() else '')
+        self.executable.setPlaceholderText('Select terminal64.exe')
+        self.connect_button=QPushButton('Connect to MT5');primary(self.connect_button);self.connect_button.clicked.connect(self.connect_terminal);row.addWidget(self.connect_button)
+        hint=QLabel('Uses your installed terminal');hint.setObjectName('Muted');row.addWidget(hint);row.addStretch();connection_layout.addLayout(row)
+        self.terminal_settings=CollapsibleSection('Terminal path and worker setup',expanded=not default.is_file());row=QHBoxLayout()
+        row.addWidget(self.executable,1);browse=QPushButton('Browse...');browse.clicked.connect(self.browse_terminal);row.addWidget(browse);self.terminal_settings.body.addLayout(row)
+        row=QHBoxLayout();row.addWidget(QLabel('Worker chart'));self.chart=QLineEdit();self.chart.setPlaceholderText('Existing lab chart, e.g. EURUSD_o,M5');self.chart.setMaximumWidth(320);row.addWidget(self.chart)
+        self.setup_button=QPushButton('Prepare worker');self.setup_button.clicked.connect(self.prepare_worker);row.addWidget(self.setup_button);row.addStretch();self.terminal_settings.body.addLayout(row)
+        connection_layout.addWidget(self.terminal_settings);layout.addWidget(box)
+        self.connection=QLabel('Connect to your terminal to select its symbols and saved indicator settings.');self.connection.setWordWrap(True);layout.addWidget(self.connection)
+
+        box=QGroupBox('2. Select data and indicator settings');form=QFormLayout(box)
+        row=QHBoxLayout();self.configuration=QComboBox();self.configuration.setPlaceholderText('Choose saved indicator settings');self.configuration.setMinimumWidth(210);row.addWidget(self.configuration,1)
+        self.refresh_button=QPushButton('Refresh presets');self.refresh_button.clicked.connect(self.refresh_presets);row.addWidget(self.refresh_button)
+        self.edit_button=QPushButton('Edit settings...');self.edit_button.clicked.connect(self.edit_settings);row.addWidget(self.edit_button)
+        library=QPushButton('Indicator library');library.clicked.connect(self.library_requested.emit);row.addWidget(library);form.addRow('Saved configuration',row)
+        row=QHBoxLayout();self.symbol=QComboBox();self.symbol.setEditable(True);row.addWidget(self.symbol,1)
+        self.timeframe=QComboBox();self.timeframe.addItems(TIMEFRAMES);self.timeframe.setCurrentText('H1');row.addWidget(self.timeframe)
+        self.range_mode=QComboBox();self.range_mode.addItems(['Last closed bars','Date range']);row.addWidget(self.range_mode)
+        self.count=QSpinBox();self.count.setRange(2,100000);self.count.setValue(1000);self.count.setSuffix(' bars');self.count.setToolTip('Total actual closed bars to extract, including warm-up.');row.addWidget(self.count)
+        form.addRow('Symbol / timeframe / range',row)
+        self.date_row=QWidget();dates=QHBoxLayout(self.date_row);dates.setContentsMargins(0,0,0,0)
+        self.start=QDateTimeEdit();self.stop=QDateTimeEdit()
+        for field in (self.start,self.stop):
+            field.setTimeZone(QTimeZone.utc());field.setDisplayFormat('yyyy-MM-dd HH:mm');field.setCalendarPopup(True);dates.addWidget(field)
+        self.start.setDateTime(QDateTime.currentDateTimeUtc().addDays(-30));self.stop.setDateTime(QDateTime.currentDateTimeUtc())
+        dates.addWidget(QLabel('Terminal/source clock; UTC mapping unverified'))
+        self.dates_label=QLabel('Inclusive dates');form.addRow(self.dates_label,self.date_row);self.date_row.hide();self.dates_label.hide()
+        self.range_mode.currentIndexChanged.connect(lambda index:(self.date_row.setVisible(index==1),self.dates_label.setVisible(index==1),self.count.setVisible(index==0)))
+        row=QHBoxLayout();self.profile=QComboBox();row.addWidget(self.profile,1)
+        self.indices=QLineEdit('0');self.indices.setPlaceholderText('Explicit indices, e.g. 0,1,2');self.indices.setMaximumWidth(190);row.addWidget(self.indices)
+        self.warmup=QSpinBox();self.warmup.setRange(0,99999);self.warmup.setValue(100);row.addWidget(QLabel('Exclude warm-up'));row.addWidget(self.warmup)
+        form.addRow('Buffer profile',row);layout.addWidget(box)
+        self.configuration.currentIndexChanged.connect(self.load_profiles)
+        self.profile.currentIndexChanged.connect(lambda:self.indices.setVisible(self.profile.currentData() is None))
+        row=QHBoxLayout();self.run_button=QPushButton('Extract and open results');primary(self.run_button);self.run_button.clicked.connect(self.run_extraction);row.addWidget(self.run_button)
+        self.cancel_button=QPushButton('Cancel current job');self.cancel_button.clicked.connect(self.cancel_work);row.addWidget(self.cancel_button)
+        self.progress=QProgressBar();self.progress.setMaximumWidth(160);self.progress.hide();row.addWidget(self.progress)
+        self.status=QLabel('Select a saved configuration and its buffer profile.');self.status.setWordWrap(True);row.addWidget(self.status,1);outer.addLayout(row)
+
+        self.recovery=CollapsibleSection('Saved extractions and recovery')
+        row=QHBoxLayout();self.jobs=QComboBox();self.jobs.setMinimumWidth(260);row.addWidget(self.jobs,1)
+        self.jobs_refresh=QPushButton('Refresh jobs');self.jobs_refresh.clicked.connect(self.refresh_jobs);row.addWidget(self.jobs_refresh)
+        self.newer=QPushButton('Newer');self.newer.clicked.connect(lambda:self.change_page(-30));row.addWidget(self.newer)
+        self.older=QPushButton('Older');self.older.clicked.connect(lambda:self.change_page(30));row.addWidget(self.older)
+        self.job_action=QPushButton('Open / observe');self.job_action.clicked.connect(self.open_job);row.addWidget(self.job_action)
+        self.retry=QPushButton('Retry as new job');self.retry.clicked.connect(self.retry_job);row.addWidget(self.retry)
+        self.jobs.currentIndexChanged.connect(self.update_controls)
+        self.recovery.body.addLayout(row);self.job_count=QLabel();self.recovery.body.addWidget(self.job_count);layout.addWidget(self.recovery)
+        self.operation_details=CollapsibleSection('Operation details')
+        self.log=QPlainTextEdit();self.log.setReadOnly(True);self.log.setMaximumHeight(95);self.operation_details.body.addWidget(self.log);layout.addWidget(self.operation_details)
+        layout.addStretch();self.preview_section=CollapsibleSection('Data preview - first 500 rows');table.setMinimumHeight(170);table.setMaximumHeight(250);self.preview_section.body.addWidget(table);outer.addWidget(self.preview_section)
+        self.inputs=[self.executable,browse,self.connect_button,self.setup_button,self.chart,self.configuration,self.refresh_button,
+                     self.edit_button,library,self.symbol,self.timeframe,self.range_mode,self.count,self.start,self.stop,
+                     self.profile,self.indices,self.warmup,self.run_button,self.jobs,self.jobs_refresh,self.newer,self.older,self.job_action,self.retry]
+        self.update_controls()
+
+    def open_sample(self):
+        try:
+            from .fixtures import create_synthetic_bundle
+            folder=self.database.parent/'synthetic-sample-v1'
+            if not folder.exists():create_synthetic_bundle(folder)
+            self.bundle_ready.emit(str(folder))
+        except Exception as error:self.fail(str(error))
+
+    def busy(self):return self.worker is not None and self.worker.isRunning()
+
+    def update_controls(self):
+        for field in self.inputs:field.setEnabled(not self.busy())
+        connected=self.terminal is not None and not self.busy()
+        for field in (self.setup_button,self.refresh_button,self.run_button,self.jobs_refresh,self.job_action,self.retry):field.setEnabled(connected)
+        self.run_button.setEnabled(connected and bool(self.configuration.currentData()))
+        self.edit_button.setEnabled(not self.busy() and bool(self.configuration.currentData()))
+        self.newer.setEnabled(connected and self.offset>0)
+        self.older.setEnabled(connected and self.offset+30<self.history_total)
+        self.job_action.setEnabled(connected and bool(self.jobs.currentData()))
+        self.retry.setEnabled(connected and self.jobs.currentData() is not None
+                              and self.jobs.currentText().split(' | ',1)[0] in ('failed','cancelled'))
+        self.cancel_button.setEnabled(self.busy() and self.last_job is not None)
+
+    def message(self,text):self.status.setText(text);self.log.appendPlainText(text)
+
+    def fail(self,text):
+        self.message('Could not complete: '+text);self.operation_details.setExpanded(True)
+
+    def launch_task(self,action,completed,*,job=False):
+        if self.busy():return
+        self.worker=DataWorker(action,self);self.worker.progress.connect(self.show_progress)
+        def apply_result(value):
+            try:completed(value)
+            except Exception as error:self.fail(str(error))
+        self.worker.completed.connect(apply_result);self.worker.failed.connect(self.fail);self.worker.finished.connect(self.finished)
+        for field in self.inputs:field.setEnabled(False)
+        self.cancel_button.setEnabled(job);self.progress.setRange(0,0);self.progress.show();self.worker.start()
+
+    def finished(self):
+        self.progress.hide();self.update_controls()
+
+    def browse_terminal(self):
+        path,_=QFileDialog.getOpenFileName(self,'Select MetaTrader 5 terminal',filter='MT5 terminal (terminal64.exe)')
+        if path:self.executable.setText(path)
+
+    def connect_terminal(self):
+        if self.busy():return
+        executable=Path(self.executable.text())
+        if not executable.is_file():
+            self.terminal_settings.setExpanded(True);self.executable.setFocus();self.fail('Choose an existing terminal64.exe first');return
+        self.terminal=None;self.last_job=None;self.message('Connecting to MT5 and refreshing the indicator library...')
+        def action(progress,interrupted):
+            info=discover_terminal(executable,timeout_ms=20000)
+            if interrupted():raise RuntimeError('Connection cancelled before library refresh')
+            LibraryStore(self.database).refresh(Path(info['data_path'])/'MQL5/Indicators',cancelled=interrupted)
+            return info
+        self.launch_task(action,self.connected)
+
+    def connected(self,info):
+        self.terminal=info;self.terminal['executable']=self.executable.text();previous=self.symbol.currentText()
+        self.symbol.clear()
+        for item in info['symbols']:
+            self.symbol.addItem(item['name']);self.symbol.setItemData(self.symbol.count()-1,item['description'],Qt.ToolTipRole)
+        if previous:self.symbol.setCurrentText(previous)
+        else:
+            match=self.symbol.findText('EURUSD')
+            if match>=0:self.symbol.setCurrentIndex(match)
+        state='connected' if info['connected'] else 'terminal available; broker connection offline'
+        self.connection.setText(f"MT5 {info['terminal_build']} — {state} — {info['data_path']}")
+        self.terminal_ready.emit(info['data_path']);self.populate_presets();self.populate_jobs(list_jobs(Path(info['data_path']),0))
+        project=Path(__file__).resolve().parents[2]
+        for path in sorted((project/'artifacts/worker-ui').glob('*.json'),reverse=True):
+            try:
+                value=json.loads(path.read_text())
+                selected_data=value.get('terminal_data')
+                if selected_data is None:
+                    selected_data=json.loads(path.with_name(path.stem+'-navigator.json').read_text())['terminal_data']
+                if value.get('success') and Path(selected_data).resolve()==Path(info['data_path']).resolve():self.chart.setText(value['chart']);break
+            except (ValueError,KeyError,OSError):pass
+        self.message('Choose settings and click Extract and open results. The lab worker must be running in MT5.')
+
+    def populate_presets(self):
+        previous=self.configuration.currentData();previous_alias=self.configuration.currentText();store=LibraryStore(self.database)
+        root=Path(self.terminal['data_path'])/'MQL5/Indicators' if self.terminal else None
+        self.configuration.blockSignals(True);self.configuration.clear()
+        for item in store.configuration_aliases():
+            try:
+                config=store.load_configuration(item['configuration_id']);row=store.active_location(config)
+                if root is not None and Path(row['root']).resolve()!=root.resolve():continue
+                self.configuration.addItem(item['alias'],item['configuration_id'])
+                self.configuration.setItemData(self.configuration.count()-1,row['relative_path'],Qt.ToolTipRole)
+            except ValueError:continue
+        index=self.configuration.findText(previous_alias)
+        if index<0:index=self.configuration.findData(previous)
+        self.configuration.setCurrentIndex(index if index>=0 else (0 if self.configuration.count() else -1))
+        self.configuration.blockSignals(False);self.load_profiles()
+
+    def refresh_presets(self):
+        if self.busy():return
+        try:self.populate_presets();self.update_controls()
+        except Exception as error:self.fail(str(error))
+
+    def load_profiles(self):
+        self.profile.clear();key=self.configuration.currentData()
+        if key:
+            for item in LibraryStore(self.database).research_definitions('buffers',key):self.profile.addItem(item['alias'],item['document'])
+        self.profile.addItem('Manual buffer indices',None)
+        self.indices.setVisible(self.profile.currentData() is None)
+        self.run_button.setEnabled(self.terminal is not None and bool(key) and not self.busy())
+
+    def edit_settings(self):
+        if self.busy():return
+        try:
+            from .configuration_gui import ConfigurationDialog
+            store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());row=store.active_location(config)
+            dialog=ConfigurationDialog(store,row,self);dialog.set_configuration(config);dialog.alias.setText(self.configuration.currentText());dialog.exec()
+            self.refresh_presets()
+        except Exception as error:self.fail(str(error))
+
+    def selected_buffers(self,config):
+        document=self.profile.currentData()
+        if document is not None:return BufferProfile.from_dict(document).buffers
+        return tuple(BufferDefinition(config.configuration_id,int(value.strip())) for value in self.indices.text().split(','))
+
+    def run_extraction(self):
+        if self.busy() or not self.terminal:return
+        try:
+            store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());buffers=self.selected_buffers(config)
+            data=Path(self.terminal['data_path']);symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
+            warmup=self.warmup.value();count=self.count.value();recent=self.range_mode.currentIndex()==0
+            start=self.start.dateTime().toSecsSinceEpoch();stop=self.stop.dateTime().toSecsSinceEpoch()
+            if recent and warmup>=count:raise ValueError('Warm-up must leave at least one requested bar for analysis')
+            # Validate typed settings and selection before running any terminal call.
+            ConfiguredExtractionRequest('0'*32,terminal_identity(data),symbol,timeframe,1 if recent else start,2 if recent else stop,config,buffers,warmup)
+        except Exception as error:self.fail(str(error));return
+        executable=self.terminal['executable'];self.last_job=None
+        def action(progress,interrupted):
+            nonlocal start,stop
+            if recent:start,stop=recent_closed_range(executable,data,symbol,timeframe,count)
+            if interrupted():return {'status':{'state':'cancelled'},'job':None}
+            request=ConfiguredExtractionRequest(uuid.uuid4().hex,terminal_identity(data),symbol,timeframe,start,stop,config,buffers,warmup)
+            verify_configuration_location(store,config,data)
+            folder=submit(terminal_mailbox(data),request)
+            progress({'state':'submitted','job_id':request.job_id,'start':start,'stop':stop})
+            status=observe_request(terminal_mailbox(data),request.job_id,75,cancelled=interrupted,progress=progress)
+            return {'status':status,'job':str(folder)}
+        self.message('Loading selected closed bars and extracting indicator values...');self.launch_task(action,self.extracted,job=True)
+
+    def show_progress(self,state):
+        if state.get('job_id'):
+            self.last_job=state['job_id'];self.cancel_button.setEnabled(True)
+        if 'start' in state:
+            self.start.setDateTime(QDateTime.fromSecsSinceEpoch(state['start'],QTimeZone.utc()));self.stop.setDateTime(QDateTime.fromSecsSinceEpoch(state['stop'],QTimeZone.utc()))
+        self.status.setText(state.get('state','working').replace('_',' ').capitalize()+
+            (f" — attempt {state['attempt']}/{state['max_attempts']}" if 'attempt' in state else ''))
+        if state.get('detail'):self.log.appendPlainText(state['detail'])
+
+    def extracted(self,value):
+        state=value['status']['state'];self.message(state.replace('_',' ').capitalize()+': '+value['status'].get('detail',''))
+        if self.terminal:self.populate_jobs(list_jobs(Path(self.terminal['data_path']),0))
+        if state=='complete':self.bundle_ready.emit(value['job'])
+        elif state=='observation_timeout':
+            self.recovery.setExpanded(True);self.message('The original job is retained. Use Open / observe to continue; no duplicate was submitted.')
+
+    def cancel_work(self):
+        if self.busy():self.worker.requestInterruption();self.message('Cancellation requested; waiting for the current operation to finish safely.')
+
+    def refresh_jobs(self):
+        if not self.terminal or self.busy():return
+        data=Path(self.terminal['data_path']);offset=self.offset
+        self.launch_task(lambda *_:list_jobs(data,offset),self.populate_jobs)
+
+    def populate_jobs(self,value):
+        previous=self.last_job or self.jobs.currentData();self.offset=value['offset'];self.history_total=value['total'];self.jobs.clear()
+        for item in value['rows']:
+            self.jobs.addItem(f"{item['state']} | {item['description']} | {item['job_id'][:8]}",item['job_id'])
+            self.jobs.setItemData(self.jobs.count()-1,item['detail'],Qt.ToolTipRole)
+        index=self.jobs.findData(previous)
+        if index>=0:self.jobs.setCurrentIndex(index)
+        self.job_count.setText(f"Jobs {self.offset+1 if value['rows'] else 0}–{self.offset+len(value['rows'])} of {value['total']}. Failed and cancelled jobs are retained.")
+
+    def change_page(self,step):
+        self.offset=max(0,self.offset+step);self.refresh_jobs()
+
+    def open_job(self):
+        if self.busy() or not self.terminal or not self.jobs.currentData():return
+        data=Path(self.terminal['data_path']);key=self.jobs.currentData();self.last_job=key
+        def action(progress,interrupted):
+            _,folder=read_job(data,key)
+            status=observe_request(terminal_mailbox(data),key,30,cancelled=interrupted,progress=progress)
+            return {'status':status,'job':str(folder)}
+        self.launch_task(action,self.extracted,job=True)
+
+    def retry_job(self):
+        if self.busy() or not self.terminal or not self.jobs.currentData():return
+        data=Path(self.terminal['data_path']);key=self.jobs.currentData()
+        def action(progress,interrupted):
+            previous,folder=read_job(data,key)
+            status=json.loads((folder/'status.json').read_text())
+            if status['state'] not in ('failed','cancelled'):raise ValueError('Retry is available only for failed/cancelled jobs. Observe an unfinished job instead.')
+            if interrupted():return {'status':{'state':'cancelled'},'job':None}
+            request=replace(previous,job_id=uuid.uuid4().hex)
+            if hasattr(request,'configuration'):verify_configuration_location(LibraryStore(self.database),request.configuration,data)
+            folder=submit(terminal_mailbox(data),request);progress({'state':'submitted','job_id':request.job_id})
+            result=observe_request(terminal_mailbox(data),request.job_id,75,cancelled=interrupted,progress=progress)
+            return {'status':result,'job':str(folder)}
+        self.last_job=None;self.launch_task(action,self.extracted,job=True)
+
+    def prepare_worker(self):
+        if self.busy() or not self.terminal:return
+        project=Path(__file__).resolve().parents[2];chart=self.chart.text().strip();data=Path(self.terminal['data_path'])
+        if not chart:self.fail('Select the exact existing lab chart caption, for example EURUSD_o,M5');return
+        if project.parent.parent.name!='MQL5' or project.parent.parent.parent.resolve()!=data.resolve():
+            self.fail('Worker preparation currently requires this project inside the selected terminal Shared Projects folder');return
+        def action(progress,interrupted):
+            if (terminal_mailbox(data)/'request.csv').exists():raise RuntimeError('An extraction is active; observe or cancel it before preparing the worker')
+            binary=project/'build/mt5/IndicatorLabWorker.ex5'
+            installed=data/'MQL5/Experts/Shared Projects/ForexPredictor/mt5/IndicatorLabWorker.ex5'
+            sources=[project/'mt5'/name for name in ('IndicatorLabWorker.mq5','ConfiguredProtocol.mqh','SourceProtocol.mqh')]
+            commands=[]
+            if (not binary.is_file() or not installed.is_file() or binary.read_bytes()!=installed.read_bytes()
+                    or any(path.stat().st_mtime_ns>binary.stat().st_mtime_ns for path in sources)):
+                commands.append(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(project/'scripts/compile.ps1'),
+                                 '-Sources','IndicatorLabWorker','-MetaEditor',str(Path(self.terminal['executable']).parent/'metaeditor64.exe')])
+            commands.append(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(project/'scripts/reload-worker.ps1'),
+                             '-Chart',chart,'-ExpectedBridge','0.16'])
+            for command in commands:
+                process=subprocess.run(command,cwd=project,capture_output=True,text=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                if process.returncode:raise RuntimeError((process.stderr or process.stdout).strip())
+            return {'prepared':True,'detail':'Lab worker verified on '+chart+'. Terminal permissions were left unchanged.'}
+        self.message('Preparing the lab worker in MT5...');self.launch_task(action,lambda value:self.message(value['detail']))

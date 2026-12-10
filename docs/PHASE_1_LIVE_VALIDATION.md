@@ -140,6 +140,13 @@ To open the successful live bundle from this repository:
 2. Completed: ReferenceClose iCustom job matches all 320 closes exactly.
 3. Check sample bars/SMA manually in MT5 Data Window; samples are recorded in
    artifacts/mt5-pilot-h1-analysis/manual-data-window-check.json.
-4. Verify a selected accessible user EX5, missing/zero sentinel handling,
-   cancellation/restart/second-worker behaviour and UTC mapping as applicable.
+4. Selected EX5 now verified: [Waddah Attar Explosion](WADDAH_PILOT_VALIDATION.md),
+   500 rows per usable buffer with independent formulas and explicit source
+   sentinel policy. Live missing/zero cases, cancellation/restart/second-worker
+   behaviour and UTC mapping remain open as applicable.
 5. Report acceptance status to owner before any Phase 2 development.
+
+2026-12-09 follow-up: [Data Window and lifecycle checks](PHASE_1_LIFECYCLE_VALIDATION.md)
+verify eight displayed bars, all five missing/zero/sentinel fixture cases,
+bounded failures and active cancellation. Historical clock mapping and worker
+restart/second-instance checks remain explicitly open.
