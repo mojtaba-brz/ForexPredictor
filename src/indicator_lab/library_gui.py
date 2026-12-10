@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QCheckBox, QFileDialog, QInputDialog, QHBoxLayout
                               QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from .library import LibraryStore, ScanCancelled
+from .ui import CollapsibleSection,primary
 
 
 class ScanWorker(QThread):
@@ -40,6 +41,7 @@ class LibraryPage(QWidget):
         super().__init__(parent)
         self.database, self.root, self.worker = Path(database), None, None
         self.records={}
+        self.advanced=CollapsibleSection('Library and advanced indicator tools',expanded=False)
         layout = QVBoxLayout(self)
         self.folder = QLabel("Choose the intended terminal's MQL5/Indicators folder. No indicators are executed by scanning.")
         self.folder.setWordWrap(True)
@@ -60,8 +62,8 @@ class LibraryPage(QWidget):
         self.configure.clicked.connect(self.configure_selected)
         actions.addWidget(self.configure)
         self.buffers=QPushButton('Buffer wizard...');self.buffers.clicked.connect(self.open_buffer_wizard);actions.addWidget(self.buffers)
-        layout.addLayout(actions)
-        guide=QLabel("Select an indicator file → read MT5 defaults or configure inputs → choose buffers → use for research. Configuration files are optional.")
+        self.advanced.body.addLayout(actions)
+        guide=QLabel("Select an indicator and click Start research. The app loads available settings automatically. No configuration files or manual input definitions are required for supported indicators.")
         guide.setWordWrap(True);layout.addWidget(guide)
         filters = QHBoxLayout()
         self.search = QLineEdit()
@@ -81,13 +83,15 @@ class LibraryPage(QWidget):
         self.tree.setSortingEnabled(True)
         self.tree.itemChanged.connect(self.preference_changed)
         self.tree.currentItemChanged.connect(self.selection_changed)
-        self.tree.itemDoubleClicked.connect(lambda item,column:self.configure_selected() if column==0 and item.data(0,Qt.UserRole) else None)
+        self.tree.itemDoubleClicked.connect(lambda item,column:self.start_research() if column==0 and item.data(0,Qt.UserRole) else None)
         layout.addWidget(self.tree, 1)
         self.selection=QLabel("Select an EX5 file to begin.");self.selection.setWordWrap(True);layout.addWidget(self.selection)
         row=QHBoxLayout()
-        self.defaults=QPushButton("Read MT5 defaults");self.defaults.clicked.connect(self.request_defaults);row.addWidget(self.defaults)
-        self.research=QPushButton("Use saved settings for research");self.research.clicked.connect(self.request_research);row.addWidget(self.research)
-        self.technical=QCheckBox("Technical details");self.technical.toggled.connect(lambda checked:[self.tree.setColumnHidden(i,not checked) for i in (4,5)]);row.addWidget(self.technical);layout.addLayout(row)
+        self.start=QPushButton("Start research");primary(self.start);self.start.clicked.connect(self.start_research);row.addWidget(self.start,1)
+        details=QHBoxLayout()
+        self.defaults=QPushButton("Read MT5 defaults");self.defaults.clicked.connect(self.request_defaults);details.addWidget(self.defaults)
+        self.research=QPushButton("Use saved settings for research");self.research.clicked.connect(self.request_research);details.addWidget(self.research)
+        self.technical=QCheckBox("Technical details");self.technical.toggled.connect(lambda checked:[self.tree.setColumnHidden(i,not checked) for i in (4,5)]);details.addWidget(self.technical);layout.addLayout(row);self.advanced.body.addLayout(details);layout.addWidget(self.advanced)
         for i in (4,5):self.tree.setColumnHidden(i,True)
         self.status = QLabel("No scan yet. Existing library choices are preserved between sessions.")
         self.status.setWordWrap(True)
@@ -96,6 +100,7 @@ class LibraryPage(QWidget):
         self.issues.setWordWrap(True)
         layout.addWidget(self.issues)
         self.populate();self.selection_changed()
+        if not self.records:self.advanced.setExpanded(True)
 
     def selected_entry(self):
         item=self.tree.currentItem();key=item.data(0,Qt.UserRole) if item else None
@@ -103,10 +108,17 @@ class LibraryPage(QWidget):
 
     def selection_changed(self,*_):
         row=self.selected_entry();aliases=self.store().configuration_aliases(row['definition_id']) if row else []
-        usable=bool(row and row['observed'] and row['enabled']);self.configure.setEnabled(bool(row));self.buffers.setEnabled(usable and bool(aliases));self.defaults.setEnabled(usable);self.research.setEnabled(usable and bool(aliases))
+        usable=bool(row and row['observed'] and row['enabled']);self.configure.setEnabled(bool(row));self.buffers.setEnabled(usable and bool(aliases));self.defaults.setEnabled(usable);self.research.setEnabled(usable and bool(aliases));self.start.setEnabled(usable)
         if row:
             self.selection.setText(row['relative_path']+f" | {len(aliases)} saved configuration(s) | "+('Enabled; choose settings or read defaults' if usable else 'Enable and refresh this file before native extraction'))
         else:self.selection.setText('Select an EX5 file (not a folder) to begin.')
+
+    def start_research(self):
+        row=self.selected_entry()
+        if not row or not row['enabled'] or not row['observed']:return
+        aliases=self.store().configuration_aliases(row['definition_id'])
+        if aliases:self.request_research()
+        else:self.request_defaults()
 
     def request_defaults(self):
         row=self.selected_entry()
@@ -130,7 +142,7 @@ class LibraryPage(QWidget):
         if configuration is not None:
             dialog.set_configuration(configuration)
             dialog.alias.setText((Path(row['relative_path']).stem+' defaults '+configuration.configuration_id[:8])[:128])
-            dialog.status.setText('Values returned by MT5. Review the types and enter meaningful names if known. Buffer meaning/timing is not inferred.')
+            dialog.status.setText('Values returned by MT5. Keep the returned defaults or change values. Unavailable names are numbered. Buffer meaning/timing is not inferred.')
         dialog.exec()
         self.configurations_changed.emit();self.selection_changed()
         if dialog.research_configuration_id:self.research_requested.emit(dialog.research_configuration_id)
