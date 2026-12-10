@@ -50,7 +50,7 @@ class DataPage(QWidget):
         hint=QLabel('Uses your installed terminal');hint.setObjectName('Muted');row.addWidget(hint);row.addStretch();connection_layout.addLayout(row)
         self.terminal_settings=CollapsibleSection('Terminal path and worker setup',expanded=not default.is_file());row=QHBoxLayout()
         row.addWidget(self.executable,1);browse=QPushButton('Browse...');browse.clicked.connect(self.browse_terminal);row.addWidget(browse);self.terminal_settings.body.addLayout(row)
-        row=QHBoxLayout();row.addWidget(QLabel('Worker chart'));self.chart=QLineEdit();self.chart.setPlaceholderText('Existing lab chart, e.g. EURUSD_o,M5');self.chart.setMaximumWidth(320);row.addWidget(self.chart)
+        row=QHBoxLayout();row.addWidget(QLabel('Worker chart'));self.chart=QLineEdit();self.chart.setPlaceholderText('Automatic: active MT5 chart');self.chart.setToolTip('Leave blank to use the active MT5 chart, or enter an exact existing chart caption.');self.chart.setMaximumWidth(320);row.addWidget(self.chart)
         self.setup_button=QPushButton('Prepare worker');self.setup_button.clicked.connect(self.prepare_worker);row.addWidget(self.setup_button);row.addStretch();self.terminal_settings.body.addLayout(row)
         connection_layout.addWidget(self.terminal_settings);layout.addWidget(box)
         self.connection=QLabel('Connect to your terminal to select its symbols and saved indicator settings.');self.connection.setWordWrap(True);layout.addWidget(self.connection)
@@ -455,23 +455,37 @@ class DataPage(QWidget):
     def prepare_worker(self):
         if self.busy() or not self.terminal:return
         project=Path(__file__).resolve().parents[2];chart=self.chart.text().strip();data=Path(self.terminal['data_path'])
-        if not chart:self.fail('Select the exact existing lab chart caption, for example EURUSD_o,M5');return
-        if project.parent.parent.name!='MQL5' or project.parent.parent.parent.resolve()!=data.resolve():
-            self.fail('Worker preparation currently requires this project inside the selected terminal Shared Projects folder');return
+        local_project=project.parent.parent.name=='MQL5' and project.parent.parent.parent.resolve()==data.resolve()
         def action(progress,interrupted):
-            if (terminal_mailbox(data)/'request.csv').exists():raise RuntimeError('An extraction is active; observe or cancel it before preparing the worker')
-            binary=project/'build/mt5/IndicatorLabWorker.ex5'
-            installed=data/'MQL5/Experts/Shared Projects/ForexPredictor/mt5/IndicatorLabWorker.ex5'
-            sources=[project/'mt5'/name for name in ('IndicatorLabWorker.mq5','ConfiguredProtocol.mqh','SourceProtocol.mqh')]
+            if chart:selected_chart=chart
+            else:
+                from .chart_selection import resolve_active_chart
+                selected_chart=resolve_active_chart(self.terminal['executable'],data)
+            if interrupted():raise RuntimeError('Worker preparation cancelled')
+            mailbox=terminal_mailbox(data)
+            if not mailbox.resolve().is_relative_to((data/'MQL5'/'Files').resolve()):raise ValueError('Lab mailbox escapes the selected terminal')
+            mailbox.mkdir(parents=True,exist_ok=True)
+            if (mailbox/'request.csv').exists():raise RuntimeError('An extraction is active; observe or cancel it before preparing the worker')
             commands=[]
-            if (not binary.is_file() or not installed.is_file() or binary.read_bytes()!=installed.read_bytes()
-                    or any(path.stat().st_mtime_ns>binary.stat().st_mtime_ns for path in sources)):
-                commands.append(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(project/'scripts/compile.ps1'),
-                                 '-Sources','IndicatorLabWorker','-MetaEditor',str(Path(self.terminal['executable']).parent/'metaeditor64.exe')])
-            commands.append(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(project/'scripts/reload-worker.ps1'),
-                             '-Chart',chart,'-ExpectedBridge','0.16'])
+            reload=['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(project/'scripts/reload-worker.ps1'),
+                    '-Chart',selected_chart,'-ExpectedBridge','0.16']
+            if local_project:
+                binary=project/'build/mt5/IndicatorLabWorker.ex5'
+                installed=data/'MQL5/Experts/Shared Projects/ForexPredictor/mt5/IndicatorLabWorker.ex5'
+                sources=[project/'mt5'/name for name in ('IndicatorLabWorker.mq5','ConfiguredProtocol.mqh','SourceProtocol.mqh')]
+                if (not binary.is_file() or not installed.is_file() or binary.read_bytes()!=installed.read_bytes()
+                        or any(path.stat().st_mtime_ns>binary.stat().st_mtime_ns for path in sources)):
+                    commands.append(['powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',str(project/'scripts/compile.ps1'),
+                                     '-Sources','IndicatorLabWorker','-MetaEditor',str(Path(self.terminal['executable']).parent/'metaeditor64.exe')])
+            else:
+                from .portable_worker import compile_portable
+                progress({'state':'compiling','detail':'Compiling the research worker for the selected terminal'})
+                relative=compile_portable(project,data,Path(self.terminal['executable']).parent/'metaeditor64.exe',cancelled=interrupted)
+                reload+=['-TerminalData',str(data),'-SourceRelative',str(relative)]
+            commands.append(reload)
             for command in commands:
                 process=subprocess.run(command,cwd=project,capture_output=True,text=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                 if process.returncode:raise RuntimeError((process.stderr or process.stdout).strip())
-            return {'prepared':True,'detail':'Lab worker verified on '+chart+'. Terminal permissions were left unchanged.'}
-        self.message('Preparing the lab worker in MT5...');self.launch_task(action,lambda value:self.message(value['detail']))
+            return {'prepared':True,'chart':selected_chart,'detail':'Lab worker verified on '+selected_chart+'. Terminal permissions were left unchanged.'}
+        def prepared(value):self.chart.setText(value['chart']);self.message(value['detail'])
+        self.message('Preparing the lab worker in MT5...');self.launch_task(action,prepared)

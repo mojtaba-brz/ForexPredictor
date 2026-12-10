@@ -23,6 +23,17 @@ PROGRAM = "IndicatorLabWorker"
 PERMISSION_IDS = (10239, 10318)
 
 
+def portable_source_relative(value,mql):
+    source_relative=Path(value);parts=source_relative.parts
+    if (source_relative.is_absolute() or len(parts)!=5 or parts[:2]!=("Shared Projects","IndicatorLabPortable")
+            or len(parts[2])!=16 or any(c not in '0123456789abcdef' for c in parts[2])
+            or parts[3:]!=("mt5",PROGRAM+".mq5")):
+        raise RuntimeError("Invalid portable worker source path")
+    if not (mql/source_relative).resolve().is_relative_to(mql.resolve()):
+        raise RuntimeError("Portable worker source escapes the selected terminal")
+    return source_relative
+
+
 
 
 def permission_states(dialog):
@@ -128,6 +139,7 @@ def main(argv=None):
     parser.add_argument("--terminal-data", type=Path, required=True)
     parser.add_argument("--chart", required=True, help="exact existing lab chart caption, e.g. EURUSD_o,M1")
     parser.add_argument("--expected-bridge", default="0.16")
+    parser.add_argument("--source-relative", help="validated terminal-relative portable worker source")
     parser.add_argument("--reload", action="store_true", help="reinitialize an already attached verified lab worker")
     parser.add_argument("--output", type=Path, default=Path("artifacts/mt5-worker-automation.json"))
     args = parser.parse_args(argv)
@@ -141,7 +153,10 @@ def main(argv=None):
 
     data = args.terminal_data.resolve(strict=True)
     mql = data / "MQL5"
-    source_relative = (project / "mt5" / (PROGRAM + ".mq5")).relative_to(mql)
+    if args.source_relative:
+        source_relative=portable_source_relative(args.source_relative,mql)
+    else:
+        source_relative = (project / "mt5" / (PROGRAM + ".mq5")).relative_to(mql)
     program_relative = source_relative.with_suffix("")
     installed = mql / "Experts" / program_relative.with_suffix(".ex5")
     staged = project / "build" / "mt5" / (PROGRAM + ".ex5")

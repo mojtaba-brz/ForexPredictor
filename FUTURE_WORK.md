@@ -3,8 +3,9 @@
 ## Final acceptance priorities (2026-12-10)
 
 - Windows portable test builds start and run synthetic analysis from their own
-  runtime after relocation. Complete automatic worker preparation from the
-  portable folder and verify installation on a clean machine.
+  runtime after relocation. Packaged GUI worker preparation and automatic chart
+  selection passed a live EURUSD_o,M5 readiness probe; verify other terminal
+  cases and installation on a clean machine.
 
 - Historical FX scenarios use point-in-time quotes and bounded MT5 retrieval.
   Verify native source-clock alignment before enabling MT5 ticks for existing

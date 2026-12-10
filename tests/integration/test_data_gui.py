@@ -60,6 +60,30 @@ def deliver(root,key,bundle):
     return status
 
 
+@pytest.mark.parametrize('automatic',[False,True])
+def test_external_package_prepares_only_selected_terminal(monkeypatch,indicator_catalog,tmp_path,automatic):
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    relative=Path('Shared Projects')/'IndicatorLabPortable'/'0123456789abcdef'/'mt5'/'IndicatorLabWorker.mq5'
+    compiled=[];commands=[]
+    def compile_worker(project,terminal,editor,*,cancelled):
+        compiled.append((project,terminal,editor));assert not cancelled();return relative
+    def run(command,**kwargs):
+        commands.append(command);return SimpleNamespace(returncode=0,stderr='',stdout='')
+    monkeypatch.setattr('indicator_lab.portable_worker.compile_portable',compile_worker)
+    monkeypatch.setattr('indicator_lab.chart_selection.resolve_active_chart',lambda executable,terminal:'EURUSD_test,M5')
+    monkeypatch.setattr(data_gui.subprocess,'run',run)
+    try:
+        if not automatic:page.chart.setText('EURUSD_test,M5')
+        page.prepare_worker();wait(app,page.worker)
+        assert len(compiled)==1 and compiled[0][1]==data
+        assert len(commands)==1 and commands[0][commands[0].index('-TerminalData')+1]==str(data)
+        assert commands[0][commands[0].index('-SourceRelative')+1]==str(relative)
+        assert (data/'MQL5'/'Files'/'IndicatorLab'/'v1').is_dir()
+        assert page.chart.text()=='EURUSD_test,M5'
+        assert 'verified on EURUSD_test,M5' in page.status.text()
+    finally:window.close();app.processEvents()
+
+
 def test_gui_connect_extract_load_and_observe_retained_job_without_duplicates(monkeypatch,indicator_catalog,tmp_path,bundle):
     app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
     assert page.run_button.isEnabled() and page.symbol.currentText()=='EURUSD_test'

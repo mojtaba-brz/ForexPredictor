@@ -33,6 +33,14 @@ def dialog(title="IndicatorLabWorker 1.001 (EURUSD_o,M1)", extras=()):
     )
 
 
+def test_portable_source_path_is_restricted_to_versioned_worker(helper,tmp_path):
+    mql=tmp_path/'MQL5';mql.mkdir()
+    valid=Path('Shared Projects')/'IndicatorLabPortable'/'0123456789abcdef'/'mt5'/'IndicatorLabWorker.mq5'
+    assert helper.portable_source_relative(str(valid),mql)==valid
+    for bad in (Path('..')/'IndicatorLabWorker.mq5',Path('Shared Projects')/'Other'/'0123456789abcdef'/'mt5'/'IndicatorLabWorker.mq5'):
+        with pytest.raises(RuntimeError,match='Invalid portable'):helper.portable_source_relative(str(bad),mql)
+
+
 @pytest.mark.parametrize("title", [
     "OtherEA 1.001 (EURUSD_o,M1)",
     "IndicatorLabWorker 1.001 (GBPUSD_o,M1)",
