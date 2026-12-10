@@ -10,7 +10,7 @@ import pandas as pd
 from PySide6.QtCore import QThread, Signal, Qt, QSize
 from PySide6.QtGui import QFont, QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
-                              QListWidget, QMainWindow, QPushButton, QSplitter, QTabWidget, QComboBox,
+                              QListWidget, QMainWindow, QMenu, QPushButton, QSplitter, QTabWidget, QComboBox,
                               QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QFrame, QScrollArea)
 
 from .ui import CollapsibleSection, WorkspaceSurface, apply_theme, primary,indicator_label,output_label,fit_initial_window
@@ -83,6 +83,10 @@ class MainWindow(QMainWindow):
         badge=QLabel('Research only');badge.setObjectName('Muted');header_layout.addWidget(badge);header_layout.addStretch()
         self.open_button=QPushButton('Open dataset');self.open_button.setToolTip('Open a completed extraction or aligned dataset (Ctrl+O)')
         self.open_button.clicked.connect(self.choose_bundle);header_layout.addWidget(self.open_button)
+        self.backup_button=QPushButton('Backups');menu=QMenu(self.backup_button)
+        menu.addAction('Back up research data...',lambda:self.open_workspace_backup(False))
+        menu.addAction('Restore research archive...',lambda:self.open_workspace_backup(True))
+        self.backup_button.setMenu(menu);header_layout.addWidget(self.backup_button)
         self.next_step=QPushButton('Set up MT5');primary(self.next_step);self.next_index=0
         self.next_step.clicked.connect(lambda:self.tabs.setCurrentIndex(self.next_index));header_layout.addWidget(self.next_step)
         layout.addWidget(header)
@@ -231,9 +235,6 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence('Ctrl+O'),self,activated=self.choose_bundle)
         QShortcut(QKeySequence('Ctrl+Return'),self,activated=self.recalculate.click)
         self.recalculate.setEnabled(False);self.buffer.setEnabled(False)
-        workspace_menu=self.menuBar().addMenu('Research data')
-        workspace_menu.addAction('Back up research data...',lambda:self.open_workspace_backup(False))
-        workspace_menu.addAction('Restore research archive...',lambda:self.open_workspace_backup(True))
         apply_theme(self)
 
     def workspace_busy(self):
@@ -249,7 +250,8 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage('Finish or cancel the current research operation before managing backups.')
             return
         from .workspace_backup_gui import WorkspaceBackupDialog
-        WorkspaceBackupDialog(self.workspace_root,self.locks_path,restore,self).exec()
+        WorkspaceBackupDialog(self.workspace_root,self.locks_path,restore,self,
+            additional_bundles=(self.bundle_path,) if self.bundle_path else ()).exec()
 
     def update_navigation(self,index):
         if index<0:return
