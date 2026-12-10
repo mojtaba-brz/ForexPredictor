@@ -127,11 +127,12 @@ def test_indicator_defaults_editor_and_exact_research_handoff_without_import(mon
     _,store,entry,config=indicator_catalog
     observed=replace(config,parameters=(TypedParameter(7,14,'Input 1'),))
     calls=[]
-    def discover(store_arg,selected,executable,data_arg,symbol,timeframe,index,**kwargs):
-        calls.append((selected['location_id'],symbol,timeframe,index))
+    def discover(store_arg,selected,executable,data_arg,symbol,timeframe,**kwargs):
+        calls.append((selected['location_id'],symbol,timeframe))
         return {'status':{'state':'complete'},'configuration':observed}
-    monkeypatch.setattr(data_gui,'discover_defaults',discover)
-    monkeypatch.setattr(QInputDialog,'getInt',lambda *a,**k:(0,True))
+    monkeypatch.setattr(data_gui,'discover_defaults_automatically',discover)
+    def no_index(*args,**kwargs):raise AssertionError('No user buffer index should be needed to read settings')
+    monkeypatch.setattr(QInputDialog,'getInt',no_index)
     def forbidden(*args,**kwargs):raise AssertionError('No user file import should be needed')
     monkeypatch.setattr(QFileDialog,'getOpenFileName',forbidden)
     monkeypatch.setattr(QFileDialog,'getExistingDirectory',forbidden)
@@ -151,10 +152,50 @@ def test_indicator_defaults_editor_and_exact_research_handoff_without_import(mon
         assert library.defaults.isEnabled()
         assert library.tree.isColumnHidden(4) and library.tree.isColumnHidden(5)
         library.defaults.click();wait(app,page.worker)
-        assert calls==[(entry['location_id'],'EURUSD_test','H1',0)]
+        assert calls==[(entry['location_id'],'EURUSD_test','H1')]
         saved=store.load_configuration('in-app edited defaults')
         assert saved.parameters[0].value==25
         assert window.tabs.currentIndex()==0 and page.configuration.currentData()==saved.configuration_id
         assert page.last_job is None and not page.busy()
         assert page.run_button.isEnabled()  # explicitly choose extraction; no automatic research run
+    finally:window.close();app.processEvents()
+
+
+def test_guided_output_setup_inherits_market_and_selects_exact_saved_profile(monkeypatch,indicator_catalog,tmp_path):
+    from PySide6.QtWidgets import QDialog,QFileDialog,QMessageBox
+    from indicator_lab.buffer_wizard import BufferWizard
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    _,store,entry,config=indicator_catalog
+    calls=[]
+    def forbidden(*args,**kwargs):raise AssertionError('No user file import or manual input should be required')
+    monkeypatch.setattr(QFileDialog,'getOpenFileName',forbidden)
+    monkeypatch.setattr(QFileDialog,'getExistingDirectory',forbidden)
+    monkeypatch.setattr(QMessageBox,'question',lambda *a,**k:QMessageBox.Yes)
+    def editor(wizard):
+        assert wizard.guided and not wizard.advanced.isExpanded()
+        assert wizard.configuration.currentData()==config.configuration_id
+        assert wizard.symbol.text()=='EURUSD_test' and wizard.timeframe.currentText()=='H1'
+        assert (wizard.start.text(),wizard.stop.text())==('100','10000')
+        assert wizard.indices.text()=='0,1,2,3'
+        calls.append(wizard.context_summary.text())
+        # Synthetic readable report, no actual MT5 terminal used.
+        wizard.show_report({'entries':[{'index':1,'state':'submitted','job_id':'a'*32}],
+                            'plan':{'indices':[1]},'state':'running'})
+        wizard.show_report({'entries':[{'index':1,'state':'readable','job_id':'a'*32,
+                            'rows':36,'missing_rows':0,'constant':False,'integer_valued':False}],
+                            'plan':{'indices':[1]},'state':'complete'})
+        wizard.save_and_continue()
+        return QDialog.Accepted
+    monkeypatch.setattr(BufferWizard,'exec',editor)
+    try:
+        index=page.profile.findText('Find outputs automatically (recommended)')
+        assert index>=0;page.profile.setCurrentIndex(index)
+        assert page.indices.isHidden()
+        page.run_button.click();wait(app,page.worker)
+        assert len(calls)==1
+        assert page.configuration.currentData()==config.configuration_id
+        profile=BufferProfile.from_dict(page.profile.currentData())
+        assert [b.index for b in profile.buffers]==[1]
+        assert page.run_button.isEnabled() and page.last_job is None
+        assert 'Outputs saved' in page.status.text()
     finally:window.close();app.processEvents()
