@@ -128,6 +128,20 @@ def observed_input_metadata(store, configuration):
         declared = [(p.mql_type, p.default) for p in metadata.parameters]
         if declared == actual:
             matches[metadata.metadata_id] = metadata
+    from .input_names import bundled_metadata, adjacent_source_metadata
+    # Numbered placeholder schemas are not competing evidence for real names.
+    named = {key: metadata for key, metadata in matches.items()
+             if any(p.name and p.name != f"Input {i + 1}"
+                    for i,p in enumerate(metadata.parameters))}
+    if len(named) == 1:
+        return next(iter(named.values()))
+    bundled = bundled_metadata(configuration)
+    if bundled is not None:
+        return bundled
+    if not named:
+        source = adjacent_source_metadata(store, configuration)
+        if source is not None:
+            return source
     if len(matches) == 1:
         return next(iter(matches.values()))
     return InputMetadata(configuration.definition,
