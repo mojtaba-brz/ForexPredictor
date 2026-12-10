@@ -84,3 +84,31 @@ def discover_defaults(store, entry, executable, data, symbol, timeframe, index,
         verify_configuration_location(store, identity, data)
         config = read_default_configuration(definition, request, load_bundle(folder))
     return {"status": status, "configuration": config}
+
+
+def discover_defaults_automatically(store, entry, executable, data, symbol, timeframe,
+                                    *, cancelled=lambda: False, progress=lambda state: None):
+    """Try a small ordered set of actual outputs without asking for an index.
+
+    Continue only after a definitively failed job; a timeout, cancellation,
+    integrity error or active mailbox must not cause another submission.
+    """
+    attempts = []
+    for index in range(4):
+        if cancelled():
+            return {"status": {"state": "cancelled"}, "configuration": None,
+                    "attempts": attempts}
+        progress({"state": "reading_defaults", "detail": f"Checking output {index + 1} of 4"})
+        result = discover_defaults(store, entry, executable, data, symbol, timeframe,
+                                   index, cancelled=cancelled, progress=progress)
+        attempts.append({"index": index, "status": result["status"]})
+        if result["status"]["state"] != "failed":
+            return {**result, "attempts": attempts}
+        # Only a definitive buffer-read failure justifies trying another
+        # output. Initialization/identity/history failures need intervention.
+        detail = result["status"].get("detail", "").lower()
+        if "copybuffer" not in detail and "buffer" not in detail:
+            return {**result, "attempts": attempts}
+        if (terminal_mailbox(data) / "request.csv").exists():
+            return {**result, "attempts": attempts}
+    return {**result, "attempts": attempts}
