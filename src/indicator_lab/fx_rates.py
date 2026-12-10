@@ -6,6 +6,10 @@ import math
 import numpy as np
 from .domain import canonical_json,digest
 
+# Retained point-in-time quotes are distinct from bounded raw tick chunks.
+MAX_FX_VALUATIONS=200000
+MAX_FX_TICKS_PER_CHUNK=100000
+
 
 @dataclass(frozen=True)
 class FXQuotes:
@@ -26,8 +30,8 @@ class FXQuotes:
         if any(type(value) is not tuple for value in (self.timestamps,self.bid,self.ask)):
             raise ValueError('FX observations must be immutable tuples')
         n=len(self.timestamps)
-        if not 1<=n<=100000 or len(self.bid)!=n or len(self.ask)!=n:
-            raise ValueError('FX quotes require 1-100000 aligned observations')
+        if not 1<=n<=MAX_FX_VALUATIONS or len(self.bid)!=n or len(self.ask)!=n:
+            raise ValueError(f'FX quotes require 1-{MAX_FX_VALUATIONS} aligned observations')
         if type(self.max_age_seconds) is not int or self.max_age_seconds<0:
             raise ValueError('Declare a nonnegative maximum quote age')
         if any(type(t) is not int or t<=0 for t in self.timestamps) or any(b<=a for a,b in zip(self.timestamps,self.timestamps[1:])):
@@ -81,7 +85,7 @@ class FXQuotes:
 def quotes_from_ticks(ticks, *, base_currency, quote_currency, source_id, clock_semantics, max_age_seconds):
     """Use the final quote per source-clock second without moving it earlier."""
     required={'time','bid','ask'}
-    if not required.issubset(ticks.columns) or not 1<=len(ticks)<=100000:
+    if not required.issubset(ticks.columns) or not 1<=len(ticks)<=MAX_FX_TICKS_PER_CHUNK:
         raise ValueError('FX ticks require bounded time, bid and ask columns')
     frame=ticks.loc[:,['time','bid','ask']].copy()
     if frame.time.isna().any() or any(type(value) not in (int,np.int64,np.int32) for value in frame.time):
@@ -106,8 +110,8 @@ class ValuationQuoteCollector:
     """Keep the most recent available quote for each declared valuation time."""
     def __init__(self, timestamps, *, base_currency, quote_currency, source_id, clock_semantics, max_age_seconds):
         self.targets=sorted(set(int(value) for value in timestamps))
-        if not self.targets or len(self.targets)>100000:
-            raise ValueError('Historical FX requires 1-100000 distinct valuation times')
+        if not self.targets or len(self.targets)>MAX_FX_VALUATIONS:
+            raise ValueError(f'Historical FX requires 1-{MAX_FX_VALUATIONS} distinct valuation times')
         self.base_currency=base_currency;self.quote_currency=quote_currency
         self.source_id=source_id;self.clock_semantics=clock_semantics;self.max_age_seconds=max_age_seconds
         self.next_target=0;self.carry=None;self.selected={};self.missing=False;self.previous_stop=None
