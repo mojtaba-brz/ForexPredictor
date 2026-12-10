@@ -36,6 +36,38 @@ class ContractWorker(QThread):
         except Exception as error:self.failed.emit(str(error))
 
 
+class FXWorker(QThread):
+    completed=Signal(object);failed=Signal(str)
+    def __init__(self,terminal,dataset,from_currency,to_currency,parent=None,symbol=None):
+        super().__init__(parent);self.values=(terminal,dataset,from_currency,to_currency,symbol)
+    def run(self):
+        from .profitability_contracts import read_fx_subprocess
+        from .fx_rates import mt5_ticks_for_dataset
+        terminal,dataset,from_currency,to_currency,chosen=self.values
+        try:
+            if dataset.manifest.get('provenance',{}).get('utc_mapping_verified') is not True:
+                raise ValueError('Historical FX requires verified UTC alignment for this dataset')
+            matches=read_fx_subprocess(terminal['executable'],terminal['data_path'],from_currency=from_currency,to_currency=to_currency)['symbols']
+            if chosen and chosen not in matches:raise ValueError('Selected FX symbol does not match the declared currencies')
+            if not chosen and len(matches)!=1:raise ValueError('Historical FX requires one matching broker symbol; found '+(', '.join(matches[:10]) if matches else 'none')+'. Enter the exact symbol.')
+            symbol=chosen or matches[0]
+            start=max(1,int(dataset.bars.bar_open_timestamp.iloc[0])-86400);end=int(dataset.bars.decision_timestamp.iloc[-1])
+            if end-start>366*86400:raise ValueError('Historical FX retrieval supports at most one year per request')
+            chunks=[];cursor=start;snapshot=None
+            while cursor<end:
+                if self.isInterruptionRequested():raise RuntimeError('Historical FX loading cancelled')
+                stop=min(end,cursor+86400)
+                part=read_fx_subprocess(terminal['executable'],terminal['data_path'],symbol=symbol,start=cursor,end=stop)
+                if {part['base_currency'],part['quote_currency']}!={from_currency,to_currency}:raise ValueError('FX symbol metadata no longer matches the declared currencies')
+                if snapshot is not None and (part['base_currency'],part['quote_currency'])!=(snapshot['base_currency'],snapshot['quote_currency']):raise ValueError('FX symbol metadata changed during retrieval')
+                snapshot=part;chunks.extend(part['ticks']);cursor=stop
+                if len(chunks)>100000:raise ValueError('FX tick history exceeds 100000 ticks; use a shorter interval')
+            if not chunks:raise ValueError('No historical FX ticks were returned for this interval')
+            snapshot['ticks']=pd.DataFrame(chunks).drop_duplicates().sort_values('time',kind='stable').reset_index(drop=True)
+            self.completed.emit(mt5_ticks_for_dataset(snapshot,dataset,max_age_seconds=86400))
+        except Exception as error:self.failed.emit(str(error))
+
+
 class ProfitResearchWorker(QThread):
     completed=Signal(object);failed=Signal(str);progress=Signal(int,int);audit_changed=Signal()
     def __init__(self,base,plan,path,parent=None):super().__init__(parent);self.values=(base,plan,path)
@@ -53,7 +85,7 @@ class ProfitabilityPage(QWidget):
         super().__init__(parent);self.audit_path=Path(audit_path);self.dataset=None;self.signals=None;self.worker=None;self.result=None;self.revision=0
         self.figure=None;self.canvas=None
         self.research_worker=None;self.research_result=None;self.cost_figure=None;self.cost_canvas=None
-        self.terminal_provider=terminal_provider;self.contract_worker=None;self.contract_snapshot=None
+        self.terminal_provider=terminal_provider;self.contract_worker=None;self.contract_snapshot=None;self.fx_worker=None;self.fx_quotes=None
         layout=QVBoxLayout(self);actions=QHBoxLayout()
         self.run=QPushButton('Simulate trades');primary(self.run);self.run.clicked.connect(self.compute);self.run.setEnabled(False);actions.addWidget(self.run)
         self.cancel=QPushButton('Cancel');self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);actions.addWidget(self.cancel)
@@ -61,6 +93,11 @@ class ProfitabilityPage(QWidget):
         self.research_button=QPushButton('Compare costs and benchmark');self.research_button.setEnabled(False);self.research_button.clicked.connect(self.research);actions.addWidget(self.research_button)
         self.context=QLabel('Load a dataset and preview signals first.');self.context.setWordWrap(True);layout.addWidget(self.context)
         self.contract_button=QPushButton('Load contract details from connected MT5');self.contract_button.clicked.connect(self.load_contract);layout.addWidget(self.contract_button)
+        self.fx_button=QPushButton('Load historical currency conversion from MT5');self.fx_button.clicked.connect(self.load_fx);layout.addWidget(self.fx_button)
+        self.fx_button.setToolTip('Requires verified UTC alignment. Uses available bid/ask quotes with a one-day maximum age; unknown intrabar exits use the quote available at the bar open.')
+        self.fx_symbol=QLineEdit();self.fx_symbol.setPlaceholderText('FX symbol (optional; automatic when unique)');layout.addWidget(self.fx_symbol)
+        self.fx_symbol.textChanged.connect(self.changed);self.fx_symbol.textChanged.connect(self.clear_fx)
+        self.clear_fx_button=QPushButton('Use constant currency conversion instead');self.clear_fx_button.clicked.connect(self.clear_fx);layout.addWidget(self.clear_fx_button)
         self.settings=CollapsibleSection('Execution and cost assumptions',expanded=True);form=QFormLayout();self.settings.body.addLayout(form);layout.addWidget(self.settings)
         self.horizon=QSpinBox();self.horizon.setRange(1,100000);form.addRow('Hold for actual bars',self.horizon)
         self.lots=QDoubleSpinBox();self.lots.setDecimals(4);self.lots.setRange(.0001,100000);self.lots.setValue(.01);form.addRow('Fixed lots',self.lots)
@@ -135,19 +172,24 @@ class ProfitabilityPage(QWidget):
         self.gross.toggled.connect(self.changed);self.declaration.textChanged.connect(self.changed)
         self.conversion.textChanged.connect(self.changed)
         for control in self.fields.values():control.textChanged.connect(self.changed)
+        for key in ('profit_currency','account_currency'):self.fields[key].textChanged.connect(self.clear_fx)
         for control in (self.cost_factors,self.blocks,self.seed,self.periods):control.textChanged.connect(self.changed)
         for control in (self.replicates,self.hac,self.support,self.minimum_blocks,self.research_alpha,self.risk_free):control.valueChanged.connect(self.changed)
         for control in (self.benchmark,self.confidence,self.research_correction,self.cost_grid_mode):control.currentIndexChanged.connect(self.changed)
 
-    def busy(self):return bool(self.worker and self.worker.isRunning() or self.contract_worker and self.contract_worker.isRunning() or self.research_worker and self.research_worker.isRunning())
+    def busy(self):return bool(self.worker and self.worker.isRunning() or self.contract_worker and self.contract_worker.isRunning() or self.research_worker and self.research_worker.isRunning() or self.fx_worker and self.fx_worker.isRunning())
     def cancel_work(self):
         if self.worker and self.worker.isRunning():self.worker.requestInterruption()
         if self.research_worker and self.research_worker.isRunning():self.research_worker.requestInterruption()
+        if self.fx_worker and self.fx_worker.isRunning():self.fx_worker.requestInterruption()
     def changed(self,*_):
         self.revision+=1
         if self.result is not None:self.status.setText('Setup changed. The displayed simulation retains its original assumptions; run again to update.')
+    def clear_fx(self,*_):
+        had_quotes=self.fx_quotes is not None;self.fx_quotes=None
+        if had_quotes:self.status.setText('Historical FX cleared. Enter an explicit constant conversion rate if currencies differ.')
     def set_dataset(self,dataset,*_):
-        self.dataset=dataset;self.signals=None;self.revision+=1;self.cancel_work();self.run.setEnabled(False)
+        self.dataset=dataset;self.signals=None;self.fx_quotes=None;self.revision+=1;self.cancel_work();self.run.setEnabled(False)
         self.context.setText(analysis_context(dataset)+' | Preview signals before simulating.');self.run.setToolTip('Define and preview signals for this dataset first.')
         if self.result is not None:self.status.setText('New data selected. The displayed simulation retains its original data and assumptions.')
     def set_signals(self,signals):
@@ -169,6 +211,21 @@ class ProfitabilityPage(QWidget):
         contract=value['contract']
         for key in ('point','multiplier','profit_currency','account_currency','volume_min','volume_max','volume_step'):self.fields[key].setText(str(contract[key]))
         self.declaration.setText(contract['provenance']);self.status.setText(value['note']+' Enter costs or explicitly choose the gross scenario.')
+    def load_fx(self):
+        if self.dataset is None or self.busy():return
+        if self.dataset.manifest.get('provenance',{}).get('utc_mapping_verified') is not True:
+            self.status.setText('Historical FX is unavailable: this dataset does not have verified UTC clock alignment. Use an explicit constant conversion scenario.');return
+        terminal=self.terminal_provider()
+        if terminal is None:self.status.setText('Connect to the intended MT5 terminal first.');return
+        source=self.fields['profit_currency'].text().strip();target=self.fields['account_currency'].text().strip()
+        if not source or not target or source==target:self.status.setText('Choose different profit and account currencies first.');return
+        revision=self.revision;self.fx_worker=FXWorker(terminal,self.dataset,source,target,self,symbol=self.fx_symbol.text().strip() or None)
+        self.fx_worker.completed.connect(lambda value:self.apply_fx(value) if revision==self.revision else self.status.setText('Setup changed; FX quotes were not applied.'))
+        self.fx_worker.failed.connect(lambda text:self.status.setText('Historical FX unavailable: '+text))
+        self.fx_worker.finished.connect(lambda:(self.fx_button.setEnabled(True),self.run.setEnabled(self.signals is not None)))
+        self.fx_button.setEnabled(False);self.run.setEnabled(False);self.status.setText('Loading historical FX quotes...');self.fx_worker.start()
+    def apply_fx(self,value):
+        self.fx_quotes=value;self.status.setText('Historical FX loaded. Quotes are used only when available at each valuation time.')
     def apply_swap_scenario(self):
         try:
             swap=(self.contract_snapshot or {}).get('swap',{})
@@ -200,7 +257,7 @@ class ProfitabilityPage(QWidget):
             overlap_policy=self.position_policy.currentData(),exit_policy=self.exit_policy.currentData(),
             stop_loss_points=float(self.stop.text()) if self.stop.text().strip() else None,take_profit_points=float(self.take.text()) if self.take.text().strip() else None,
             ambiguous_exit_policy=self.ambiguity.currentData(),sizing_policy=self.sizing.currentData(),
-            equity_fraction=self.equity_fraction.value(),risk_fraction=self.risk_fraction.value())
+            equity_fraction=self.equity_fraction.value(),risk_fraction=self.risk_fraction.value(),fx_quotes=self.fx_quotes)
     def compute(self):
         if self.dataset is None or self.signals is None or self.busy():return
         try:

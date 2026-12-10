@@ -16,6 +16,125 @@ from indicator_lab.signals import SignalDefinition,evaluate_signals
 from indicator_lab.storage import load_bundle
 
 
+def test_historical_fx_gui_rejects_unverified_clock(bundle,tmp_path):
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    page=ProfitabilityPage(tmp_path/'audit.sqlite3',terminal_provider=lambda:{'executable':'terminal','data_path':'data'})
+    page.set_dataset(dataset)
+    page.fields['profit_currency'].setText('EUR');page.fields['account_currency'].setText('USD')
+    page.load_fx();app.processEvents()
+    assert page.fx_quotes is None and 'verified UTC clock alignment' in page.status.text()
+    page.close();app.processEvents()
+
+
+def test_historical_fx_gui_loads_verified_synthetic_quotes(bundle,tmp_path,monkeypatch):
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
+    times=dataset.bars.bar_open_timestamp
+    def fake(*args,**kwargs):
+        if 'from_currency' in kwargs:return {'symbols':['EURUSD_test']}
+        return {'symbol':'EURUSD_test','base_currency':'EUR','quote_currency':'USD',
+                'ticks':[{'time':int(t)-2,'bid':1.1,'ask':1.2} for t in times if kwargs['start']<=int(t)-2<=kwargs['end']]}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
+    page=ProfitabilityPage(tmp_path/'audit.sqlite3',terminal_provider=lambda:{'executable':'terminal','data_path':'data'})
+    page.set_dataset(dataset);page.fields['profit_currency'].setText('EUR');page.fields['account_currency'].setText('USD')
+    page.load_fx();deadline=time.monotonic()+10
+    while page.busy() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert page.fx_worker.wait(1000);app.processEvents()
+    assert page.fx_quotes is not None,page.status.text()
+    quotes=page.fx_quotes
+    contract=ContractAssumptions(dataset.manifest['symbol'],.00001,100000.,'EUR','USD',.01,100.,.01,'Synthetic')
+    page.apply_contract({'contract':asdict(contract),'note':'Synthetic'});page.fx_quotes=quotes;page.gross.setChecked(True)
+    assert page.specification().fx_quotes==quotes
+    feature=FeatureDefinition.from_expression(dataset.configuration_id,compile_expression('buffer_0'))
+    signal=SignalDefinition.from_expressions(dataset.configuration_id,compile_expression('buffer_0>0'),compile_expression('buffer_0<0'))
+    page.set_signals(evaluate_signals(dataset,feature,signal));page.compute();deadline=time.monotonic()+15
+    while page.busy() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert page.worker.wait(1000);app.processEvents()
+    assert page.result is not None,page.status.text()
+    assert page.result['metadata']['fx_quote_id']==quotes.quote_id
+    page.fields['account_currency'].setText('GBP');assert page.fx_quotes is None
+    page.set_dataset(dataset);assert page.fx_quotes is None
+    page.close();app.processEvents()
+
+
+def test_historical_fx_gui_reports_long_history_limit(bundle,tmp_path,monkeypatch):
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
+    dataset.bars.loc[dataset.bars.index[-1],'decision_timestamp']=int(dataset.bars.bar_open_timestamp.iloc[0])+367*86400
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',lambda *args,**kwargs:{'symbols':['EURUSD_test']})
+    page=ProfitabilityPage(tmp_path/'audit.sqlite3',terminal_provider=lambda:{'executable':'terminal','data_path':'data'})
+    page.set_dataset(dataset);page.fields['profit_currency'].setText('EUR');page.fields['account_currency'].setText('USD');page.load_fx()
+    deadline=time.monotonic()+10
+    while page.busy() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert page.fx_worker.wait(1000);app.processEvents()
+    assert page.fx_quotes is None and 'one year' in page.status.text()
+    page.close();app.processEvents()
+
+
+def test_fx_worker_accepts_empty_chunk_before_data(bundle,monkeypatch):
+    from indicator_lab.profitability_gui import FXWorker
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
+    start=int(dataset.bars.bar_open_timestamp.iloc[0]);calls=[]
+    def fake(*args,**kwargs):
+        if 'from_currency' in kwargs:return {'symbols':['EURUSD_test']}
+        calls.append(kwargs)
+        ticks=[] if len(calls)==1 else [{'time':start-2,'bid':1.1,'ask':1.2}]
+        return {'symbol':'EURUSD_test','base_currency':'EUR','quote_currency':'USD','ticks':ticks}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
+    worker=FXWorker({'executable':'terminal','data_path':'data'},dataset,'EUR','USD');values=[];errors=[]
+    worker.completed.connect(values.append);worker.failed.connect(errors.append);worker.start()
+    deadline=time.monotonic()+10
+    while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert worker.wait(1000);app.processEvents()
+    assert len(calls)>=2 and values and not errors
+
+
+def test_fx_worker_requires_matching_choice_when_ambiguous(bundle,monkeypatch):
+    from indicator_lab.profitability_gui import FXWorker
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',lambda *args,**kwargs:{'symbols':['EURUSD_a','EURUSD_b']})
+    worker=FXWorker({'executable':'terminal','data_path':'data'},dataset,'EUR','USD',symbol='wrong');errors=[]
+    worker.failed.connect(errors.append);worker.start();deadline=time.monotonic()+10
+    while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert worker.wait(1000);app.processEvents()
+    assert errors and 'does not match' in errors[0]
+
+
+def test_fx_worker_cancels_between_chunks(bundle,monkeypatch):
+    from indicator_lab.profitability_gui import FXWorker
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
+    calls=[];worker=FXWorker({'executable':'terminal','data_path':'data'},dataset,'EUR','USD')
+    def fake(*args,**kwargs):
+        if 'from_currency' in kwargs:return {'symbols':['EURUSD_test']}
+        calls.append(kwargs);worker.requestInterruption()
+        return {'symbol':'EURUSD_test','base_currency':'EUR','quote_currency':'USD','ticks':[]}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
+    errors=[];worker.failed.connect(errors.append);worker.start();deadline=time.monotonic()+10
+    while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert worker.wait(1000);app.processEvents()
+    assert len(calls)==1 and errors and 'cancelled' in errors[0]
+
+
+def test_fx_worker_rejects_changed_pair_metadata(bundle,monkeypatch):
+    from indicator_lab.profitability_gui import FXWorker
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
+    calls=[]
+    def fake(*args,**kwargs):
+        if 'from_currency' in kwargs:return {'symbols':['EURUSD_test']}
+        calls.append(kwargs)
+        return {'symbol':'EURUSD_test','base_currency':'EUR' if len(calls)==1 else 'GBP','quote_currency':'USD','ticks':[]}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
+    worker=FXWorker({'executable':'terminal','data_path':'data'},dataset,'EUR','USD');errors=[]
+    worker.failed.connect(errors.append);worker.start();deadline=time.monotonic()+10
+    while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert worker.wait(1000);app.processEvents()
+    assert errors and 'does not match' in errors[0] or errors and 'no longer matches' in errors[0]
+
+
 def test_visible_simulation_audit_export_and_cli_reproduction(bundle,tmp_path):
     app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
     feature=FeatureDefinition.from_expression(dataset.configuration_id,compile_expression('buffer_0'))

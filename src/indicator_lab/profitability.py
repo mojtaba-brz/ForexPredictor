@@ -13,7 +13,7 @@ import pandas as pd
 
 from .domain import canonical_json,digest
 
-EXECUTION_SOURCE_SHA256=digest(Path(__file__).read_bytes()+Path(__file__).with_name('execution_engine.py').read_bytes())
+EXECUTION_SOURCE_SHA256=digest(Path(__file__).read_bytes()+Path(__file__).with_name('execution_engine.py').read_bytes()+Path(__file__).with_name('fx_rates.py').read_bytes())
 
 
 def finite_number(value,name,*,positive=False,nonnegative=False):
@@ -46,8 +46,7 @@ class ContractAssumptions:
         if self.conversion_rate is not None:finite_number(self.conversion_rate,'Profit-to-account conversion',positive=True)
         if not isinstance(self.conversion_assumption,str):raise ValueError('Conversion assumption must be text')
         if self.profit_currency!=self.account_currency:
-            finite_number(self.conversion_rate,'Profit-to-account conversion',positive=True)
-            if not self.conversion_assumption.strip():raise ValueError('Declare the constant FX conversion assumption; current FX is not historical evidence')
+            if self.conversion_rate is not None and not self.conversion_assumption.strip():raise ValueError('Declare the constant FX conversion assumption; current FX is not historical evidence')
         elif self.conversion_rate not in (None,1.):raise ValueError('Same-currency conversion must be one')
 
     @property
@@ -99,12 +98,20 @@ class ExecutionSpec:
     sizing_policy:str='fixed_lots'
     equity_fraction:float=.1
     risk_fraction:float=.01
+    fx_quotes:object|None=None
 
     def __post_init__(self):
         if not isinstance(self.contract,ContractAssumptions) or not isinstance(self.costs,CostAssumptions):raise ValueError('Explicit contract and cost assumptions required')
+        if self.fx_quotes is not None:
+            from .fx_rates import FXQuotes
+            if not isinstance(self.fx_quotes,FXQuotes):raise ValueError('Historical FX requires validated quotes')
+            if self.contract.profit_currency==self.contract.account_currency:raise ValueError('Historical FX is unnecessary for equal currencies')
+            if {self.fx_quotes.base_currency,self.fx_quotes.quote_currency}!={self.contract.profit_currency,self.contract.account_currency}:
+                raise ValueError('Historical FX currencies must match profit and account currencies')
         if type(self.horizon) is not int or not 1<=self.horizon<=100000:raise ValueError('Choose a holding horizon of 1–100000 actual bars')
         finite_number(self.lots,'Lots',positive=True);finite_number(self.initial_equity,'Initial equity',positive=True)
         c=self.contract
+        if c.profit_currency!=c.account_currency and c.conversion_rate is None and self.fx_quotes is None:raise ValueError('Declare constant conversion or historical FX quotes')
         if self.sizing_policy=='fixed_lots' and (not c.volume_min<=self.lots<=c.volume_max or not math.isclose((self.lots-c.volume_min)/c.volume_step,round((self.lots-c.volume_min)/c.volume_step),abs_tol=1e-8,rel_tol=0.)):raise ValueError('Lots violate the declared contract volume grid')
         if self.overlap_policy not in ('one_position','reverse','independent'):raise ValueError('Unsupported position policy')
         if self.exit_policy not in ('next_open_after_holding_bars','horizon_bar_close'):raise ValueError('Unsupported exit policy')
@@ -123,7 +130,11 @@ class ExecutionSpec:
             if not isinstance(value,dict) or set(value)-set(cls.__dataclass_fields__) or not {'contract','costs','horizon','lots','initial_equity','overlap_policy','exit_policy'}.issubset(value):raise ValueError('Unexpected execution specification fields')
             costs=dict(value['costs'])
             if 'rollover_weekday_weights' in costs:costs['rollover_weekday_weights']=tuple(costs['rollover_weekday_weights'])
-            return cls(**{**value,'contract':ContractAssumptions(**value['contract']),'costs':CostAssumptions(**costs)})
+            options={**value,'contract':ContractAssumptions(**value['contract']),'costs':CostAssumptions(**costs)}
+            if options.get('fx_quotes') is not None:
+                from .fx_rates import FXQuotes
+                options['fx_quotes']=FXQuotes.from_dict(options['fx_quotes'])
+            return cls(**options)
         except (TypeError,KeyError) as error:raise ValueError('Invalid execution specification: '+str(error)) from error
 
 
@@ -155,6 +166,9 @@ class Financing:
 
 def simulate_execution(dataset,signals,spec,*,cancelled=lambda:False,progress=lambda done,total:None):
     if not isinstance(spec,ExecutionSpec):raise ValueError('Declare an immutable execution specification')
+    if spec.fx_quotes is not None:
+        spec.fx_quotes.require_clock(dataset.manifest.get('clock_semantics'))
+        spec.fx_quotes.require_coverage(np.r_[dataset.bars.bar_open_timestamp.to_numpy(),dataset.bars.decision_timestamp.to_numpy()])
     trace,summary=signals;bars=dataset.bars
     if summary.get('dataset_id')!=dataset.dataset_id or summary.get('configuration_id')!=dataset.configuration_id:
         raise ValueError('Signals must belong to this exact dataset and configuration')

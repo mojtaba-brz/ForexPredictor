@@ -85,3 +85,16 @@ def test_failed_finalist_retains_family_denominator(bundle, tmp_path, monkeypatc
     assert result['metadata']['correction']['planned']==2 and result['metadata']['correction']['excluded']==2
     assert result['summary'].error.str.contains('Synthetic failed').all()
     assert len(load_profitability_result(store,plan)['summary'])==2
+
+
+def test_frozen_family_rejects_historical_fx_before_final_opening(bundle,tmp_path):
+    from indicator_lab.fx_rates import FXQuotes
+    data=load_bundle(bundle);store=ValidationStore(tmp_path/'locks.sqlite3');dates=data.bars.decision_timestamp
+    plan=store.reserve(data,bundle,int(dates.iloc[15]),int(dates.iloc[24]),int(dates.iloc[-1]),declaration='Synthetic test')
+    feature=FeatureDefinition.from_expression(data.configuration_id,compile_expression('buffer_0'))
+    signal=SignalDefinition.from_expressions(data.configuration_id,compile_expression('buffer_0>0'),compile_expression('buffer_0<0'))
+    contract=ContractAssumptions(data.manifest['symbol'],.0001,1.,'EUR','USD',1.,1.,1.,'Synthetic')
+    quotes=FXQuotes('EUR','USD',(int(data.bars.bar_open_timestamp.iloc[0])-1,),(1.1,),(1.2,),'synthetic',data.manifest['clock_semantics'],10000000)
+    with pytest.raises(ValueError,match='loaded after opening'):
+        freeze_profitability(store,plan,[{'feature':feature,'signal':signal,'execution':ExecutionSpec(contract,CostAssumptions.gross_only(),1,1.,fx_quotes=quotes)}],ProfitResearchSpec())
+    assert store.detail(plan)['status']=='reserved'
