@@ -1,0 +1,12 @@
+{
+  "schema": "indicator_lab.output_contracts",
+  "schema_version": 1,
+  "contracts": [
+    {"profile": "waddah_attar_explosion.default.json", "fixed_input_positions": []},
+    {"profile": "families/moving_average.json", "fixed_input_positions": [0]},
+    {"profile": "families/zero_centred_oscillator.json", "fixed_input_positions": [0]},
+    {"profile": "families/two_line_crossover.json", "fixed_input_positions": [0]},
+    {"profile": "families/colour_index.json", "fixed_input_positions": [0]},
+    {"profile": "families/multi_buffer_bands.json", "fixed_input_positions": [0]}
+  ]
+}

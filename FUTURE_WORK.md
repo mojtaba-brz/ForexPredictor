@@ -21,6 +21,12 @@
 
 ## Desktop usability follow-up
 
+- Known Waddah/reference-family names, roles, sentinels and timing now populate
+  automatically from exact-binary layout contracts. Live edited-input Waddah
+  preview and multi-buffer extraction pass without imports/manual definitions.
+  Add multiple simultaneous output panels, more source-backed contracts, and
+  broader unknown-indicator usability acceptance; do not infer roles from values.
+
 - The first audit's hidden primary actions, tall shared context, raw header IDs,
   initial raw-JSON history, empty saved-selector and premature manual buffer field
   are corrected. Real Windows mouse research workflows and 30 page/size checks

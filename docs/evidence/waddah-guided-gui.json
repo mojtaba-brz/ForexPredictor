@@ -1,0 +1,371 @@
+{
+  "human_acceptance": false,
+  "platform": "windows",
+  "passed": true,
+  "stages": [
+    "named settings saved with Fast_MA=10",
+    "bounded discovery, preview and automatic multi-buffer extraction"
+  ],
+  "parameter_names": [
+    "Fast_MA",
+    "BBDeviation",
+    "Sensetive",
+    "DeadZonePip",
+    "ExplosionPower",
+    "TrendPower",
+    "AlertWindow",
+    "AlertCount",
+    "AlertLong",
+    "AlertShort",
+    "AlertExitLong",
+    "AlertExitShort"
+  ],
+  "profile": {
+    "configuration_id": "5760c144a91d8e5974008978775022d175f7f4134cc91da2a7be650a5c139e59",
+    "buffers": [
+      {
+        "configuration_id": "5760c144a91d8e5974008978775022d175f7f4134cc91da2a7be650a5c139e59",
+        "index": 0,
+        "name": "Signal Line",
+        "role": "numeric_line",
+        "sentinels": [
+          0.0
+        ],
+        "plot_shift": 0,
+        "availability_lag_bars": 0
+      },
+      {
+        "configuration_id": "5760c144a91d8e5974008978775022d175f7f4134cc91da2a7be650a5c139e59",
+        "index": 1,
+        "name": "MACD histogram magnitude",
+        "role": "numeric_histogram",
+        "sentinels": [
+          0.0
+        ],
+        "plot_shift": 0,
+        "availability_lag_bars": 0
+      },
+      {
+        "configuration_id": "5760c144a91d8e5974008978775022d175f7f4134cc91da2a7be650a5c139e59",
+        "index": 2,
+        "name": "MACD histogram color",
+        "role": "color_index",
+        "sentinels": [],
+        "plot_shift": 0,
+        "availability_lag_bars": 0
+      }
+    ],
+    "schema_version": 1
+  },
+  "probe_report": {
+    "schema_version": 1,
+    "plan_id": "5efa1347de89ca09291f06772fcb94aa992ee613a26f7ce2af61d320ae8f303f",
+    "plan": {
+      "configuration_id": "5760c144a91d8e5974008978775022d175f7f4134cc91da2a7be650a5c139e59",
+      "terminal_id": "dd8bfc17576a8531",
+      "symbol": "EURUSD_o",
+      "timeframe": "H1",
+      "start": 1794412800,
+      "stop": 1796900400,
+      "indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "warmup_rows": 100,
+      "max_attempts": 3,
+      "preview_rows": 12
+    },
+    "state": "complete",
+    "entries": [
+      {
+        "index": 0,
+        "job_id": "b4da09a2da404828a0f26602cc82a4ca",
+        "state": "readable",
+        "worker_status": {
+          "protocol_version": 2,
+          "job_id": "b4da09a2da404828a0f26602cc82a4ca",
+          "state": "complete",
+          "attempt": 2,
+          "max_attempts": 3,
+          "detail": "committed data, provenance and SHA-256 checksums"
+        },
+        "dataset_id": "70afca611fadc764ee88c2d5d9b5ba135053d92206daadade95bec6e89347ba2",
+        "rows": 500,
+        "missing_rows": 0,
+        "constant": false,
+        "all_missing": false,
+        "integer_valued": false,
+        "unique_values_preview": [
+          -0.00899202224196527,
+          -0.009421232191173523,
+          -0.00957941125539552,
+          -0.00913828780461623,
+          -0.008598712461758584,
+          -0.008020178551628288,
+          -0.006847178689066258,
+          -0.0051673451597507025,
+          -0.002091889098398969,
+          -0.0012937016657637024,
+          -0.0013063598279186017,
+          -0.002697450648297295,
+          -0.0032137230745661327,
+          -0.0034288680347893674,
+          -0.00341208440692764,
+          -0.0036986938235004096,
+          -0.003672156859394704,
+          -0.0037937316721139425,
+          -0.0038059658432518795,
+          -0.003800591532906239
+        ],
+        "preview": [
+          {
+            "bar_open_timestamp": 1794412800,
+            "buffer_0": -0.00899202224196527
+          },
+          {
+            "bar_open_timestamp": 1794416400,
+            "buffer_0": -0.009421232191173523
+          },
+          {
+            "bar_open_timestamp": 1794420000,
+            "buffer_0": -0.00957941125539552
+          },
+          {
+            "bar_open_timestamp": 1794423600,
+            "buffer_0": -0.00913828780461623
+          },
+          {
+            "bar_open_timestamp": 1794427200,
+            "buffer_0": -0.008598712461758584
+          },
+          {
+            "bar_open_timestamp": 1794430800,
+            "buffer_0": -0.008020178551628288
+          },
+          {
+            "bar_open_timestamp": 1794434400,
+            "buffer_0": -0.006847178689066258
+          },
+          {
+            "bar_open_timestamp": 1794438000,
+            "buffer_0": -0.0051673451597507025
+          },
+          {
+            "bar_open_timestamp": 1794441600,
+            "buffer_0": -0.002091889098398969
+          },
+          {
+            "bar_open_timestamp": 1794445200,
+            "buffer_0": -0.0012937016657637024
+          },
+          {
+            "bar_open_timestamp": 1794448800,
+            "buffer_0": -0.0013063598279186017
+          },
+          {
+            "bar_open_timestamp": 1794452400,
+            "buffer_0": -0.0013063598279186017
+          }
+        ],
+        "interpretation": "Role and color semantics require explicit metadata/user interpretation"
+      },
+      {
+        "index": 1,
+        "job_id": "c9cdf2433de84e40b7f26d3e99d21fc4",
+        "state": "readable",
+        "worker_status": {
+          "protocol_version": 2,
+          "job_id": "c9cdf2433de84e40b7f26d3e99d21fc4",
+          "state": "complete",
+          "attempt": 2,
+          "max_attempts": 3,
+          "detail": "committed data, provenance and SHA-256 checksums"
+        },
+        "dataset_id": "01271e97184f0fab46a28a360f5ab99cb979726fac2fccbee83fee9031013493",
+        "rows": 500,
+        "missing_rows": 0,
+        "constant": false,
+        "all_missing": false,
+        "integer_valued": false,
+        "unique_values_preview": [
+          -0.04956351629061828,
+          -0.01790885167676226,
+          -0.01247775619764857,
+          -0.004864646449898036,
+          -0.0029109652695646915,
+          -0.005598659591565802,
+          -0.005567279560758642,
+          -0.008304789935176249,
+          -0.01109654367662527,
+          -0.020763226425957182,
+          -0.02392318246239311,
+          -0.020133830741153602,
+          -0.013149781671384364,
+          -0.0027554032985266375,
+          -0.005895940056277471,
+          -0.013756528599351281,
+          -0.002194340402217332,
+          -0.0207401778770544,
+          -0.027876011195993033,
+          -0.025402952549957725
+        ],
+        "preview": [
+          {
+            "bar_open_timestamp": 1794412800,
+            "buffer_1": -0.04956351629061828
+          },
+          {
+            "bar_open_timestamp": 1794416400,
+            "buffer_1": -0.01790885167676226
+          },
+          {
+            "bar_open_timestamp": 1794420000,
+            "buffer_1": -0.01247775619764857
+          },
+          {
+            "bar_open_timestamp": 1794423600,
+            "buffer_1": -0.004864646449898036
+          },
+          {
+            "bar_open_timestamp": 1794427200,
+            "buffer_1": -0.0029109652695646915
+          },
+          {
+            "bar_open_timestamp": 1794430800,
+            "buffer_1": -0.005598659591565802
+          },
+          {
+            "bar_open_timestamp": 1794434400,
+            "buffer_1": -0.005567279560758642
+          },
+          {
+            "bar_open_timestamp": 1794438000,
+            "buffer_1": -0.008304789935176249
+          },
+          {
+            "bar_open_timestamp": 1794441600,
+            "buffer_1": -0.01109654367662527
+          },
+          {
+            "bar_open_timestamp": 1794445200,
+            "buffer_1": -0.020763226425957182
+          },
+          {
+            "bar_open_timestamp": 1794448800,
+            "buffer_1": -0.02392318246239311
+          },
+          {
+            "bar_open_timestamp": 1794452400,
+            "buffer_1": -0.020133830741153602
+          }
+        ],
+        "interpretation": "Role and color semantics require explicit metadata/user interpretation"
+      },
+      {
+        "index": 2,
+        "job_id": "15ea9efeb6db4dbe8be7b0a285f8e7fb",
+        "state": "readable",
+        "worker_status": {
+          "protocol_version": 2,
+          "job_id": "15ea9efeb6db4dbe8be7b0a285f8e7fb",
+          "state": "complete",
+          "attempt": 2,
+          "max_attempts": 3,
+          "detail": "committed data, provenance and SHA-256 checksums"
+        },
+        "dataset_id": "db147b5e856a5bd4f87fa70d64bf22d801d69194af61b3c4a4690dccfefeaf28",
+        "rows": 500,
+        "missing_rows": 0,
+        "constant": false,
+        "all_missing": false,
+        "integer_valued": true,
+        "unique_values_preview": [
+          2.0,
+          1.0
+        ],
+        "preview": [
+          {
+            "bar_open_timestamp": 1794412800,
+            "buffer_2": 2
+          },
+          {
+            "bar_open_timestamp": 1794416400,
+            "buffer_2": 2
+          },
+          {
+            "bar_open_timestamp": 1794420000,
+            "buffer_2": 2
+          },
+          {
+            "bar_open_timestamp": 1794423600,
+            "buffer_2": 2
+          },
+          {
+            "bar_open_timestamp": 1794427200,
+            "buffer_2": 2
+          },
+          {
+            "bar_open_timestamp": 1794430800,
+            "buffer_2": 1
+          },
+          {
+            "bar_open_timestamp": 1794434400,
+            "buffer_2": 1
+          },
+          {
+            "bar_open_timestamp": 1794438000,
+            "buffer_2": 1
+          },
+          {
+            "bar_open_timestamp": 1794441600,
+            "buffer_2": 1
+          },
+          {
+            "bar_open_timestamp": 1794445200,
+            "buffer_2": 1
+          },
+          {
+            "bar_open_timestamp": 1794448800,
+            "buffer_2": 1
+          },
+          {
+            "bar_open_timestamp": 1794452400,
+            "buffer_2": 1
+          }
+        ],
+        "interpretation": "Role and color semantics require explicit metadata/user interpretation"
+      },
+      {
+        "index": 3,
+        "job_id": "bb65396e5c1b4bad89f4da798b6dbbc0",
+        "state": "failed",
+        "worker_status": {
+          "protocol_version": 2,
+          "job_id": "bb65396e5c1b4bad89f4da798b6dbbc0",
+          "state": "failed",
+          "attempt": 3,
+          "max_attempts": 3,
+          "detail": "CopyBuffer incomplete; not proof of absent buffer: index=3, values=-1, expected=500, error=4806"
+        }
+      }
+    ],
+    "buffer_count": null,
+    "semantics": "Per-index observations only; failure is not proof of no buffer"
+  },
+  "preview_rows": 500,
+  "raw_rows": 500,
+  "bundle": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Files\\IndicatorLab\\v1\\jobs\\3cb255be0a5d4eeca52a324a39bcb09f",
+  "source_id": "507245fc457e79ee5c8590478bde5e56599dd928ebfb75b2b8d258995220eac2",
+  "symbol": "EURUSD_o",
+  "timeframe": "H1",
+  "output_labels": [
+    "Signal Line",
+    "MACD histogram magnitude",
+    "MACD histogram color"
+  ],
+  "preview_is_discovery_exposure": true,
+  "elapsed_seconds": 28.68699999997625,
+  "errors": []
+}

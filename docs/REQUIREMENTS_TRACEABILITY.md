@@ -1,5 +1,14 @@
 # Requirements and milestone ledger
 
+Known-output increment (2026-12-10): exact-binary contracts automatically populate
+Waddah and five reference-family output declarations; edited settings receive
+their own identities. The actual Windows Waddah path retrieves twelve names,
+saves Fast_MA=10, probes outputs, previews the declared histogram and extracts
+three buffers over 500 closed EURUSD_o H1 bars without imports/manual definitions.
+Readability, unknown buffer count, discovery exposure and failed attempts remain
+explicit. Multiple simultaneous preview panels and broader native acceptance
+remain open. See ADR 0013, TESTING.md and VALIDATION.md.
+
 The full primary specification is retained verbatim; this is a progress index,
 not a replacement requirements list. Deferred means still required at its
 milestone, unless the primary specification explicitly calls it optional/future.

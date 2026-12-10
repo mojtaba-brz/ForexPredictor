@@ -65,6 +65,7 @@ class BufferWizard(QDialog):
     def __init__(self,store,entry,dataset=None,parent=None):
         super().__init__(parent);self.store=store;self.entry=entry;self.worker=None;self.preview_worker=None;self.report=None;self.report_path=None
         self.last_extraction=None
+        self.known_buffers={};self.known_origin='';self.generated_alias=''
         self.preview_revision=0;self.pending_preview=None;self.guided=False;self.research_profile_id=None;self.locked_fields=()
         self.setWindowTitle('Indicator outputs');fit_initial_window(self,1120,900)
         outer=QVBoxLayout(self);self.body_scroll=QScrollArea();self.body_scroll.setWidgetResizable(True)
@@ -96,7 +97,7 @@ class BufferWizard(QDialog):
         self.observe=QPushButton('Observe retained extraction (same job)');self.observe.setEnabled(False);self.observe.clicked.connect(lambda:self.attempt(self.observe_extraction));actions.addWidget(self.observe)
         self.table=QTableWidget(0,8);self.table.setHorizontalHeaderLabels(['Select / index','Observation','Name / interpretation','Role','Custom sentinels (comma list)','Plot shift','Availability lag','Raw diagnostics'])
         self.table.itemSelectionChanged.connect(self.preview_selected);layout.addWidget(self.table,1)
-        self.table.cellChanged.connect(lambda row,column:self.preview_selected() if column==4 and row==self.table.currentRow() else None)
+        self.table.cellChanged.connect(lambda row,column:self.preview_selected() if column in (2,4) and row==self.table.currentRow() else None)
         manual=QHBoxLayout();self.manual=QSpinBox();self.manual.setRange(0,511);manual.addWidget(QLabel('Manual index (including unprobed)'));manual.addWidget(self.manual)
         add=QPushButton('Add manual buffer');add.clicked.connect(lambda:self.add_buffer(self.manual.value(),None));manual.addWidget(add)
         self.derived=QCheckBox('Preview declared sentinels and availability delay (raw preserved)');self.derived.toggled.connect(self.preview_selected);manual.addWidget(self.derived);self.advanced.body.addLayout(manual)
@@ -120,7 +121,9 @@ class BufferWizard(QDialog):
         self.timeframe.setCurrentText(context['timeframe'])
         self.start.setText(str(context['start']));self.stop.setText(str(context['stop']))
         self.warmup.setValue(context['warmup']);self.indices.setText('0,1,2,3')
-        self.alias.setText('Outputs '+context['configuration_id'][:12])
+        from pathlib import PureWindowsPath
+        self.generated_alias=PureWindowsPath(self.entry['relative_path']).stem[:116]+' outputs'
+        self.alias.setText(self.generated_alias)
         self.context_summary.setText(f"{self.configuration.currentText()} | {context['symbol']} {context['timeframe']} | {context['range_label']}. Find outputs, click a row to preview it against price, then check those to use.")
         self.context_summary.show();self.advanced.setExpanded(False)
         self.preview.hide();self.use_profile.show()
@@ -139,9 +142,15 @@ class BufferWizard(QDialog):
             readable={e['index'] for e in self.report['entries'] if e['state']=='readable' and not e.get('all_missing',False)}
             if any(b.index not in readable for b in profile.buffers):raise ValueError('Select only outputs read successfully in this search. Use the advanced profile editor for an explicit unprobed output.')
         from PySide6.QtWidgets import QMessageBox
-        if QMessageBox.question(self,'Confirm output settings',
+        known=bool(self.known_buffers) and all(self.known_buffers.get(b.index)==b for b in profile.buffers)
+        if not known and QMessageBox.question(self,'Confirm output settings',
             'Confirm the selected outputs and timing declarations. Readability alone does not establish timing. Use Advanced for exceptions.\n\n'+'\n'.join(f'{b.index}: {b.name}; {b.role}; shift={b.plot_shift}; delay={b.availability_lag_bars}; missing codes={b.sentinels or "none declared"}' for b in profile.buffers))!=QMessageBox.Yes:return
-        if self.alias.text()=='Outputs '+profile.configuration_id[:12]:self.alias.setText('Outputs '+profile.profile_id[:12])
+        if self.alias.text()==self.generated_alias:
+            aliases={r['alias']:r['id'] for r in self.store.research_definitions('buffers',profile.configuration_id)}
+            alias=self.generated_alias;number=1
+            while alias in aliases and aliases[alias]!=profile.profile_id:
+                number+=1;alias=self.generated_alias+f' ({number})'
+            self.alias.setText(alias)
         self.research_profile_id=self.save_profile()
         self.accept()
 
@@ -153,6 +162,7 @@ class BufferWizard(QDialog):
 
     def configuration_changed(self,*_):
         self.invalidate_preview()
+        self.known_buffers={};self.known_origin=''
         self.report=None;self.report_path=None;self.table.setRowCount(0);self.chart.frame=None;self.chart.update();self.preview.clear();self.resume.setEnabled(False);self.reload_profiles()
 
     def invalidate_preview(self):
@@ -172,6 +182,10 @@ class BufferWizard(QDialog):
     def start_probe(self,resume=False):
         if self.busy():return
         configuration,data,symbol,timeframe,start,stop=self.values()
+        from .profile_templates import known_output_profile
+        known=known_output_profile(configuration)
+        self.known_buffers={b.index:b for b in known[0].buffers} if known else {}
+        self.known_origin=known[1] if known else ''
         indices=tuple(int(i.strip()) for i in self.indices.text().split(','))
         if not resume:self.report_path=self.store.path.parent/'probes'/(uuid.uuid4().hex+'.json')
         if self.report_path is None:raise ValueError('No previous probe to observe')
@@ -200,17 +214,32 @@ class BufferWizard(QDialog):
         row=self.table.rowCount();self.table.insertRow(row)
         item=QTableWidgetItem(str(index));item.setData(Qt.UserRole,index);item.setFlags(item.flags()|Qt.ItemIsUserCheckable)
         item.setFlags(item.flags()&~Qt.ItemIsEditable)
-        item.setCheckState(Qt.Checked if observation and observation.get('state')=='readable' and not observation.get('all_missing',False) else Qt.Unchecked);self.table.setItem(row,0,item)
+        item.setCheckState(Qt.Checked if self.preselect_output(index,observation) else Qt.Unchecked);self.table.setItem(row,0,item)
         self.table.setItem(row,1,QTableWidgetItem(observation.get('state','unprobed') if observation else 'unprobed'))
         self.table.setItem(row,2,QTableWidgetItem('Buffer '+str(index)))
         roles=QComboBox();roles.addItems(sorted(ROLES));roles.setCurrentText('unknown_numeric');self.table.setCellWidget(row,3,roles)
+        roles.currentTextChanged.connect(lambda value,r=row:self.preview_selected() if r==self.table.currentRow() else None)
         self.table.setItem(row,4,QTableWidgetItem(''))
         for column,low in [(5,-100000),(6,0)]:
             spin=QSpinBox();spin.setRange(low,100000);self.table.setCellWidget(row,column,spin)
             spin.valueChanged.connect(lambda value,r=row:self.preview_selected() if r==self.table.currentRow() else None)
         self.table.setItem(row,7,QTableWidgetItem(''))
+        known=self.known_buffers.get(index)
+        if known is not None:
+            self.table.item(row,2).setText(known.name);roles.setCurrentText(known.role)
+            self.table.item(row,4).setText(','.join(format(v,'.17g') for v in known.sentinels))
+            self.table.cellWidget(row,5).setValue(known.plot_shift)
+            self.table.cellWidget(row,6).setValue(known.availability_lag_bars)
         for column in (1,7):self.table.item(row,column).setFlags(self.table.item(row,column).flags()&~Qt.ItemIsEditable)
         self.table.resizeColumnsToContents()
+
+    def preselect_output(self,index,observation):
+        if not observation or observation.get('state')!='readable' or observation.get('all_missing',False):return False
+        if self.known_buffers and index not in self.known_buffers:return False
+        known=self.known_buffers.get(index)
+        unique=observation.get('unique_values_preview',[])
+        if known and unique and len(unique)<20 and all(v in known.sentinels for v in unique):return False
+        return True
 
     def show_report(self,report):
         self.report=report
@@ -220,13 +249,17 @@ class BufferWizard(QDialog):
             previous=self.table.item(row,1).text()
             self.table.item(row,1).setText(entry['state'])
             if self.guided:
-                if previous!='readable' and entry['state']=='readable' and not entry.get('all_missing',False):self.table.item(row,0).setCheckState(Qt.Checked)
-                elif entry['state']!='readable' or entry.get('all_missing',False):self.table.item(row,0).setCheckState(Qt.Unchecked)
+                if previous!='readable' and self.preselect_output(entry['index'],entry):self.table.item(row,0).setCheckState(Qt.Checked)
+                elif not self.preselect_output(entry['index'],entry):self.table.item(row,0).setCheckState(Qt.Unchecked)
             if entry['state']=='readable':
                 self.table.item(row,7).setText(f"rows={entry['rows']}, missing={entry['missing_rows']}, constant={entry['constant']}, integer-valued={entry['integer_valued']}")
             else:self.table.item(row,7).setText(entry.get('worker_status',{}).get('detail',''))
         self.resume.setEnabled(report['state']=='waiting')
-        self.status.setText(f"Probe {report['state']}; {len(report['entries'])}/{len(report['plan']['indices'])} retained jobs. Exact buffer count and semantic roles are not inferred. Report: {self.report_path}")
+        readable=sum(e['state']=='readable' and not e.get('all_missing',False) for e in report['entries'])
+        self.status.setText(f"Search {report['state']}: {readable} readable outputs; {len(report['entries'])}/{len(report['plan']['indices'])} attempts retained. "+
+            ('Known output names, missing codes and timing come from the matching bundled source contract. ' if self.known_buffers else 'Roles and timing remain explicit declarations. ')+
+            'Unsuccessful reads do not establish absence.')
+        self.status.setToolTip(self.known_origin+'\nRetained report: '+str(self.report_path))
 
     def profile(self):
         configuration,*_=self.values();buffers=[]
@@ -283,7 +316,10 @@ class BufferWizard(QDialog):
 
     def show_preview(self,revision,value,derived):
         if revision==self.preview_revision:
-            self.chart.set_series(value[1],value[2],value[2]+(' — causal declared view' if derived else ' — raw calculation-bar values'))
+            row=self.table.currentRow()
+            name=self.table.item(row,2).text() if row>=0 else value[2]
+            role=self.table.cellWidget(row,3).currentText() if row>=0 else 'unknown_numeric'
+            self.chart.set_series(value[1],value[2],name+(' — causal declared view' if derived else ' — raw calculation-bar values'),role=role)
 
     def extract_selection(self):
         if self.busy():raise ValueError('Wait for or cancel active work first')

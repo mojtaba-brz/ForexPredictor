@@ -1,5 +1,24 @@
 # Test and reproduction instructions
 
+## Automatic known outputs (2026-12-10)
+
+Run the isolated native workflow with the normal research worker already active:
+`.venv\Scripts\python.exe scripts/validate_waddah_gui.py --output artifacts/waddah-guided-gui-NEW`.
+The output directory must be fresh. It uses actual Windows Qt clicks and the
+connected terminal, selects the exact installed repository Waddah path, and
+edits Fast_MA=10. It imports no schema/profile, does not submit orders and retains
+all four bounded probe attempts. Native input-dialog discovery retains its exact
+terminal/path/hash guards and verified cancellation. Result: 28.687 seconds,
+three named outputs and 500 raw closed EURUSD_o H1 bars; no errors.
+
+Unit/integration checks cover changed EX5 path/hash/types, family selectors,
+conflicting/confined contracts, explicit zero sentinels versus valid colour zero,
+manual-change confirmation, saved alias preservation and declared histogram
+rendering without changing raw data. Full regression gate: **527 passed in
+169.76 seconds**, exit 0, with the retained paired-t precision warning under
+separate investigation. Evidence: artifacts/pytest-known-outputs-full.xml.
+Python compilation, dependency consistency and git whitespace checks pass.
+
 ## Responsive workspace gate (2026-12-10)
 
 Full suite: **517 passed in 165.49 seconds**, exit 0; one retained near-constant
