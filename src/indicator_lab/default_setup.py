@@ -4,6 +4,7 @@ This operation discovers inputs only. It never interprets the sample buffer or
 opens its price data for research. Returned types may be MT5 aliases; names,
 enums, plot shifts and availability remain explicitly declared by the user.
 """
+from dataclasses import replace
 from pathlib import PureWindowsPath
 import uuid
 
@@ -30,6 +31,8 @@ def read_default_configuration(definition, request, dataset):
             or manifest["symbol"] != request.symbol
             or manifest["timeframe"] != request.timeframe
             or manifest["provenance"]["terminal_id"] != request.terminal_id
+            or manifest["provenance"]["requested_start"] != request.start
+            or manifest["provenance"]["requested_stop"] != request.stop
             or indicator["kind"] != "custom_default"
             or PureWindowsPath(indicator["relative_path"]) != expected_path
             or indicator["sha256"] != definition.binary_sha256
@@ -59,8 +62,8 @@ def discover_defaults(store, entry, executable, data, symbol, timeframe, index,
     identity = IndicatorConfiguration(definition, ())
     verify_configuration_location(store, identity, data)
     path = str(PureWindowsPath(definition.relative_path).with_suffix(""))
-    # Validate selection before contacting the terminal. Two closed bars suffice
-    # for the metadata read; this is not an indicator warm-up/accuracy test.
+    # Validate selection before contacting the terminal. The bounded 20-bar
+    # sample is not an indicator warm-up or accuracy test.
     request = ExtractionRequest(uuid.uuid4().hex, terminal_identity(data), symbol,
         timeframe, 1, 2, kind="custom_default", indicator_path=path,
         buffer_index=index, warmup_rows=0, max_attempts=3,
@@ -68,7 +71,6 @@ def discover_defaults(store, entry, executable, data, symbol, timeframe, index,
     if cancelled():
         return {"status": {"state": "cancelled"}, "configuration": None}
     start, stop = recent_closed_range(executable, data, symbol, timeframe, 20)
-    from dataclasses import replace
     request = replace(request, start=start, stop=stop)
     if cancelled():
         return {"status": {"state": "cancelled"}, "configuration": None}
