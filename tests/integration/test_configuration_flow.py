@@ -94,3 +94,25 @@ def test_create_and_edit_typed_configuration_entirely_in_app(tmp_path):
         assert store.load_configuration('manual in app') == saved
     finally:
         dialog.close()
+
+
+def test_named_parameter_labels_visible_without_changing_saved_numeric_values(tmp_path):
+    from PySide6.QtWidgets import QApplication
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    from indicator_lab.input_metadata import InputMetadata,ParameterSpec
+    app=QApplication.instance() or QApplication([])
+    _,store,row,definition=catalog(tmp_path)
+    metadata=InputMetadata(definition,(ParameterSpec('InpPeriod',7,14,label='Moving average period'),),'Known named schema')
+    store.save_input_metadata(metadata,'known defaults')
+    existing=IndicatorConfiguration(definition,(TypedParameter(7,25,'Input 1'),))
+    store.save_configuration(existing,'old settings')
+    dialog=ConfigurationDialog(store,row)
+    try:
+        dialog.set_saved_configuration(existing)
+        assert not dialog.table.isColumnHidden(1)
+        assert dialog.table.item(0,1).text()=='Moving average period'
+        assert dialog.table.item(0,3).text()=='25'
+        assert dialog.current_configuration().parameters[0]==TypedParameter(7,25,'InpPeriod')
+        # Opening the editor alone must not rewrite the saved configuration.
+        assert store.load_configuration('old settings')==existing
+    finally:dialog.close()
