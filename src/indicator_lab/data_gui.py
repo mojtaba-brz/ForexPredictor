@@ -35,7 +35,7 @@ class DataPage(QWidget):
     bundle_ready=Signal(str);terminal_ready=Signal(str);library_requested=Signal();open_requested=Signal();defaults_ready=Signal(object,object)
     def __init__(self,database,table,parent=None):
         super().__init__(parent)
-        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0
+        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0;self.pending_defaults=None
         outer=QVBoxLayout(self);outer.setContentsMargins(8,8,8,8)
         scroll=QScrollArea();scroll.setWidgetResizable(True);setup=QWidget();setup.setObjectName('SetupSurface');layout=QVBoxLayout(setup);scroll.setWidget(setup);outer.addWidget(scroll,2)
         row=QHBoxLayout();intro=QLabel('Already have data?');row.addWidget(intro)
@@ -141,6 +141,8 @@ class DataPage(QWidget):
 
     def finished(self):
         self.progress.hide();self.update_controls()
+        pending=self.pending_defaults;self.pending_defaults=None
+        if pending is not None:self.defaults_ready.emit(*pending)
 
     def browse_terminal(self):
         path,_=QFileDialog.getOpenFileName(self,'Select MetaTrader 5 terminal',filter='MT5 terminal (terminal64.exe)')
@@ -239,7 +241,7 @@ class DataPage(QWidget):
             self.populate_jobs(list_jobs(data,0))
             if value['configuration'] is not None:
                 self.message('Default inputs read. Review their types and values, then save. Buffer timing and meaning are not inferred.')
-                self.defaults_ready.emit(entry,value['configuration'])
+                self.pending_defaults=(entry,value['configuration'])
             elif state=='observation_timeout':
                 self.recovery.setExpanded(True);self.message('Original defaults job retained. Observe it in saved extractions; do not submit a duplicate.')
             else:
