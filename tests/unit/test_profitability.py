@@ -98,7 +98,7 @@ def test_unknown_cost_contract_and_conversion_inputs_fail_explicitly():
     with pytest.raises(ValueError,match='conversion'):replace(spec.contract,account_currency='EUR')
     with pytest.raises(ValueError,match='grid'):replace(spec,lots=.15)
     with pytest.raises(ValueError,match='linear'):replace(spec.contract,price_basis='last_ohlc')
-    with pytest.raises(ValueError,match='slice'):replace(spec,overlap_policy='independent')
+    with pytest.raises(ValueError,match='position policy'):replace(spec,overlap_policy='portfolio')
     converted=replace(spec.contract,account_currency='EUR',conversion_rate=.9,conversion_assumption='Explicit constant scenario, not historical FX')
     data,signals=scenario([1,0,0])
     result=simulate_execution(data,signals,replace(spec,contract=converted))

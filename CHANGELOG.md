@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - execution policies and calendar financing (2026-12-10)
+
+- Add horizon close/SL/TP exits, first-quote gap fills and explicit conservative,
+  optimistic-sensitivity or unresolved intrabar ordering policies.
+- Add reversals, independent events without portfolio equity, equity-notional and
+  nominal stop-risk sizing, volume limits and source-calendar rollover schedules.
+- Retain unknown exit-time/excursion bounds, open trades, long/short metrics,
+  notional returns, turnover and exposure bounds. Unresolved scenarios remain
+  excluded rather than counted as successful trials.
+- Populate supported current point-swap scenarios without inventing historical
+  schedules or reading accounts. Validate hand cases and actual Windows policy
+  workflows, including reversals and ambiguous bars, at normal/150% scale.
+
 ## Unreleased - first profitability execution slice (2026-12-10)
 
 - Replace the Profitability placeholder with research-only long/short,

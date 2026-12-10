@@ -2,6 +2,12 @@
 
 ## Final acceptance priorities (2026-12-10)
 
+- PR #12 merged as bc6b7a9 after fresh strict CI. The next policy slice implements
+  horizon-close/SL/TP/gap/ambiguity, reversal/independent policies, notional/risk
+  sizing, declared calendar financing, supported point-swap scenarios and
+  MFE/MAE/exposure bounds. Complete historical conversion, risk/uncertainty,
+  benchmark/cost sensitivity and frozen OOS profitability next.
+
 - PR #11 merged as c31d661 after fresh strict CI. Phase 6 now has its first
   fixed-lot, one-position next-open engine, dedicated GUI/CLI, explicit costs,
   current-contract lookup, audit and export path. Complete bar-close/SL/TP exits,

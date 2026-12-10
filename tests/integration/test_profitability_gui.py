@@ -49,3 +49,27 @@ def test_visible_simulation_audit_export_and_cli_reproduction(bundle,tmp_path):
     previous=result['metadata']['simulation_id'];page.horizon.setValue(2)
     assert page.result['metadata']['simulation_id']==previous and 'original assumptions' in page.status.text()
     page.close();app.processEvents()
+
+
+def test_policy_controls_and_point_swap_scenario_preserve_declared_units(bundle,tmp_path):
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    page=ProfitabilityPage(tmp_path/'audit.sqlite3');page.set_dataset(dataset)
+    contract=ContractAssumptions('EURUSD',.00001,100000.,'USD','USD',.01,100.,.01,'Explicit synthetic contract')
+    page.apply_contract({'contract':asdict(contract),'note':'Synthetic','swap':{'mode':1,'long':-2.5,'short':1.,'triple_day_sunday_zero':3}})
+    page.apply_swap_scenario()
+    assert float(page.fields['financing_long_account_per_lot_per_day'].text())==-2.5
+    assert float(page.fields['financing_short_account_per_lot_per_day'].text())==1.
+    assert page.financing_policy.currentData()=='calendar_rollover'
+    for key in ('spread_points','slippage_points_per_side','commission_account_per_lot_per_side'):page.fields[key].setText('1')
+    page.stop.setText('50');page.take.setText('70');page.position_policy.setCurrentIndex(page.position_policy.findData('reverse'))
+    page.sizing.setCurrentIndex(page.sizing.findData('stop_risk'));page.exit_policy.setCurrentIndex(page.exit_policy.findData('horizon_bar_close'))
+    page.rollover_hour.setValue(23);spec=page.specification()
+    assert spec.stop_loss_points==50. and spec.take_profit_points==70. and spec.overlap_policy=='reverse'
+    assert spec.sizing_policy=='stop_risk' and spec.exit_policy=='horizon_bar_close'
+    assert spec.costs.rollover_hour==23 and spec.costs.financing_policy=='calendar_rollover'
+    assert ExecutionSpec.from_dict(json.loads(json.dumps(asdict(spec))))==spec
+    before=page.fields['financing_long_account_per_lot_per_day'].text()
+    page.contract_snapshot['swap']['mode']=4;page.apply_swap_scenario()
+    assert page.fields['financing_long_account_per_lot_per_day'].text()==before
+    assert 'not automatically supported' in page.status.text()
+    page.close();app.processEvents()

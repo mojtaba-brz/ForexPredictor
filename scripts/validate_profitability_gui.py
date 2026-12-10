@@ -14,6 +14,7 @@ from indicator_lab.gui import MainWindow
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--bundle',type=Path,required=True);parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--policies',action='store_true',help='Also exercise slope signals, SL/TP, reversal, sizing, rollover and independent-event views')
     args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
     app=QApplication([])
     if app.platformName()!='windows':raise RuntimeError('Native Windows Qt required')
@@ -52,17 +53,19 @@ def main():
         assert window.tabs.currentIndex()==index
     try:
         original=digest((args.bundle/'data.csv').read_bytes())
-        click(window.data_page.connect_button);wait(lambda:not window.data_page.busy())
+        click(window.data_page.connect_button);wait(lambda:window.data_page.terminal is not None and not window.data_page.busy())
         assert window.data_page.terminal,window.data_page.status.text()
         window.load_path(args.bundle);wait(lambda:window.bundle_path is not None and not window.worker.isRunning())
-        navigate(2);click(window.signals.apply_template_button);click(window.signals.run_button)
-        wait(lambda:not window.signals.worker.isRunning())
+        navigate(2)
+        if args.policies:window.signals.template.setCurrentIndex(window.signals.template.findData('slope'))
+        click(window.signals.apply_template_button);click(window.signals.run_button)
+        wait(lambda:window.signals.result is not None and not window.signals.worker.isRunning())
         page=window.profitability
         assert page.signals is not None,'The actual signal-preview Qt connection must reach Profitability'
-        navigate(8);click(page.contract_button);wait(lambda:not page.busy())
+        navigate(8);click(page.contract_button);wait(lambda:page.contract_snapshot is not None and not page.busy())
         assert page.fields['multiplier'].text(),page.status.text()
         result['current_contract_snapshot']={key:control.text() for key,control in page.fields.items() if key in ('point','multiplier','profit_currency','account_currency','volume_min','volume_max','volume_step')}
-        click(page.gross);assert page.gross.isChecked();click(page.run);wait(lambda:not page.busy())
+        click(page.gross);assert page.gross.isChecked();click(page.run);wait(lambda:page.result is not None and not page.busy())
         assert page.result is not None,page.status.text()
         result['gross']=page.result['summary'];assert result['gross']['closed_trades']>0
         assert window.grab().save(str(args.output/'gross.png'))
@@ -71,7 +74,7 @@ def main():
             'financing_long_account_per_lot_per_day':'-5','financing_short_account_per_lot_per_day':'-3'}
         for key,value in values.items():page.fields[key].setText(value)
         page.declaration.setText(page.declaration.text()+'; artificial acceptance cost scenario, not actual broker charges')
-        click(page.run);wait(lambda:not page.busy())
+        previous=page.result;click(page.run);wait(lambda:page.result is not previous and not page.busy())
         assert page.result['metadata']['specification']['costs']['mode']=='declared_cost_scenario'
         assert page.result['summary']['net_closed_pnl']<result['gross']['net_closed_pnl']
         result['declared_cost']=page.result['summary'];result['simulation_id']=page.result['metadata']['simulation_id']
@@ -80,6 +83,36 @@ def main():
         page.export_to(args.output/'export')
         marker=json.loads((args.output/'export/COMPLETE').read_text())
         assert all(digest((args.output/'export'/name).read_bytes())==sha for name,sha in marker['members'].items())
+        if args.policies:
+            click(page.settings.toggle);click(page.policies.toggle)
+            page.stop.setText('50');page.take.setText('70');page.horizon.setValue(3)
+            for combo,key in [(page.exit_policy,'horizon_bar_close'),(page.position_policy,'reverse'),(page.sizing,'stop_risk'),(page.financing_policy,'calendar_rollover')]:
+                combo.setCurrentIndex(combo.findData(key))
+            page.risk_fraction.setValue(.001);page.rollover_hour.setValue(23)
+            swap=(page.contract_snapshot or {}).get('swap',{})
+            result['native_swap_adapter_exercised']=swap.get('mode') in (0,1)
+            if result['native_swap_adapter_exercised']:
+                click(page.use_swap)
+                assert page.status.text().startswith('Current rates loaded.'),page.status.text()
+                result['native_swap_source']=swap
+            previous=page.result;click(page.run);wait(lambda:page.result is not previous and not page.busy())
+            policy=page.result
+            assert policy['metadata']['specification']['overlap_policy']=='reverse'
+            assert policy['metadata']['specification']['costs']['financing_policy']=='calendar_rollover'
+            assert policy['metadata']['specification']['sizing_policy']=='stop_risk'
+            assert policy['summary']['closed_trades']>0
+            result['policies']=policy['summary']
+            result['ambiguous_policy_trades']=int(policy['trades'].ambiguous_exit.sum())
+            result['reversal_trades']=int(policy['trades'].exit_reason.eq('opposite_signal_reversal').sum())
+            QTest.qWait(250);assert window.grab().save(str(args.output/'stop-risk-rollover.png'))
+            page.export_to(args.output/'policy-export')
+            click(page.settings.toggle);page.position_policy.setCurrentIndex(page.position_policy.findData('independent'));page.sizing.setCurrentIndex(page.sizing.findData('fixed_lots'))
+            previous=page.result;click(page.run);wait(lambda:page.result is not previous and not page.busy())
+            assert page.result['metadata']['portfolio_curve'] is False
+            assert page.result['summary']['final_liquidation_equity'] is None
+            assert page.result['summary']['max_drawdown_pct'] is None
+            result['independent_events']=page.result['summary']
+            QTest.qWait(250);assert window.grab().save(str(args.output/'independent-events.png'))
         assert digest((args.bundle/'data.csv').read_bytes())==original
         result['raw_unchanged']=True;result['frame_inside_screen']=window.screen().availableGeometry().contains(window.frameGeometry())
         assert result['frame_inside_screen']

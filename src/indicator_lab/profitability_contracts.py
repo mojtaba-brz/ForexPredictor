@@ -29,6 +29,8 @@ def contract_snapshot(executable,data_path,symbol,api=None):
             'volume_step':info.volume_step,'provenance':provenance}
         ContractAssumptions(**values)
         return {'contract':values,'calculation_mode':info.trade_calc_mode,'chart_mode':info.chart_mode,
+            'swap':{'mode':getattr(info,'swap_mode',None),'long':getattr(info,'swap_long',None),
+                'short':getattr(info,'swap_short',None),'triple_day_sunday_zero':getattr(info,'swap_rollover3days',None)},
             'current_spread_points':info.spread,'note':'Scenario currency defaults to the symbol profit currency; no account was inspected. Spread is a current observation, not historical fill evidence.'}
     finally:api.shutdown()
 

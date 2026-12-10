@@ -8,7 +8,8 @@ class API:
     def __init__(self,tmp_path):
         self.exe=tmp_path/'terminal64.exe';self.data=tmp_path/'data';self.calls=[]
         self.symbol=SimpleNamespace(name='EURUSD_test',trade_calc_mode=0,chart_mode=0,point=.00001,
-            trade_contract_size=100000.,currency_profit='USD',volume_min=.01,volume_max=100.,volume_step=.01,spread=17)
+            trade_contract_size=100000.,currency_profit='USD',volume_min=.01,volume_max=100.,volume_step=.01,spread=17,
+            swap_mode=1,swap_long=-2.5,swap_short=1.,swap_rollover3days=3)
     def initialize(self,path,timeout):self.calls.append('initialize');return True
     def terminal_info(self):return SimpleNamespace(data_path=str(self.data),path=str(self.exe.parent),build=6380)
     def symbol_info(self,symbol):self.calls.append('symbol_info');return self.symbol
@@ -22,6 +23,7 @@ def test_current_symbol_contract_is_not_account_or_historical_cost_evidence(tmp_
     assert result['contract']['account_currency']=='USD' and result['current_spread_points']==17
     assert 'not historical' in result['contract']['provenance']
     assert 'no account was inspected' in result['note']
+    assert result['swap']=={'mode':1,'long':-2.5,'short':1.,'triple_day_sunday_zero':3}
 
 
 @pytest.mark.parametrize('change',[{'trade_calc_mode':1},{'chart_mode':1},{'name':'other'}])
