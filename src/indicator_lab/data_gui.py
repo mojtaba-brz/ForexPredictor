@@ -75,7 +75,7 @@ class DataPage(QWidget):
         self.range_mode.currentIndexChanged.connect(lambda index:(self.date_row.setVisible(index==1),self.dates_label.setVisible(index==1),self.count.setVisible(index==0)))
         row=QHBoxLayout();self.profile=QComboBox();row.addWidget(self.profile,1)
         self.indices=QLineEdit('0');self.indices.setPlaceholderText('Explicit indices, e.g. 0,1,2');self.indices.setMaximumWidth(190);row.addWidget(self.indices)
-        self.find_outputs=QPushButton('Find / preview outputs');self.find_outputs.clicked.connect(self.prepare_output_preview);row.addWidget(self.find_outputs)
+        self.find_outputs=QPushButton('Find / preview outputs');self.find_outputs.clicked.connect(lambda:self.prepare_output_preview());row.addWidget(self.find_outputs)
         self.warmup=QSpinBox();self.warmup.setRange(0,99999);self.warmup.setValue(100);row.addWidget(QLabel('Exclude warm-up'));row.addWidget(self.warmup)
         form.addRow('Buffer profile',row);layout.addWidget(box)
         self.configuration.currentIndexChanged.connect(self.load_profiles)
@@ -220,6 +220,7 @@ class DataPage(QWidget):
             if index>=0:self.profile.setCurrentIndex(index)
         self.indices.setVisible(self.profile.currentData()=='manual')
         self.run_button.setEnabled(self.terminal is not None and bool(key) and not self.busy())
+        self.find_outputs.setEnabled(self.terminal is not None and bool(key) and not self.busy())
 
     def edit_settings(self):
         if self.busy():return
@@ -268,10 +269,10 @@ class DataPage(QWidget):
 
     def start_research(self):
         if self.profile.currentData() is None:
-            self.prepare_output_preview()
+            self.prepare_output_preview(auto_run=True)
         else:self.run_extraction()
 
-    def prepare_output_preview(self):
+    def prepare_output_preview(self,*,auto_run=False):
         if self.busy() or not self.terminal:return
         try:
             store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());entry=store.active_location(config)
@@ -289,7 +290,7 @@ class DataPage(QWidget):
             if interrupted():return None
             return {'entry':entry,'configuration_id':config.configuration_id,'data_path':data,
                 'symbol':symbol,'timeframe':timeframe,'start':first,'stop':last,'warmup':warmup,
-                'range_label':f'{count} closed bars' if recent else 'selected dates'}
+                'range_label':f'{count} closed bars' if recent else 'selected dates','auto_run':auto_run}
         self.message('Preparing the selected market and history for output discovery...')
         self.launch_task(action,lambda value:setattr(self,'pending_buffer_context',value))
 
@@ -299,7 +300,9 @@ class DataPage(QWidget):
             wizard=BufferWizard(LibraryStore(self.database),context['entry'],parent=self)
             wizard.set_guided_context(context)
             wizard.exec()
-            if wizard.research_profile_id:self.use_discovered_profile(context['configuration_id'],wizard.research_profile_id)
+            if wizard.research_profile_id:
+                self.use_discovered_profile(context['configuration_id'],wizard.research_profile_id)
+                if context['auto_run']:self.run_extraction(resolved_range=(context['start'],context['stop']))
         except Exception as error:self.fail(str(error))
 
     def use_discovered_profile(self,key,profile_id):
@@ -320,7 +323,7 @@ class DataPage(QWidget):
         if document!='manual':raise ValueError('Find and confirm the indicator outputs first')
         return tuple(BufferDefinition(config.configuration_id,int(value.strip())) for value in self.indices.text().split(','))
 
-    def run_extraction(self):
+    def run_extraction(self,*,resolved_range=None):
         if self.busy() or not self.terminal:return
         try:
             store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());buffers=self.selected_buffers(config)
@@ -328,6 +331,7 @@ class DataPage(QWidget):
             warmup=self.warmup.value();count=self.count.value();recent=self.range_mode.currentIndex()==0
             start=self.start.dateTime().toSecsSinceEpoch();stop=self.stop.dateTime().toSecsSinceEpoch()
             if recent and warmup>=count:raise ValueError('Warm-up must leave at least one requested bar for analysis')
+            if resolved_range is not None:start,stop=resolved_range;recent=False
             # Validate typed settings and selection before running any terminal call.
             ConfiguredExtractionRequest('0'*32,terminal_identity(data),symbol,timeframe,1 if recent else start,2 if recent else stop,config,buffers,warmup)
         except Exception as error:self.fail(str(error));return
