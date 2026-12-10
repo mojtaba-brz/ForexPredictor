@@ -8,8 +8,11 @@
   result files; CLI and GUI recover into a new inactive directory with
   monotonic exposure merging. Retained completed results are reconnected by
   verified family hash. Archived unfinished reservations are consumed, never
-  made runnable. Remaining: automatic safe relocation/activation of historical
-  path references and workflow recovery; full native/large-workspace acceptance.
+  made runnable. Eligible standalone discovery families can be re-registered
+  from verified recovered sources in the current ledger without changing
+  the original registry or trial semantics. Remaining: full workspace
+  activation, native/campaign workflow relocation and broader historical
+  result navigation; full native/large-workspace acceptance.
   Unregistered external artifacts and unfinished native jobs are not captured
   automatically. Settings-only backups still exclude results and exposure.
 
