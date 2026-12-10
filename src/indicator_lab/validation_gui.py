@@ -301,9 +301,11 @@ class LockedValidationPage(QWidget):
                 from .features import FeatureDefinition,compile_expression
                 provider=getattr(self,'profitability_provider',None)
                 if provider is None:raise ValueError('Profitability settings are unavailable')
-                execution,research=provider()
+                supplied=provider();execution,research=supplied[:2];fx_source=supplied[2] if len(supplied)>2 else None
                 if any(c.signal is None for c in candidates):raise ValueError('Select signal rules in Comparison for profitability validation')
                 finalists=[{'feature':FeatureDefinition.from_expression(c.dataset.configuration_id,compile_expression(c.buffer_column)),'signal':c.signal,'execution':execution} for c in candidates]
+                if fx_source is not None:
+                    for finalist in finalists:finalist['fx_source']=fx_source
                 self.work(lambda worker:freeze_profitability(self.store,plan_id,finalists,research),lambda family:self.status.setText(f"Frozen {len(family['tests'])} profitability tests."));return
             if self.plan_kind.currentData()=='models':
                 models=list(self.model_candidates)

@@ -20,7 +20,7 @@ from .storage import load_bundle, Dataset
 def preparation_source_sha256():
     root = Path(__file__).parent
     return digest(b''.join((root / name).read_bytes() for name in
-                           ('profitability_validation.py', 'signals.py', 'features.py')))
+                           ('profitability_validation.py', 'signals.py', 'features.py', 'fx_history.py', 'profitability_contracts.py')))
 
 
 def freeze_profitability(store, plan_id, candidates, research):
@@ -36,7 +36,7 @@ def freeze_profitability(store, plan_id, candidates, research):
         raise ValueError('Reserved source changed')
     frozen = []
     for candidate in candidates:
-        if set(candidate) != {'feature', 'signal', 'execution'}:
+        if set(candidate) not in ({'feature', 'signal', 'execution'}, {'feature', 'signal', 'execution', 'fx_source'}):
             raise ValueError('Each finalist requires feature, signal and execution settings')
         feature, signal, execution = candidate['feature'], candidate['signal'], candidate['execution']
         if not isinstance(feature, FeatureDefinition) or not isinstance(signal, SignalDefinition) or not isinstance(execution, ExecutionSpec):
@@ -45,9 +45,37 @@ def freeze_profitability(store, plan_id, candidates, research):
             raise ValueError('Finalist definitions must match the reserved configuration')
         if execution.contract.symbol != source.manifest['symbol']:
             raise ValueError('Execution symbol must match the reserved source')
+        fx_source=candidate.get('fx_source')
+        saved_execution=asdict(execution)
         if execution.fx_quotes is not None:
-            raise ValueError('Frozen final evaluation with historical FX is unavailable until quotes can be loaded after opening the final period')
-        item = {'feature': feature.to_dict(), 'signal': signal.to_dict(), 'execution': asdict(execution)}
+            from .fx_history import FXHistorySource
+            if not isinstance(fx_source,FXHistorySource):
+                raise ValueError('Frozen historical FX requires a declared deferred source loaded after opening')
+            if source.manifest.get('provenance',{}).get('utc_mapping_verified') is not True:
+                raise ValueError('Frozen historical FX requires verified UTC alignment')
+            quotes=execution.fx_quotes
+            if fx_source.clock_semantics!=source.manifest['clock_semantics']:
+                raise ValueError('Deferred FX and final source clocks must match')
+            split=plan['split']
+            final_bars=source.bars.loc[source.bars.decision_timestamp.between(split['holdout_first_decision'],split['research_end'])]
+            if final_bars.empty:raise ValueError('Frozen final period has no bars')
+            start=max(1,int(final_bars.bar_open_timestamp.iloc[0])-fx_source.max_age_seconds-1)
+            if int(final_bars.decision_timestamp.iloc[-1])-start>366*86400:
+                raise ValueError('Frozen historical FX interval exceeds the retrieval limit')
+            if len(set(final_bars.bar_open_timestamp).union(final_bars.decision_timestamp))>100000:
+                raise ValueError('Frozen historical FX exceeds the valuation-time limit')
+            if quotes.timestamps[-1]>plan['split']['validation_end']:
+                raise ValueError('Historical FX quotes extend into the unopened final period')
+            if (fx_source.base_currency,fx_source.quote_currency,fx_source.clock_semantics,fx_source.max_age_seconds)!=(quotes.base_currency,quotes.quote_currency,quotes.clock_semantics,quotes.max_age_seconds):
+                raise ValueError('Deferred FX source must match the exploratory quotes')
+            if quotes.source_id!=source.manifest['source_id']+':'+fx_source.symbol:
+                raise ValueError('Deferred FX symbol must match the exploratory quote source')
+            saved_execution['fx_quotes']=None
+        elif fx_source is not None:
+            raise ValueError('A deferred FX source requires exploratory historical FX quotes')
+        item = {'feature': feature.to_dict(), 'signal': signal.to_dict(), 'execution': saved_execution}
+        if fx_source is not None:
+            item['fx_source']=asdict(fx_source);item['exploratory_fx_quote_id']=quotes.quote_id
         item['candidate_id'] = digest(canonical_json(item))
         frozen.append(item)
     if len({item['candidate_id'] for item in frozen}) != len(frozen):
@@ -87,7 +115,8 @@ def prepare_final_candidate(plan, candidate, *, cancelled=lambda: False):
                                       'last': int(bars.decision_timestamp.iloc[-1])}))
     final = Dataset(bars, raw.manifest, raw.diagnostics, scope_id)
     summary = {**summary, 'dataset_id': scope_id, 'scope': 'frozen final period; flat starting position'}
-    return final, (trace, summary), ExecutionSpec.from_dict(candidate['execution'])
+    execution=candidate['execution'] if 'fx_source' in candidate else ExecutionSpec.from_dict(candidate['execution'])
+    return final, (trace, summary), execution
 
 
 def evaluate_profitability(store, plan_id, *, cancelled=lambda: False):
@@ -107,12 +136,19 @@ def evaluate_profitability(store, plan_id, *, cancelled=lambda: False):
         destination.parent.mkdir(parents=True, exist_ok=True)
         staging = destination.parent / (plan_id + '.' + uuid.uuid4().hex + '.tmp')
         staging.mkdir()
-        rows = []
+        rows = [];fx_cache={}
         for candidate in family['candidates']:
             if cancelled():
                 raise RuntimeError('Frozen profitability evaluation cancelled; final remains consumed')
             data, signals, execution = prepare_final_candidate(plan, candidate, cancelled=cancelled)
             try:
+                if 'fx_source' in candidate:
+                    from .fx_history import FXHistorySource,load_fx_history
+                    key=(canonical_json(candidate['fx_source']),data.dataset_id)
+                    if key not in fx_cache:
+                        fx_cache[key]=load_fx_history(FXHistorySource.from_dict(candidate['fx_source']),data,cancelled=cancelled)
+                    quotes=fx_cache[key]
+                    execution=ExecutionSpec.from_dict({**execution,'fx_quotes':asdict(quotes)})
                 result = research_execution(data, signals, execution, options, staging / 'research_audit.sqlite3', cancelled=cancelled)
                 export_profit_research(result, staging / candidate['candidate_id'])
                 for metric in PRIMARY:

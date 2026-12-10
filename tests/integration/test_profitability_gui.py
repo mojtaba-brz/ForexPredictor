@@ -42,6 +42,7 @@ def test_historical_fx_gui_loads_verified_synthetic_quotes(bundle,tmp_path,monke
     assert page.fx_worker.wait(1000);app.processEvents()
     assert page.fx_quotes is not None,page.status.text()
     quotes=page.fx_quotes
+    assert page.fx_source.symbol=='EURUSD_test' and page.fx_source.base_currency=='EUR'
     contract=ContractAssumptions(dataset.manifest['symbol'],.00001,100000.,'EUR','USD',.01,100.,.01,'Synthetic')
     page.apply_contract({'contract':asdict(contract),'note':'Synthetic'});page.fx_quotes=quotes;page.gross.setChecked(True)
     assert page.specification().fx_quotes==quotes
@@ -79,7 +80,7 @@ def test_fx_worker_rejects_missing_first_valuation_quote(bundle,monkeypatch):
     def fake(*args,**kwargs):
         if 'from_currency' in kwargs:return {'symbols':['EURUSD_test']}
         calls.append(kwargs)
-        ticks=[] if len(calls)==1 else [{'time':kwargs['start'],'bid':1.1,'ask':1.2}]
+        ticks=[] if len(calls)==1 else [{'time':max(start,kwargs['start']),'bid':1.1,'ask':1.2}]
         return {'symbol':'EURUSD_test','base_currency':'EUR','quote_currency':'USD','ticks':ticks}
     monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
     worker=FXWorker({'executable':'terminal','data_path':'data'},dataset,'EUR','USD');values=[];errors=[]

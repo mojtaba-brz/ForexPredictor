@@ -98,3 +98,40 @@ def test_frozen_family_rejects_historical_fx_before_final_opening(bundle,tmp_pat
     with pytest.raises(ValueError,match='loaded after opening'):
         freeze_profitability(store,plan,[{'feature':feature,'signal':signal,'execution':ExecutionSpec(contract,CostAssumptions.gross_only(),1,1.,fx_quotes=quotes)}],ProfitResearchSpec())
     assert store.detail(plan)['status']=='reserved'
+
+
+def test_frozen_fx_is_loaded_only_after_final_opening(bundle,tmp_path,monkeypatch):
+    import json
+    from dataclasses import asdict,replace
+    from indicator_lab.domain import canonical_json,digest
+    from indicator_lab.fx_history import FXHistorySource
+    from indicator_lab.fx_rates import FXQuotes
+    manifest=json.loads((bundle/'manifest.json').read_text())
+    manifest['provenance']['utc_mapping_verified']=True
+    raw=canonical_json(manifest);(bundle/'manifest.json').write_bytes(raw);(bundle/'COMPLETE').write_text(digest(raw))
+    data=load_bundle(bundle);store=ValidationStore(tmp_path/'locks.sqlite3');dates=data.bars.decision_timestamp
+    plan=store.reserve(data,bundle,int(dates.iloc[15]),int(dates.iloc[24]),int(dates.iloc[-1]),declaration='Synthetic verified-clock fixture')
+    feature=FeatureDefinition.from_expression(data.configuration_id,compile_expression('buffer_0'))
+    signal=SignalDefinition.from_expressions(data.configuration_id,compile_expression('buffer_0>0'),compile_expression('buffer_0<0'))
+    contract=ContractAssumptions(data.manifest['symbol'],.0001,1.,'EUR','USD',1.,1.,1.,'Synthetic')
+    source=FXHistorySource('terminal','data','EURUSD_test','EUR','USD',data.manifest['clock_semantics'],10000000)
+    quotes=FXQuotes('EUR','USD',(int(data.bars.bar_open_timestamp.iloc[0])-1,),(1.1,),(1.2,),data.manifest['source_id']+':EURUSD_test',source.clock_semantics,source.max_age_seconds)
+    candidate={'feature':feature,'signal':signal,'execution':ExecutionSpec(contract,CostAssumptions.gross_only(),1,1.,fx_quotes=quotes),'fx_source':source}
+    with pytest.raises(ValueError,match='interval exceeds'):
+        freeze_profitability(store,plan,[{**candidate,'fx_source':replace(source,max_age_seconds=400*86400)}],ProfitResearchSpec())
+    assert store.detail(plan)['status']=='reserved'
+    future=replace(quotes,timestamps=(int(dates.iloc[25]),))
+    with pytest.raises(ValueError,match='extend into'):
+        freeze_profitability(store,plan,[{**candidate,'execution':replace(candidate['execution'],fx_quotes=future)}],ProfitResearchSpec())
+    calls=[]
+    def load(declared,final,*,cancelled):
+        calls.append(store.detail(plan)['status']);assert declared==source
+        return quotes
+    monkeypatch.setattr('indicator_lab.fx_history.load_fx_history',load)
+    reverse=SignalDefinition.from_expressions(data.configuration_id,compile_expression('buffer_0<0'),compile_expression('buffer_0>0'))
+    family=freeze_profitability(store,plan,[candidate,{**candidate,'signal':reverse}],ProfitResearchSpec())
+    assert not calls and family['candidates'][0]['execution']['fx_quotes'] is None
+    assert family['candidates'][0]['fx_source']==asdict(source)
+    result=evaluate_profitability(store,plan)
+    assert calls==['opened'] and store.detail(plan)['status']=='completed'
+    assert len(result['summary'])==4 and result['summary'].error.isna().all()

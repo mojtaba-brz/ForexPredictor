@@ -80,6 +80,22 @@ def test_streaming_retains_only_valuation_quotes_over_tick_budget():
     assert result.timestamps==(40001,80001,120001)
 
 
+def test_deferred_history_loader_checks_identity_and_coverage(bundle,monkeypatch):
+    from indicator_lab.fx_history import FXHistorySource,load_fx_history
+    from indicator_lab.storage import load_bundle
+    data=load_bundle(bundle);data.manifest['provenance']['utc_mapping_verified']=True
+    source=FXHistorySource('terminal','data','EURUSD_test','EUR','USD',data.manifest['clock_semantics'])
+    def fake(*args,**kwargs):
+        return {'symbol':'EURUSD_test','base_currency':'EUR','quote_currency':'USD',
+                'ticks':[{'time':kwargs['start'],'bid':1.1,'ask':1.2}]}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
+    quotes=load_fx_history(source,data)
+    quotes.require_coverage(list(data.bars.bar_open_timestamp)+list(data.bars.decision_timestamp))
+    assert quotes.source_id==data.manifest['source_id']+':EURUSD_test'
+    data.manifest['provenance']['utc_mapping_verified']=False
+    with pytest.raises(ValueError,match='verified UTC'):load_fx_history(source,data)
+
+
 def test_pair_discovery_uses_reported_currencies():
     symbols=[SimpleNamespace(name='broker_suffix',currency_base='EUR',currency_profit='USD'),
              SimpleNamespace(name='EURUSD_fake',currency_base='GBP',currency_profit='USD')]
