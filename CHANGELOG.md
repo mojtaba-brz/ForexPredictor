@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - deferred final-period FX (2026-12-10)
+
+- Freeze the declared FX source and exploratory quote identity, without final
+  quotes; retrieve and share final valuation quotes only after the locked final
+  period is opened. Reject exploratory quotes extending into that period.
+- Existing MT5 worker datasets still require verified clock alignment before
+  historical FX can be used; frozen evaluation consumes its single opening.
+
 ## Unreleased - bounded historical FX retrieval (2026-12-10)
 
 - Stream bounded tick chunks and retain only as-of quotes at required valuation
@@ -15,8 +23,8 @@
   FX identity, and a bounded MT5 discovery and tick-loading workflow.
 - Intrabar exits use the last quote available at bar open; financing remains an
   explicit account-currency scenario. Native source-clock alignment is unverified.
-- Frozen final-period evaluation rejects historical FX until quote retrieval can
-  occur after opening, so final-period rates cannot be inspected beforehand.
+- At this stage frozen final-period evaluation rejected historical FX; deferred
+  post-opening retrieval is added in the later entry above.
 
 ## Unreleased - frozen profitability validation (2026-12-10)
 

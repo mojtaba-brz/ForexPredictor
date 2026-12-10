@@ -152,7 +152,7 @@ class MainWindow(QMainWindow):
         self.batch=BatchPage(self.horizons,Path(library_database).parent/'batches.sqlite3',self.locks_path,self);self.history_workspace.addTab(self.batch,'Discovery batches')
         self.data_page=DataPage(library_database,self.data_table,self)
         self.profitability=ProfitabilityPage(audit_path,self,terminal_provider=lambda:self.data_page.terminal if not self.data_page.busy() else None)
-        self.locked_validation.profitability_provider=lambda:(self.profitability.specification(),self.profitability.research_plan())
+        self.locked_validation.profitability_provider=lambda:(self.profitability.specification(),self.profitability.research_plan(),self.profitability.fx_source)
         self.signals.preview_ready.connect(self.profitability.set_signals)
         self.profitability.audit_changed.connect(self.preview_history.refresh)
         from .extraction_gui import ExtractionPage
