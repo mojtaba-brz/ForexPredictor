@@ -192,7 +192,10 @@ def test_guided_output_setup_inherits_market_and_selects_exact_saved_profile(mon
         index=page.profile.findText('Find outputs automatically (recommended)')
         assert index>=0;page.profile.setCurrentIndex(index)
         assert page.indices.isHidden()
+        extraction=[]
+        monkeypatch.setattr(page,'run_extraction',lambda **kwargs:extraction.append(kwargs))
         page.run_button.click();wait(app,page.worker)
+        assert extraction==[{'resolved_range':(100,10000)}]
         assert len(calls)==1
         assert page.configuration.currentData()==config.configuration_id
         profile=BufferProfile.from_dict(page.profile.currentData())
