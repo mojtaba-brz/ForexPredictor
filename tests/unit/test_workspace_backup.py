@@ -139,3 +139,19 @@ def test_clean_recovery_and_additional_selected_external_bundle(bundle,tmp_path)
     assert load_bundle(target/'data/recovered_sources'/data.dataset_id).dataset_id==data.dataset_id
     with ValidationStore(target/'data'/LEDGER).transaction() as db:
         assert db.execute('SELECT COUNT(*) FROM exposure').fetchone()[0]==1
+
+
+def test_recovered_source_map_is_pinned_and_rejects_traversal(bundle,tmp_path):
+    from indicator_lab.workspace_backup import recovered_source_choices
+    root=tmp_path/'data';root.mkdir();store=ValidationStore(root/LEDGER)
+    data=load_bundle(bundle);store.observe(data)
+    archive=tmp_path/'backup.zip';target=tmp_path/'restored'
+    export_workspace(root,archive,declaration=DECLARATION,additional_bundles=(bundle,))
+    report=restore_workspace(archive,target,active_ledger=store.path,declaration=DECLARATION)
+    choices=recovered_source_choices(target)
+    assert choices==report['recovered_sources']
+    assert choices==[{'original_path':str(bundle),'path':str(target/'data/recovered_sources'/data.dataset_id),'dataset_id':data.dataset_id}]
+    marker=target/MARKER;value=json.loads(marker.read_bytes())
+    value['source_references'][str(bundle)]='../external'
+    marker.write_text(json.dumps(value))
+    with pytest.raises(ValueError,match='Unsafe workspace member'):recovered_source_choices(target)
