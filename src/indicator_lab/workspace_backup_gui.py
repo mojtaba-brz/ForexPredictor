@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import QThread,Signal
-from PySide6.QtWidgets import (QCheckBox,QDialog,QFileDialog,QHBoxLayout,QLabel,QLineEdit,
+from PySide6.QtWidgets import (QCheckBox,QComboBox,QDialog,QFileDialog,QHBoxLayout,QLabel,QLineEdit,
                               QProgressBar,QPushButton,QVBoxLayout)
 
 from .ui import primary
@@ -32,7 +32,7 @@ class ArchiveWorker(QThread):
 class WorkspaceBackupDialog(QDialog):
     def __init__(self,root,ledger,restore=False,parent=None,*,additional_bundles=()):
         super().__init__(parent);self.root=Path(root);self.ledger=Path(ledger)
-        self.restore=restore;self.worker=None;self.additional_bundles=additional_bundles
+        self.restore=restore;self.worker=None;self.additional_bundles=additional_bundles;self.selected_source=None
         self.setWindowTitle('Restore research archive' if restore else 'Back up research data')
         self.resize(620,330)
         layout=QVBoxLayout(self)
@@ -53,6 +53,9 @@ class WorkspaceBackupDialog(QDialog):
         layout.addWidget(self.confirm)
         self.status=QLabel('Choose the destination to begin.');self.status.setWordWrap(True);layout.addWidget(self.status)
         self.bar=QProgressBar();self.bar.hide();layout.addWidget(self.bar)
+        self.recovered=QComboBox();self.recovered.hide();layout.addWidget(self.recovered)
+        self.open_recovered=QPushButton('Open selected recovered dataset');self.open_recovered.hide()
+        self.open_recovered.clicked.connect(self.open_selected);layout.addWidget(self.open_recovered)
         row=QHBoxLayout();row.addStretch()
         self.cancel=QPushButton('Close');self.cancel.clicked.connect(self.cancel_or_close);row.addWidget(self.cancel)
         self.start=QPushButton('Restore to new folder' if restore else 'Create backup');primary(self.start)
@@ -85,6 +88,7 @@ class WorkspaceBackupDialog(QDialog):
 
     def start_work(self):
         if self.busy() or not self.start.isEnabled():return
+        self.recovered.clear();self.recovered.hide();self.open_recovered.hide()
         self.worker=ArchiveWorker(self.root,self.ledger,Path(self.source.text()) if self.source else None,
             Path(self.destination.text()),self.restore,self.confirm.text(),self,additional_bundles=self.additional_bundles)
         self.worker.progress.connect(self.on_progress);self.worker.completed.connect(self.completed)
@@ -102,9 +106,20 @@ class WorkspaceBackupDialog(QDialog):
                              'Research backup created. ')+str(result['path'])+
                             (f" | {result['unresolved_sources']} referenced sources unavailable; review the archive report." if result.get('unresolved_sources') else ''))
 
+        if self.restore and result.get('recovered_sources'):
+            for source in result['recovered_sources']:
+                self.recovered.addItem(source['original_path'],source)
+            self.recovered.show();self.open_recovered.show();self.open_recovered.setEnabled(False)
+
+    def open_selected(self):
+        if self.busy():return
+        source=self.recovered.currentData()
+        if source is not None:
+            self.selected_source=source;self.accept()
+
     def worker_finished(self):
         worker=self.worker;self.worker=None;worker.deleteLater()
-        self.cancel.setText('Close');self.update_controls()
+        self.cancel.setText('Close');self.update_controls();self.open_recovered.setEnabled(self.recovered.count()>0)
 
     def cancel_or_close(self):
         if self.busy():self.worker.requestInterruption();self.status.setText('Cancelling at a safe checkpoint...')
