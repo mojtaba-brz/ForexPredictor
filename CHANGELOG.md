@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - historical FX scenarios (2026-12-10)
+
+- Add point-in-time bid/ask conversion, quote-age and clock checks, historical
+  FX identity, and a bounded MT5 discovery and tick-loading workflow.
+- Intrabar exits use the last quote available at bar open; financing remains an
+  explicit account-currency scenario. Native source-clock alignment is unverified.
+- Frozen final-period evaluation rejects historical FX until quote retrieval can
+  occur after opening, so final-period rates cannot be inspected beforehand.
+
 ## Unreleased - frozen profitability validation (2026-12-10)
 
 - Freeze selected signal finalists and execution assumptions before the one-time

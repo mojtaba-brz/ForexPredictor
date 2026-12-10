@@ -2,6 +2,12 @@
 
 ## Final acceptance priorities (2026-12-10)
 
+- Historical FX scenarios use point-in-time quotes and bounded MT5 retrieval.
+  Verify native source-clock alignment before enabling MT5 ticks for existing
+  worker datasets; extend retrieval beyond the current one-year/100000-tick cap.
+  Add deferred, predeclared quote retrieval after final opening before enabling
+  historical FX in frozen profitability validation.
+
 - Frozen profitability now has a synthetic-tested one-opening workflow and GUI.
   Verify it on an actually fresh native holdout when available; the retained
   Waddah data has already been exposed and cannot be relabelled as fresh.

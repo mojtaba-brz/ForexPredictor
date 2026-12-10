@@ -45,6 +45,8 @@ def freeze_profitability(store, plan_id, candidates, research):
             raise ValueError('Finalist definitions must match the reserved configuration')
         if execution.contract.symbol != source.manifest['symbol']:
             raise ValueError('Execution symbol must match the reserved source')
+        if execution.fx_quotes is not None:
+            raise ValueError('Frozen final evaluation with historical FX is unavailable until quotes can be loaded after opening the final period')
         item = {'feature': feature.to_dict(), 'signal': signal.to_dict(), 'execution': asdict(execution)}
         item['candidate_id'] = digest(canonical_json(item))
         frozen.append(item)

@@ -26,6 +26,115 @@ def specification(**overrides):
     return ExecutionSpec(contract,costs,**{'lots':1.,**overrides})
 
 
+def test_historical_fx_never_falls_back_to_constant():
+    from dataclasses import asdict
+    from indicator_lab.fx_rates import FXQuotes
+    data,signals=scenario([1,0,0]);data.manifest['clock_semantics']='clock'
+    contract=ContractAssumptions('TEST',.1,10.,'EUR','USD',.1,100.,.1,'Synthetic',conversion_rate=1.1,conversion_assumption='Explicit fallback scenario')
+    quotes=FXQuotes('EUR','USD',(100000,),(1.1,),(1.2,),'synthetic','clock',0)
+    spec=ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,fx_quotes=quotes)
+    assert ExecutionSpec.from_dict(asdict(spec))==spec
+    with pytest.raises(ValueError,match='currencies must match'):
+        replace(spec,fx_quotes=replace(quotes,base_currency='GBP'))
+    with pytest.raises(ValueError,match='stale'):
+        simulate_execution(data,signals,spec)
+
+
+@pytest.mark.parametrize('direction,expected',[(1,120.),(-1,-125.)])
+def test_historical_fx_engine_uses_exit_time_and_preserves_cost_decomposition(direction,expected):
+    from indicator_lab.fx_rates import FXQuotes
+    from indicator_lab.execution_engine import simulate_policy
+    data,signals=scenario([direction,0,0,0],opens=[99.,100.,110.,109.])
+    data.manifest['clock_semantics']='clock'
+    contract=ContractAssumptions('TEST',.1,10.,'EUR','USD',.1,100.,.1,'Synthetic',conversion_rate=1.1,conversion_assumption='Explicit placeholder')
+    quotes=FXQuotes('EUR','USD',(100000,186400,272800),(1.,1.1,1.2),(1.05,1.15,1.25),'synthetic','clock',200000)
+    spec=ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,fx_quotes=quotes)
+    bars=data.bars;opens=bars.bar_open_timestamp.to_numpy();decisions=bars.decision_timestamp.to_numpy();prices=bars[['open','high','low','close']].to_numpy()
+    event={'origin_index':0,'decision_timestamp':int(decisions[0]),'action':direction,'entry_index':1,'status':'no_feasible_entry'}
+    result=simulate_policy(data,signals[0],signals[1],spec,bars,opens,decisions,prices,{1:[event]},[event],lambda:False,lambda *_:None)
+    trade=result['trades'].iloc[0]
+    assert trade.net_pnl==pytest.approx(expected)
+    assert trade.fx_valuation_timestamp==int(opens[2])
+    assert trade.exit_notional_account==pytest.approx(110.*10.*1.25)
+    expected_mark=10000.+direction*.5*10.*(1.2 if direction==1 else 1.25)
+    assert result['equity'].liquidation_equity.iloc[1]==pytest.approx(expected_mark)
+    assert trade.net_pnl==pytest.approx(trade.gross_pnl-trade.spread_cost-trade.slippage_cost-trade.commission+trade.financing+trade.fx_conversion_effect)
+    stale=replace(spec,fx_quotes=replace(quotes,timestamps=(99999,186399,272799),max_age_seconds=0))
+    with pytest.raises(ValueError,match='recent'):
+        simulate_policy(data,signals[0],signals[1],stale,bars,opens,decisions,prices,{1:[dict(event)]},[dict(event)],lambda:False,lambda *_:None)
+    wrong_clock=replace(spec,fx_quotes=replace(quotes,clock_semantics='other clock'))
+    with pytest.raises(ValueError,match='clock'):
+        simulate_policy(data,signals[0],signals[1],wrong_clock,bars,opens,decisions,prices,{1:[dict(event)]},[dict(event)],lambda:False,lambda *_:None)
+
+
+def test_intrabar_exit_uses_fx_available_at_bar_open():
+    from indicator_lab.fx_rates import FXQuotes
+    from indicator_lab.execution_engine import simulate_policy
+    data,signals=scenario([1,0,0],opens=[99.,100.,101.],closes=[99.,100.,101.]);data.manifest['clock_semantics']='clock'
+    contract=ContractAssumptions('TEST',.1,10.,'EUR','USD',.1,100.,.1,'Synthetic')
+    quotes=FXQuotes('EUR','USD',(100000,186400,200000),(1.,1.1,9.),(1.,1.1,9.),'synthetic','clock',200000)
+    spec=ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,stop_loss_points=5.,fx_quotes=quotes)
+    bars=data.bars;opens=bars.bar_open_timestamp.to_numpy();decisions=bars.decision_timestamp.to_numpy();prices=bars[['open','high','low','close']].to_numpy()
+    event={'origin_index':0,'decision_timestamp':int(decisions[0]),'action':1,'entry_index':1,'status':'no_feasible_entry'}
+    result=simulate_policy(data,signals[0],signals[1],spec,bars,opens,decisions,prices,{1:[event]},[event],lambda:False,lambda *_:None)
+    trade=result['trades'].iloc[0]
+    assert trade.fx_valuation_timestamp==186400
+    assert trade.net_pnl==pytest.approx(-5.5)
+
+
+def test_historical_fx_sizes_at_entry_quote():
+    from indicator_lab.fx_rates import FXQuotes
+    from indicator_lab.execution_engine import simulate_policy
+    data,signals=scenario([1,0,0],opens=[99.,100.,110.]);data.manifest['clock_semantics']='clock'
+    contract=ContractAssumptions('TEST',.1,10.,'EUR','USD',.1,100.,.1,'Synthetic',conversion_rate=1.,conversion_assumption='Placeholder')
+    quotes=FXQuotes('EUR','USD',(100000,186400,272800),(1.,1.,2.),(1.,2.,2.),'synthetic','clock',200000)
+    spec=ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,initial_equity=10000.,sizing_policy='equity_notional',equity_fraction=.1,fx_quotes=quotes)
+    bars=data.bars;opens=bars.bar_open_timestamp.to_numpy();decisions=bars.decision_timestamp.to_numpy();prices=bars[['open','high','low','close']].to_numpy()
+    event={'origin_index':0,'decision_timestamp':int(decisions[0]),'action':1,'entry_index':1,'status':'no_feasible_entry'}
+    result=simulate_policy(data,signals[0],signals[1],spec,bars,opens,decisions,prices,{1:[event]},[event],lambda:False,lambda *_:None)
+    assert result['trades'].iloc[0].lots==pytest.approx(.5)
+
+
+def test_public_simulator_historical_fx_records_quote_identity(tmp_path):
+    from indicator_lab.fx_rates import FXQuotes
+    from indicator_lab.profitability import export_execution
+    import json
+    data,signals=scenario([1,0,0],opens=[99.,100.,110.]);data.manifest['clock_semantics']='clock'
+    contract=ContractAssumptions('TEST',.1,10.,'EUR','USD',.1,100.,.1,'Synthetic',conversion_rate=1.,conversion_assumption='Placeholder')
+    quotes=FXQuotes('EUR','USD',(100000,186400,272800),(1.,1.1,1.2),(1.05,1.15,1.25),'synthetic','clock',200000)
+    result=simulate_execution(data,signals,ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,fx_quotes=quotes))
+    assert result['trades'].iloc[0].net_pnl==pytest.approx(120.)
+    assert result['metadata']['fx_quote_id']==quotes.quote_id
+    changed=replace(quotes,ask=(1.05,1.15,1.3))
+    other=simulate_execution(data,signals,ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,fx_quotes=changed))
+    assert other['metadata']['simulation_id']!=result['metadata']['simulation_id']
+    future=replace(quotes,timestamps=quotes.timestamps+(int(data.bars.decision_timestamp.iloc[-1])+1,),bid=quotes.bid+(99.,),ask=quotes.ask+(100.,))
+    future_result=simulate_execution(data,signals,ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,fx_quotes=future))
+    pd.testing.assert_frame_equal(result['equity'],future_result['equity'])
+    changed_later=replace(quotes,bid=(1.,1.1,1.9),ask=(1.05,1.15,2.0))
+    later_result=simulate_execution(data,signals,ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,fx_quotes=changed_later))
+    pd.testing.assert_frame_equal(result['equity'].iloc[:1],later_result['equity'].iloc[:1])
+    export_execution(result,tmp_path/'fx-export')
+    saved=json.loads((tmp_path/'fx-export'/'result.json').read_text())
+    assert ExecutionSpec.from_dict(saved['metadata']['specification']).fx_quotes==quotes
+
+
+def test_historical_fx_cost_decomposition_with_spread_and_commission():
+    from indicator_lab.fx_rates import FXQuotes
+    from indicator_lab.execution_engine import simulate_policy
+    data,signals=scenario([1,0,0],opens=[99.,100.,110.]);data.manifest['clock_semantics']='clock'
+    contract=ContractAssumptions('TEST',.1,10.,'EUR','USD',.1,100.,.1,'Synthetic',conversion_rate=1.,conversion_assumption='Placeholder')
+    quotes=FXQuotes('EUR','USD',(100000,186400,272800),(1.,1.1,1.2),(1.05,1.15,1.25),'synthetic','clock',200000)
+    costs=CostAssumptions(2.,1.,3.,0.,0.,'Synthetic declared costs')
+    spec=ExecutionSpec(contract,costs,lots=1.,fx_quotes=quotes)
+    bars=data.bars;opens=bars.bar_open_timestamp.to_numpy();decisions=bars.decision_timestamp.to_numpy();prices=bars[['open','high','low','close']].to_numpy()
+    event={'origin_index':0,'decision_timestamp':int(decisions[0]),'action':1,'entry_index':1,'status':'no_feasible_entry'}
+    result=simulate_policy(data,signals[0],signals[1],spec,bars,opens,decisions,prices,{1:[event]},[event],lambda:False,lambda *_:None)
+    trade=result['trades'].iloc[0]
+    assert trade.net_pnl==pytest.approx((110.-100.2-.1-.1)*10.*1.2-6.)
+    assert trade.net_pnl==pytest.approx(trade.gross_pnl-trade.spread_cost-trade.slippage_cost-trade.commission+trade.financing+trade.fx_conversion_effect)
+
+
 @pytest.mark.parametrize('direction',[1,-1])
 def test_hand_long_short_fills_cost_decomposition_and_equity(direction):
     data,signals=scenario([direction,0,0,0],opens=[99.,100.,110.,109.])
@@ -95,7 +204,7 @@ def test_future_price_mutation_cannot_change_prior_entry_and_raw_is_untouched():
 def test_unknown_cost_contract_and_conversion_inputs_fail_explicitly():
     spec=specification()
     with pytest.raises(ValueError,match='explicitly finite'):replace(spec.costs,spread_points=None)
-    with pytest.raises(ValueError,match='conversion'):replace(spec.contract,account_currency='EUR')
+    with pytest.raises(ValueError,match='conversion'):replace(spec,contract=replace(spec.contract,account_currency='EUR'))
     with pytest.raises(ValueError,match='grid'):replace(spec,lots=.15)
     with pytest.raises(ValueError,match='linear'):replace(spec.contract,price_basis='last_ohlc')
     with pytest.raises(ValueError,match='position policy'):replace(spec,overlap_policy='portfolio')
