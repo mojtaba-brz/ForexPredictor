@@ -116,3 +116,45 @@ def test_refresh_keeps_the_edited_alias_instead_of_switching_to_old_values(monke
     store.save_configuration(edited,'fixture');page.refresh_presets()
     assert page.configuration.currentText()=='fixture' and page.configuration.currentData()==edited.configuration_id
     window.close();app.processEvents()
+
+
+def test_indicator_defaults_editor_and_exact_research_handoff_without_import(monkeypatch,indicator_catalog,tmp_path):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QTreeWidgetItemIterator,QInputDialog,QDialog,QFileDialog
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    from indicator_lab.configurations import TypedParameter
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    _,store,entry,config=indicator_catalog
+    observed=replace(config,parameters=(TypedParameter(7,14,'Input 1'),))
+    calls=[]
+    def discover(store_arg,selected,executable,data_arg,symbol,timeframe,index,**kwargs):
+        calls.append((selected['location_id'],symbol,timeframe,index))
+        return {'status':{'state':'complete'},'configuration':observed}
+    monkeypatch.setattr(data_gui,'discover_defaults',discover)
+    monkeypatch.setattr(QInputDialog,'getInt',lambda *a,**k:(0,True))
+    def forbidden(*args,**kwargs):raise AssertionError('No user file import should be needed')
+    monkeypatch.setattr(QFileDialog,'getOpenFileName',forbidden)
+    monkeypatch.setattr(QFileDialog,'getExistingDirectory',forbidden)
+    def editor(dialog):
+        assert dialog.current_configuration()==observed
+        dialog.table.item(0,3).setText('25')
+        dialog.alias.setText('in-app edited defaults')
+        dialog.save_and_use()
+        return QDialog.Accepted
+    monkeypatch.setattr(ConfigurationDialog,'exec',editor)
+    try:
+        library=window.library;window.tabs.setCurrentIndex(1)
+        iterator=QTreeWidgetItemIterator(library.tree)
+        while iterator.value() and iterator.value().data(0,Qt.UserRole)!=entry['location_id']:iterator+=1
+        assert iterator.value() is not None
+        library.tree.setCurrentItem(iterator.value())
+        assert library.defaults.isEnabled()
+        assert library.tree.isColumnHidden(4) and library.tree.isColumnHidden(5)
+        library.defaults.click();wait(app,page.worker)
+        assert calls==[(entry['location_id'],'EURUSD_test','H1',0)]
+        saved=store.load_configuration('in-app edited defaults')
+        assert saved.parameters[0].value==25
+        assert window.tabs.currentIndex()==0 and page.configuration.currentData()==saved.configuration_id
+        assert page.last_job is None and not page.busy()
+        assert page.run_button.isEnabled()  # explicitly choose extraction; no automatic research run
+    finally:window.close();app.processEvents()

@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal, Qt, QTimer
-from PySide6.QtWidgets import (QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QCheckBox, QFileDialog, QInputDialog, QHBoxLayout, QLabel, QLineEdit,
                               QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from .library import LibraryStore, ScanCancelled
@@ -34,9 +34,12 @@ class ScanWorker(QThread):
 
 class LibraryPage(QWidget):
     configurations_changed=Signal()
+    defaults_requested=Signal(object)
+    research_requested=Signal(str)
     def __init__(self, database=Path("data/library.sqlite3"), parent=None):
         super().__init__(parent)
         self.database, self.root, self.worker = Path(database), None, None
+        self.records={}
         layout = QVBoxLayout(self)
         self.folder = QLabel("Choose the intended terminal's MQL5/Indicators folder. No indicators are executed by scanning.")
         self.folder.setWordWrap(True)
@@ -58,6 +61,8 @@ class LibraryPage(QWidget):
         actions.addWidget(self.configure)
         self.buffers=QPushButton('Buffer wizard...');self.buffers.clicked.connect(self.open_buffer_wizard);actions.addWidget(self.buffers)
         layout.addLayout(actions)
+        guide=QLabel("Select an indicator file → read MT5 defaults or configure inputs → choose buffers → use for research. Configuration files are optional.")
+        guide.setWordWrap(True);layout.addWidget(guide)
         filters = QHBoxLayout()
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search indicator name or relative path")
@@ -75,26 +80,67 @@ class LibraryPage(QWidget):
         self.tree.setAlternatingRowColors(True)
         self.tree.setSortingEnabled(True)
         self.tree.itemChanged.connect(self.preference_changed)
+        self.tree.currentItemChanged.connect(self.selection_changed)
+        self.tree.itemDoubleClicked.connect(lambda item,column:self.configure_selected() if column==0 and item.data(0,Qt.UserRole) else None)
         layout.addWidget(self.tree, 1)
+        self.selection=QLabel("Select an EX5 file to begin.");self.selection.setWordWrap(True);layout.addWidget(self.selection)
+        row=QHBoxLayout()
+        self.defaults=QPushButton("Read MT5 defaults");self.defaults.clicked.connect(self.request_defaults);row.addWidget(self.defaults)
+        self.research=QPushButton("Use saved settings for research");self.research.clicked.connect(self.request_research);row.addWidget(self.research)
+        self.technical=QCheckBox("Technical details");self.technical.toggled.connect(lambda checked:[self.tree.setColumnHidden(i,not checked) for i in (4,5)]);row.addWidget(self.technical);layout.addLayout(row)
+        for i in (4,5):self.tree.setColumnHidden(i,True)
         self.status = QLabel("No scan yet. Existing library choices are preserved between sessions.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         self.issues = QLabel()
         self.issues.setWordWrap(True)
         layout.addWidget(self.issues)
-        self.populate()
+        self.populate();self.selection_changed()
+
+    def selected_entry(self):
+        item=self.tree.currentItem();key=item.data(0,Qt.UserRole) if item else None
+        return self.records.get(key)
+
+    def selection_changed(self,*_):
+        row=self.selected_entry();aliases=self.store().configuration_aliases(row['definition_id']) if row else []
+        usable=bool(row and row['observed'] and row['enabled']);self.configure.setEnabled(bool(row));self.buffers.setEnabled(usable and bool(aliases));self.defaults.setEnabled(usable);self.research.setEnabled(usable and bool(aliases))
+        if row:
+            self.selection.setText(row['relative_path']+f" | {len(aliases)} saved configuration(s) | "+('Enabled; choose settings or read defaults' if usable else 'Enable and refresh this file before native extraction'))
+        else:self.selection.setText('Select an EX5 file (not a folder) to begin.')
+
+    def request_defaults(self):
+        row=self.selected_entry()
+        if row:self.defaults_requested.emit(row)
+
+    def request_research(self):
+        row=self.selected_entry()
+        if not row:return
+        aliases=self.store().configuration_aliases(row['definition_id'])
+        if not aliases:return
+        if len(aliases)==1:key=aliases[0]['configuration_id']
+        else:
+            alias,ok=QInputDialog.getItem(self,'Choose saved indicator settings','Configuration',[a['alias'] for a in aliases],0,False)
+            if not ok:return
+            key=next(a['configuration_id'] for a in aliases if a['alias']==alias)
+        self.research_requested.emit(key)
+
+    def edit_configuration(self,row,configuration=None):
+        from .configuration_gui import ConfigurationDialog
+        dialog=ConfigurationDialog(self.store(),row,self)
+        if configuration is not None:
+            dialog.set_configuration(configuration)
+            dialog.alias.setText((Path(row['relative_path']).stem+' defaults '+configuration.configuration_id[:8])[:128])
+            dialog.status.setText('Values returned by MT5. Review the types and enter meaningful names if known. Buffer meaning/timing is not inferred.')
+        dialog.exec()
+        self.configurations_changed.emit();self.selection_changed()
+        if dialog.research_configuration_id:self.research_requested.emit(dialog.research_configuration_id)
 
     def configure_selected(self):
         try:
-            from .configuration_gui import ConfigurationDialog
-            item = self.tree.currentItem()
-            key = item.data(0, Qt.UserRole) if item else None
-            row = next((r for r in self.store().entries() if r["location_id"] == key), None)
+            row = self.selected_entry()
             if row is None:
                 raise ValueError("Select an indicator file, not a folder")
-            dialog = ConfigurationDialog(self.store(), row, self)
-            dialog.exec()
-            self.configurations_changed.emit()
+            self.edit_configuration(row)
         except Exception as error:
             self.status.setText("Configuration unavailable: " + str(error))
 
@@ -173,6 +219,8 @@ class LibraryPage(QWidget):
                     self.scan.setEnabled(not self.is_scanning())
             records = store.entries(search=self.search.text(), favourites_only=self.favourites.isChecked(),
                                            enabled_only=self.enabled.isChecked())
+            current=self.tree.currentItem();selected=current.data(0,Qt.UserRole) if current else None
+            self.records={r['location_id']:r for r in records}
             self.tree.blockSignals(True)
             self.tree.clear()
             folders = {}
@@ -194,6 +242,7 @@ class LibraryPage(QWidget):
                 item = QTreeWidgetItem(parent, [parts[-1], "", "", status,
                                                 record["binary_sha256"][:16] + "...", str(record["size_bytes"])])
                 item.setData(0, Qt.UserRole, record["location_id"])
+                if record["location_id"]==selected:self.tree.setCurrentItem(item)
                 item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
                 item.setCheckState(1, Qt.Checked if record["enabled"] else Qt.Unchecked)
                 item.setCheckState(2, Qt.Checked if record["favourite"] else Qt.Unchecked)
@@ -210,6 +259,7 @@ class LibraryPage(QWidget):
             self.status.setText("Library unavailable: " + str(error))
         finally:
             self.tree.blockSignals(False)
+            self.selection_changed()
 
     def preference_changed(self, item, column):
         key = item.data(0, Qt.UserRole)

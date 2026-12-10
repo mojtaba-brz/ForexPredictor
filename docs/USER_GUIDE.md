@@ -420,6 +420,38 @@ For another symbol, use its exact broker name from discovery:
 & $labPython -m indicator_lab discover --terminal 'C:\Program Files\MetaTrader 5\terminal64.exe'
 ~~~
 
+## Start indicator research without importing a configuration file
+
+1. Connect the intended MT5 instance in **Data & MT5**, and select the symbol
+   and timeframe. Prepare the existing lab worker if needed.
+2. Open **Indicators**, search for the EX5 file and select the actual file, not
+   its parent folder. **Read MT5 defaults** reads ordered typed values using
+   one explicit sample buffer and 20 recent closed bars. It submits a bounded,
+   ordinary retained extraction; it does not display sample prices, infer
+   buffer roles or establish compatibility. Choose another known sample index
+   if necessary. Observe a timed-out job rather than submit a duplicate.
+3. Review the returned values in the in-app editor, change parameters and name
+   the configuration. **Configure selected** also opens the editor for manual
+   ordered input entry; **Add input manually** creates an editable placeholder,
+   not an inferred default. Use actual input types and values. Load saved
+   configurations or optionally import a matching JSON profile/preset/bundle.
+4. Save the settings. **Buffer wizard** remains available for explicitly bounded
+   probing and declaring buffer meanings, sentinel, shift and availability
+   settings. A readable sample is not evidence that these semantics are known.
+5. **Use saved settings for research** (or **Save and use for research** in the
+   editor) selects the exact saved configuration in Data & MT5. Choose the
+   correct buffer profile or explicitly declare indices, symbol, timeframe,
+   history and warm-up before pressing **Extract and open results**.
+
+No user-supplied configuration file is required. Internally the existing
+checksummed MT5 file bridge and local library continue to store requests and
+settings. Returned parameter names/enum meanings are not automatically
+discoverable for arbitrary compiled EX5 indicators. The first implementation
+uses a legacy readable sample buffer; custom indicators that require unusual
+initialization or cannot supply that buffer may still need manual adapters.
+This path requires fresh native MT5 acceptance; mocked requests and offline GUI
+tests do not establish broker or arbitrary-indicator compatibility.
+
 ## Browse the indicator library
 
 Open **Indicator Library & Configurations**, choose the intended terminal's

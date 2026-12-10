@@ -165,6 +165,9 @@ class MainWindow(QMainWindow):
         self.data_page.terminal_ready.connect(self.terminal_selected)
         self.data_page.library_requested.connect(lambda:self.tabs.setCurrentIndex(1))
         self.library.configurations_changed.connect(self.data_page.refresh_presets)
+        self.library.defaults_requested.connect(self.read_indicator_defaults)
+        self.library.research_requested.connect(self.use_indicator_configuration)
+        self.data_page.defaults_ready.connect(self.library.edit_configuration)
         for index, title in enumerate(TABS):
             if index == 0:
                 page = self.data_page
@@ -237,6 +240,12 @@ class MainWindow(QMainWindow):
     def open_stage_case(self,case):
         self.open_workflow_discovery(case['workflow']['discovery_id'])
         if case['job']:self.batch.open_job(case['job'])
+
+    def read_indicator_defaults(self,entry):
+        self.tabs.setCurrentIndex(0);self.data_page.read_default_inputs(entry)
+
+    def use_indicator_configuration(self,key):
+        self.tabs.setCurrentIndex(0);self.data_page.select_research_configuration(key)
 
     def terminal_selected(self,data):
         self.extractions.data_path.setText(str(data))

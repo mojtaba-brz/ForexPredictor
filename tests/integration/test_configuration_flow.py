@@ -65,3 +65,32 @@ def test_typed_editor_load_edit_clone_reset_and_error(tmp_path):
     with pytest.raises(ValueError):
         dialog.current_configuration()
     dialog.close()
+
+
+def test_create_and_edit_typed_configuration_entirely_in_app(tmp_path):
+    from PySide6.QtWidgets import QApplication
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    app = QApplication.instance() or QApplication([])
+    _, store, row, definition = catalog(tmp_path)
+    dialog = ConfigurationDialog(store, row)
+    try:
+        dialog.add_manual_input()
+        dialog.table.item(0,1).setText('Period')
+        dialog.table.item(0,3).setText('21')
+        dialog.add_manual_input()
+        assert dialog.current_configuration().parameters[0] == TypedParameter(7,21,'Period')
+        kind = dialog.table.cellWidget(1,2)
+        kind.setCurrentIndex(kind.findData(1))
+        dialog.table.item(1,1).setText('Use filter')
+        dialog.table.item(1,3).setText('true')
+        dialog.alias.setText('manual in app')
+        dialog.save_and_use()
+        saved=store.load_configuration('manual in app')
+        assert saved == IndicatorConfiguration(definition,(TypedParameter(7,21,'Period'),TypedParameter(1,True,'Use filter')))
+        assert dialog.research_configuration_id == saved.configuration_id
+        dialog.table.setCurrentCell(1,3)
+        dialog.remove_manual_input()
+        assert dialog.current_configuration().parameters == (TypedParameter(7,21,'Period'),)
+        assert store.load_configuration('manual in app') == saved
+    finally:
+        dialog.close()
