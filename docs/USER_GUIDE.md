@@ -422,35 +422,43 @@ For another symbol, use its exact broker name from discovery:
 
 ## Start indicator research without importing a configuration file
 
-1. Connect the intended MT5 instance in **Data & MT5**, and select the symbol
-   and timeframe. Prepare the existing lab worker if needed.
-2. Open **Indicators**, search for the EX5 file and select the actual file, not
-   its parent folder. **Read MT5 defaults** reads ordered typed values using
-   one explicit sample buffer and 20 recent closed bars. It submits a bounded,
-   ordinary retained extraction; it does not display sample prices, infer
-   buffer roles or establish compatibility. Choose another known sample index
-   if necessary. Observe a timed-out job rather than submit a duplicate.
-3. Review the returned values in the in-app editor, change parameters and name
-   the configuration. **Configure selected** also opens the editor for manual
-   ordered input entry; **Add input manually** creates an editable placeholder,
-   not an inferred default. Use actual input types and values. Load saved
-   configurations or optionally import a matching JSON profile/preset/bundle.
-4. Save the settings. **Buffer wizard** remains available for explicitly bounded
-   probing and declaring buffer meanings, sentinel, shift and availability
-   settings. A readable sample is not evidence that these semantics are known.
-5. **Use saved settings for research** (or **Save and use for research** in the
-   editor) selects the exact saved configuration in Data & MT5. Choose the
-   correct buffer profile or explicitly declare indices, symbol, timeframe,
-   history and warm-up before pressing **Extract and open results**.
+1. Connect the intended MT5 instance in **Data & MT5**. Select the market,
+   timeframe, historical range and warm-up. Prepare the existing lab worker if
+   needed.
+2. Open **Indicators**, search for the installed indicator and click
+   **Start research** (or double-click the indicator). Existing configurations
+   can be reused. For a new indicator the app automatically attempts to read
+   its ordered typed default inputs through the native worker, trying outputs
+   0–3 only after definitive buffer-read failures. A timeout retains the
+   original job; it never triggers another submission.
+3. Review the retrieved values, keep defaults or edit values, then **Save and
+   continue**. The app creates metadata from the observed types and defaults;
+   it reuses an unambiguous exact matching known schema when available.
+   Unknown input names remain numbered; enum labels and bounds are not
+   invented. Manual input definitions and specialized tools are optional
+   advanced recovery features, not part of the ordinary workflow.
+4. In Data & MT5, choose the history and click **Start research**. If no output
+   profile is saved, the guided output dialog inherits the exact selected
+   market/configuration and resolves the historical range automatically.
+   **Find readable outputs** probes indices 0–3; extra candidate indices and
+   timing/sentinel controls are in Advanced. Click a readable row to preview
+   it against price. Readability is not evidence of meaning or causal timing.
+5. Check the desired readable outputs and confirm their roles, missing-value
+   conventions, shifts and delays. **Save outputs and continue** retains the
+   profile and automatically continues the explicitly requested research
+   extraction with the same resolved historical range. The separate
+   **Find / preview outputs** action saves settings without starting research.
+   Use the subsequent research tabs and existing holdout safeguards.
 
-No user-supplied configuration file is required. Internally the existing
-checksummed MT5 file bridge and local library continue to store requests and
-settings. Returned parameter names/enum meanings are not automatically
-discoverable for arbitrary compiled EX5 indicators. The first implementation
-uses a legacy readable sample buffer; custom indicators that require unusual
-initialization or cannot supply that buffer may still need manual adapters.
-This path requires fresh native MT5 acceptance; mocked requests and offline GUI
-tests do not establish broker or arbitrary-indicator compatibility.
+No user-supplied configuration files or manual input schema are required for
+supported indicators. Optional imports/exports remain available. Internally,
+the existing checksummed MT5 bridge and local library continue to store
+requests and settings. The bounded discovery search cannot establish an
+EX5's total buffer count, human-readable parameter names or timing semantics.
+Indicators that cannot provide a readable sample or require unusual
+initialization may need a specialized adapter. All new native paths require
+real-terminal acceptance; offline Qt and mocked tests do not establish it.
+Do not use previewed history as untouched validation data.
 
 ## Browse the indicator library
 
