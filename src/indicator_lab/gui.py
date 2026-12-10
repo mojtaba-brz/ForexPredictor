@@ -229,7 +229,7 @@ class MainWindow(QMainWindow):
     def extractions_to_discovery(self,paths):
         self.batch.paths.setPlainText('\n'.join(paths));self.tabs.setCurrentIndex(9);self.history_workspace.setCurrentWidget(self.batch)
     def open_workflow_discovery(self,batch):
-        self.batch.batch_id=batch;self.batch.refresh();self.tabs.setCurrentIndex(9);self.history_workspace.setCurrentWidget(self.batch)
+        self.batch.open_saved_batch(batch);self.tabs.setCurrentIndex(9);self.history_workspace.setCurrentWidget(self.batch)
     def open_stage_validation(self,plan):
         self.locked_validation.plan_id=plan;self.locked_validation.refresh()
         if plan and self.locked_validation.store.detail(plan)['status']=='reserved':self.locked_validation.plan_kind.setCurrentIndex(0)
