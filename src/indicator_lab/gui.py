@@ -49,15 +49,20 @@ class LoadWorker(QThread):
     loaded = Signal(object)
     failed = Signal(str)
 
-    def __init__(self, path: Path, horizons: list[int], parent=None, buffer_column=None,locks_path=None):
+    def __init__(self, path: Path, horizons: list[int], parent=None, buffer_column=None,locks_path=None,expected_dataset_id=None):
         super().__init__(parent)
         self.path, self.horizons = path, horizons
         self.buffer_column = buffer_column
-        self.locks_path=locks_path
+        self.locks_path=locks_path;self.expected_dataset_id=expected_dataset_id
 
     def run(self) -> None:
         try:
-            dataset = open_research_bundle(self.path,self.locks_path) if self.locks_path else load_bundle(self.path)
+            def checked_loader(path):
+                dataset=load_bundle(path)
+                if self.expected_dataset_id is not None and dataset.dataset_id!=self.expected_dataset_id:
+                    raise ValueError('Recovered dataset identity changed; restore the original archive again.')
+                return dataset
+            dataset = open_research_bundle(self.path,self.locks_path,loader=checked_loader) if self.locks_path else checked_loader(self.path)
             column = self.buffer_column if self.buffer_column in dataset.buffer_columns else dataset.buffer_columns[0]
             frame, summary = analysis_summary(dataset.analysis_bars(column), self.horizons, column)
             self.loaded.emit((dataset, frame, summary, column))
@@ -250,8 +255,11 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage('Finish or cancel the current research operation before managing backups.')
             return
         from .workspace_backup_gui import WorkspaceBackupDialog
-        WorkspaceBackupDialog(self.workspace_root,self.locks_path,restore,self,
-            additional_bundles=(self.bundle_path,) if self.bundle_path else ()).exec()
+        dialog=WorkspaceBackupDialog(self.workspace_root,self.locks_path,restore,self,
+            additional_bundles=(self.bundle_path,) if self.bundle_path else ())
+        dialog.exec()
+        if dialog.selected_source:
+            self.load_path(Path(dialog.selected_source['path']),expected_dataset_id=dialog.selected_source['dataset_id'])
 
     def update_navigation(self,index):
         if index<0:return
@@ -297,7 +305,7 @@ class MainWindow(QMainWindow):
         if path and (path/'alignment.json').exists():path=path/'inputs/price'
         dialog=AlignmentDialog(path,self);dialog.dataset_ready.connect(lambda value:self.load_path(Path(value)));dialog.exec()
 
-    def load_path(self, path: Path):
+    def load_path(self, path: Path, *, expected_dataset_id=None):
         if self.signals.worker and self.signals.worker.isRunning():
             self.signals.cancel_work()
             self.statusBar().showMessage('Cancelling signal preview; load the next dataset after it finishes.')
@@ -317,7 +325,7 @@ class MainWindow(QMainWindow):
         self.recalculate.setEnabled(False)
         self.buffer.setEnabled(False)
         self.statusBar().showMessage("Loading and validating checksums, chronology and availability…")
-        self.worker = LoadWorker(path, horizons, self, buffer_column=self.buffer.currentData(),locks_path=self.locks_path)
+        self.worker = LoadWorker(path, horizons, self, buffer_column=self.buffer.currentData(),locks_path=self.locks_path,expected_dataset_id=expected_dataset_id)
         self.worker.loaded.connect(self.show_dataset)
         self.worker.failed.connect(self.show_error)
         self.worker.finished.connect(self.loading_finished)
