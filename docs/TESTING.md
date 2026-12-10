@@ -6,7 +6,9 @@
 covers committed WAL snapshots, source identity preservation, checksummed ZIP
 restore, traversal/tamper rejection, existing and clean recovery, newer
 exposure retention, cancellation, completed-result reopening without
-reevaluation, and the offline desktop backup dialog. These tests are not
+reevaluation, and the offline desktop backup dialog. Direct recovered-source
+selection checks pinned identity before exposure, rejects unsafe source paths,
+and uses the active workspace ledger. These tests are not
 native MT5, clean-machine installation, large-workspace or interactive user
 acceptance. Test an actual quiescent workspace and verify its external source
 report before release.
