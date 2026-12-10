@@ -16,7 +16,7 @@ from .batch import BatchStore, MAX_PLAN_BYTES
 from .domain import canonical_json, digest
 from .protection_backup import export_protection, import_protection
 from .storage import load_bundle
-from .workspace_backup import LEDGER, MAX_FILES, _check_path, recovered_source_choices
+from .workspace_backup import LEDGER, _check_path, recovered_source_choices
 
 OPTIONS = {'paths','horizons','budget','discovery_fraction','targets','neutral_modes',
            'rules','execution','discovery_end'}
@@ -50,11 +50,12 @@ def recovered_batches(folder,*,limit=100,offset=0):
 
 def _family(jobs,*,cancelled):
     """Exact scientific identity apart from path, engine and dependency versions."""
-    counts=Counter();raw_ids={};size=0
+    counts=Counter();raw_ids={};size=0;number=0
     for job in jobs:
         if cancelled():raise RuntimeError('Discovery recovery cancelled')
         size+=len(job['spec'].encode())
-        if size>MAX_PLAN_BYTES or sum(counts.values())>=10000:
+        number+=1
+        if size>MAX_PLAN_BYTES or number>10000:
             raise ValueError('Recovered discovery family exceeds registration budget')
         spec=json.loads(job['spec'])
         if (not isinstance(spec,dict) or spec.get('engine')!='batch-direction.v1'
