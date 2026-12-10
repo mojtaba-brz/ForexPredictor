@@ -89,7 +89,7 @@ class WorkspaceBackupDialog(QDialog):
             Path(self.destination.text()),self.restore,self.confirm.text(),self,additional_bundles=self.additional_bundles)
         self.worker.progress.connect(self.on_progress);self.worker.completed.connect(self.completed)
         self.worker.failed.connect(lambda error:self.status.setText('Operation failed: '+error))
-        self.worker.finished.connect(self.finished)
+        self.worker.finished.connect(self.worker_finished)
         self.cancel.setText('Cancel');self.bar.setRange(0,0);self.bar.show()
         self.status.setText('Restoring and verifying research data...' if self.restore else 'Creating verified research backup...')
         self.update_controls();self.worker.start()
@@ -102,7 +102,7 @@ class WorkspaceBackupDialog(QDialog):
                              'Research backup created. ')+str(result['path'])+
                             (f" | {result['unresolved_sources']} referenced sources unavailable; review the archive report." if result.get('unresolved_sources') else ''))
 
-    def finished(self):
+    def worker_finished(self):
         worker=self.worker;self.worker=None;worker.deleteLater()
         self.cancel.setText('Close');self.update_controls()
 
