@@ -227,3 +227,32 @@ def test_primary_library_action_discovers_unconfigured_indicator(monkeypatch,ind
         assert captured==[entry['location_id']]
         assert window.tabs.currentIndex()==0
     finally:window.close();app.processEvents()
+
+
+@pytest.mark.parametrize('failure,opens_editor', [('cleanup',False),('cancelled',False),('unsupported',True)])
+def test_native_name_failure_stops_unsafe_setup_or_shows_explicit_fallback(monkeypatch,indicator_catalog,tmp_path,failure,opens_editor):
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    from indicator_lab.configurations import TypedParameter
+    from indicator_lab.native_input_metadata import NativeDialogCleanupError
+    from PySide6.QtWidgets import QDialog
+    app,window,page,data=setup_window(monkeypatch,indicator_catalog,tmp_path)
+    _,store,entry,config=indicator_catalog
+    observed=replace(config,parameters=(TypedParameter(7,14,'Input 1'),))
+    monkeypatch.setattr(data_gui,'discover_defaults_automatically',lambda *a,**k:{'status':{'state':'complete'},'configuration':observed})
+    errors={'cleanup':NativeDialogCleanupError('Cancellation not verified'),
+            'cancelled':InterruptedError('Cancelled'),
+            'unsupported':ValueError('Native Inputs export unavailable')}
+    def failed(*args,**kwargs):raise errors[failure]
+    monkeypatch.setattr('indicator_lab.native_input_metadata.discover_native_metadata',failed)
+    shown=[]
+    def editor(dialog):shown.append(dialog.status.text());return QDialog.Rejected
+    monkeypatch.setattr(ConfigurationDialog,'exec',editor)
+    try:
+        page.read_default_inputs(entry);wait(app,page.worker)
+        assert bool(shown)==opens_editor
+        if opens_editor:assert 'Native Inputs export unavailable' in shown[0] and 'not real names' in shown[0]
+        elif failure=='cleanup':assert 'Cancellation not verified' in page.status.text()
+        else:assert 'cancelled' in page.status.text()
+        assert not store.input_metadata_aliases(config.definition.definition_id)
+        assert store.load_configuration('fixture')==config
+    finally:window.close();app.processEvents()

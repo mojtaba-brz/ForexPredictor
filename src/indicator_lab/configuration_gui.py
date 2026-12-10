@@ -23,18 +23,17 @@ class ConfigurationDialog(QDialog):
         self.setWindowTitle("Indicator inputs and saved configurations")
         self.resize(860, 680)
         layout = QVBoxLayout(self)
-        label = QLabel(entry["relative_path"])
-        label.setToolTip('SHA-256: '+entry['binary_sha256'])
+        label = QLabel(PureWindowsPath(entry["relative_path"]).stem)
+        label.setToolTip(entry['relative_path']+'\nSHA-256: '+entry['binary_sha256'])
         label.setWordWrap(True)
         layout.addWidget(label)
-        actions = QHBoxLayout()
+        imports = QHBoxLayout()
         for caption, handler in [("Load input profile...", self.choose_profile),
                                  ("Load inputs from bundle...", self.choose_bundle),
                                  ("Import preset...", self.choose_preset)]:
             button = QPushButton(caption)
             button.clicked.connect(handler)
-            actions.addWidget(button)
-        layout.addLayout(actions)
+            imports.addWidget(button)
         hint=QLabel("Review the settings or change their values. Keep the defaults if you are unsure. Importing a configuration is optional.")
         hint.setWordWrap(True);layout.addWidget(hint)
         saved = QHBoxLayout()
@@ -49,8 +48,13 @@ class ConfigurationDialog(QDialog):
         for caption,handler in [('Load metadata',self.load_metadata),('Edit metadata...',self.edit_metadata),('Save metadata',self.save_metadata),('Export metadata...',self.export_metadata)]:
             button=QPushButton(caption);button.clicked.connect(lambda checked=False,fn=handler:self.attempt(fn));row.addWidget(button)
         self.advanced=CollapsibleSection('Advanced input definitions and tools',expanded=False)
+        self.advanced.body.addLayout(imports)
         self.advanced.body.addLayout(row);self.reload_metadata()
+        self.provenance=QLabel();self.provenance.setWordWrap(True);self.provenance.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.advanced.body.addWidget(self.provenance)
         self.table = QTableWidget(0, 4)
+        self.table.verticalHeader().hide()
+        self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setHorizontalHeaderLabels(["Position", "Parameter name", "MQL type", "Value"])
         layout.addWidget(self.table, 1)
         manual=QHBoxLayout()
@@ -76,7 +80,7 @@ class ConfigurationDialog(QDialog):
         layout.addWidget(self.status)
         self.table.setColumnHidden(0,True);self.table.setColumnHidden(2,True)
         self.advanced.toggle.toggled.connect(lambda expanded:[self.table.setColumnHidden(i,not expanded) for i in (0,2)])
-        reset=QPushButton("Restore loaded values");reset.clicked.connect(lambda:self.attempt(lambda:self.set_configuration(self.loaded) if self.loaded is not None else None))
+        reset=QPushButton("Reset to defaults");reset.clicked.connect(lambda:self.attempt(self.reset_defaults if self.metadata is not None else lambda:self.set_configuration(self.loaded) if self.loaded is not None else None))
         layout.insertWidget(layout.indexOf(self.advanced),reset)
 
     def reload_aliases(self):
@@ -97,7 +101,12 @@ class ConfigurationDialog(QDialog):
         if not isinstance(config,SourceGraphConfiguration):
             self.metadata=saved_named_metadata(self.store,config)
         self.set_configuration(config)
-        if self.metadata:self.status.setText('Saved values loaded with matching parameter names. '+self.metadata.default_provenance)
+        if self.metadata:self.metadata_status('Saved settings loaded. Change values or continue with these settings.')
+
+    def metadata_status(self,text):
+        self.status.setText(text)
+        provenance=self.metadata.default_provenance if self.metadata is not None else ''
+        self.status.setToolTip(provenance);self.provenance.setText(provenance)
 
     def set_configuration(self, config):
         if config is None or config.definition != self.definition:
@@ -238,11 +247,11 @@ class ConfigurationDialog(QDialog):
         if len(config.parameters)!=len(metadata.parameters) or any(p.mql_type!=s.mql_type for p,s in zip(config.parameters,metadata.parameters)):
             raise ValueError('Metadata types/layout differ; explicitly load its declared defaults to change the layout')
         self.metadata=metadata;self.set_configuration(config)
-        self.status.setText('Applied explicit metadata; typed values retained. Default origin: '+metadata.default_provenance)
+        self.metadata_status('Parameter names loaded. Your current values are preserved.')
 
     def reset_defaults(self):
         if self.metadata is None:raise ValueError('Load declared defaults metadata first; factory values are not inferred')
-        self.set_configuration(self.metadata.factory_configuration());self.status.setText('Reset to declared defaults: '+self.metadata.default_provenance)
+        self.set_configuration(self.metadata.factory_configuration());self.metadata_status('Default values restored. Their source is available in Advanced.')
 
     def load_metadata(self):
         self.apply_metadata(self.store.load_input_metadata(self.metadata_saved.currentData()))
@@ -324,7 +333,8 @@ class ConfigurationDialog(QDialog):
         self.reload_aliases()
         self.saved.setCurrentText(self.alias.text().strip())
         self.reload_metadata()
-        self.status.setText("Saved configuration " + key + ('. Matching template buffer/feature/rule schemas also saved.' if template_saved else '. Previously saved versions remain available by ID.'))
+        self.status.setText("Settings saved." + (' Matching outputs and rules are ready.' if template_saved else ' Previous versions are retained.'))
+        self.status.setToolTip('Configuration: '+key)
 
         return key
 

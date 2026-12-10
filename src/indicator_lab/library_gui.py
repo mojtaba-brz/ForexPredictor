@@ -1,7 +1,7 @@
 """Integrated indicator inventory page; scanning runs outside the GUI thread."""
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from PySide6.QtCore import QThread, Signal, Qt, QTimer
 from PySide6.QtWidgets import (QCheckBox, QFileDialog, QInputDialog, QHBoxLayout, QLabel, QLineEdit,
@@ -143,9 +143,16 @@ class LibraryPage(QWidget):
             from .default_setup import observed_input_metadata
             metadata=observed_input_metadata(self.store(),configuration)
             dialog.apply_metadata(metadata,metadata.factory_configuration())
-            dialog.alias.setText((Path(row['relative_path']).stem+' defaults '+metadata.factory_configuration().configuration_id[:8])[:128])
+            stem=PureWindowsPath(row['relative_path']).stem
+            base=(stem+' default settings')[:120];alias=base;number=1
+            existing={item['alias']:item['configuration_id'] for item in self.store().configuration_aliases()}
+            while alias in existing and self.store().load_configuration(existing[alias]).definition!=configuration.definition:
+                number+=1;alias=base+' ('+str(number)+')'
+            dialog.alias.setText(alias)
             named=all(p.name!=f'Input {i+1}' for i,p in enumerate(metadata.parameters))
-            dialog.status.setText(('Input names loaded automatically. ' if named else 'MT5 did not expose input names; no matching source or profile was found. Numbered inputs are not real names. ')+metadata.default_provenance)
+            dialog.metadata_status('Input names loaded automatically. Review settings and continue.' if named else 'Parameter names could not be retrieved. Numbered inputs are not real names. Advanced settings remain available.')
+            if not named and row.get('input_name_warning'):
+                dialog.status.setText(dialog.status.text()+' Automatic native name discovery: '+row['input_name_warning'])
         dialog.exec()
         self.configurations_changed.emit();self.selection_changed()
         if dialog.research_configuration_id:self.research_requested.emit(dialog.research_configuration_id)

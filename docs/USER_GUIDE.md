@@ -1,5 +1,27 @@
 # Using the current pilot yourself
 
+## Start with an installed indicator
+
+1. Launch **Open_Indicator_Lab.pyw** and click **Connect to MT5** on Data & MT5.
+2. Open **Indicators**, search for your indicator and click **Start research**.
+3. Review its named settings, change values if needed, then **Save and continue**.
+4. Choose the market/history and find or reuse its outputs before starting research.
+
+Input names come from matching profiles, saved metadata, matching adjacent source
+or MT5's own native input-preset export. On supported English MT5, the app may
+briefly bring MT5 forward, save input metadata internally and cancel its dialog.
+No indicator settings are applied there. Keep MT5 dialogs closed during setup.
+No schema import or manual input names/types are required for supported cases.
+
+**Reset to defaults** restores the declared defaults; opening saved settings
+retains your edited values. Import/export, calculation sources and technical
+provenance remain under **Advanced input definitions and tools**. Native preset
+export gives real identifiers, which can differ from MT5's displayed comments.
+If names cannot be retrieved, the reason is shown; numbered placeholders are
+explicitly not real names. Native enum labels/groups and arbitrary indicators
+are not guaranteed. See [verified cases](VALIDATION.md) and [the metadata
+contract](adr/0012-native-input-preset-metadata.md).
+
 ## Set discovery CPU and memory limits
 
 In **Discovery batches > New discovery batch**, expand **CPU execution and worker

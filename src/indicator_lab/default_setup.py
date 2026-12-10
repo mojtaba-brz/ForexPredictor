@@ -121,6 +121,8 @@ def observed_input_metadata(store, configuration):
     enum labels or permitted ranges. Do not fabricate those fields.
     """
     from .input_metadata import InputMetadata, ParameterSpec
+    from .native_input_metadata import cached_native_metadata,PROVENANCE
+    native = cached_native_metadata(store, configuration)
     matches = {}
     actual = [(p.mql_type, p.value) for p in configuration.parameters]
     for row in store.input_metadata_aliases(configuration.definition.definition_id):
@@ -135,9 +137,18 @@ def observed_input_metadata(store, configuration):
                     for i,p in enumerate(metadata.parameters))}
     if len(named) == 1:
         return next(iter(named.values()))
+    # A cached automatic name-only schema must not displace a unique accepted
+    # richer schema (labels, enums, bounds). Conflicting rich schemas stay
+    # ambiguous rather than being silently merged.
+    richer = {key:metadata for key,metadata in named.items()
+              if not metadata.default_provenance.startswith(PROVENANCE)}
+    if len(richer) == 1:
+        return next(iter(richer.values()))
     bundled = bundled_metadata(configuration)
     if bundled is not None:
         return bundled
+    if native is not None:
+        return native
     if not named:
         source = adjacent_source_metadata(store, configuration)
         if source is not None:

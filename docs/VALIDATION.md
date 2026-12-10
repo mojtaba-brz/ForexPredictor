@@ -1,4 +1,35 @@
-# Actual validation — 2026-12-08
+# Validation evidence
+
+## Native input metadata checkpoint — 2026-12-10
+
+The production native exporter passed fresh worker-default comparisons for the
+exact repository-installed Waddah (12 inputs), ReferenceProfiles (5) and
+ReferenceTyped (15) binaries on MT5 build 6380. Their installed directories
+contain EX5 files without adjacent MQ5 source. No source parser or imported
+metadata was used for these native-name checks. The research fixture sources
+remain available in this repository; this is not commercial EX5 compatibility.
+
+Every exported ordered value matched IndicatorParameters, and each properties
+dialog was cancelled without confirming attachment or applying settings.
+The first validator run refused four same-named Waddah copies; selecting the
+explicit repository path resolved that ambiguity without substituting a binary.
+
+A visible native Windows Qt workflow connected to MT5, selected ReferenceTyped
+from an empty isolated library and opened fifteen actual named inputs in
+5.219 seconds, without schema imports. It retained retrieved metadata and
+cancelled the editor without saving a configuration. This automated desktop
+check is not human final acceptance. Preset export does not expose human labels,
+groups or enum choices; owner-drawn accessibility returned blank text.
+
+Evidence: artifacts/native-inputs-acceptance-002/results.json,
+per-indicator observation.json/preset files, and
+artifacts/native-inputs-gui-final/results.json/named-editor.png.
+Use scripts/validate_native_inputs.py and scripts/validate_native_inputs_gui.py
+with fresh output directories to reproduce. No fresh MQL compilation or broad
+broker/timeframe/shift acceptance is claimed by this increment.
+
+Final full regression: 506 passed in 161.71 seconds, exit 0; one retained paired-t
+precision warning. Dependency checks and Python compilation pass. See TESTING.md.
 
 ## Walk-forward increment, 2026-12-09
 

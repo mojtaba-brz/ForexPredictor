@@ -186,7 +186,7 @@ class DataPage(QWidget):
                     selected_data=json.loads(path.with_name(path.stem+'-navigator.json').read_text())['terminal_data']
                 if value.get('success') and Path(selected_data).resolve()==Path(info['data_path']).resolve():self.chart.setText(value['chart']);break
             except (ValueError,KeyError,OSError):pass
-        self.message('Choose settings and click Extract and open results. The lab worker must be running in MT5.')
+        self.message('Choose an indicator or saved settings, then click Start research. The lab worker must be running in MT5.')
 
     def populate_presets(self):
         previous=self.configuration.currentData();previous_alias=self.configuration.currentText();store=LibraryStore(self.database)
@@ -239,16 +239,30 @@ class DataPage(QWidget):
             return
         data=Path(self.terminal['data_path']);executable=self.terminal['executable']
         symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
+        chart=self.chart.text().strip() or None
         store=LibraryStore(self.database);self.last_job=None
         def action(progress,interrupted):
-            return discover_defaults_automatically(store,entry,executable,data,symbol,timeframe,
+            value=discover_defaults_automatically(store,entry,executable,data,symbol,timeframe,
                                      cancelled=interrupted,progress=progress)
+            if interrupted():return {'status':{'state':'cancelled'},'configuration':None}
+            if value['configuration'] is not None:
+                from .native_input_metadata import discover_native_metadata,NativeDialogCleanupError
+                progress({'state':'reading_input_names','detail':'Reading actual parameter names from MT5'})
+                try:
+                    discover_native_metadata(store,value['configuration'],executable,data,chart,cancelled=interrupted)
+                except InterruptedError:
+                    return {'status':{'state':'cancelled'},'configuration':None}
+                except NativeDialogCleanupError as error:
+                    return {'status':{'state':'failed','detail':str(error)},'configuration':None}
+                except Exception as error:
+                    value['input_name_warning']=str(error)
+            return value
         def completed(value):
             state=value['status']['state']
             self.populate_jobs(list_jobs(data,0))
             if value['configuration'] is not None:
                 self.message('Default inputs read. Review their types and values, then save. Buffer timing and meaning are not inferred.')
-                self.pending_defaults=(entry,value['configuration'])
+                self.pending_defaults=({**entry,'input_name_warning':value.get('input_name_warning','')},value['configuration'])
             elif state=='observation_timeout':
                 self.recovery.setExpanded(True);self.message('Original defaults job retained. Observe it in saved extractions; do not submit a duplicate.')
             else:

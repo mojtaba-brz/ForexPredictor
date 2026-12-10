@@ -1,5 +1,12 @@
 # MT5 Indicator Research Laboratory
 
+For individual research, connect on **Data & MT5**, select an indicator under
+**Indicators** and click **Start research**. Supported indicators load named
+settings automatically; review values, save and continue to output discovery.
+Configuration imports are optional advanced tools. Compiled-only native input
+names are verified for the documented cases on English MT5 build 6380; arbitrary
+EX5 compatibility, profitability and packaged release acceptance remain open.
+
 Launch `Open_Indicator_Lab.pyw` from the repository root. For one saved extraction
 and discovery run, use **Batches & history > Automated workflows**. Prepare an
 extraction plan and discovery settings, save the combined plan, then Run. Pause
