@@ -18,7 +18,7 @@ class ConfigurationDialog(QDialog):
         super().__init__(parent)
         self.store = store
         self.definition = IndicatorDefinition(**{k: entry[k] for k in ("schema_version", "scope_id", "relative_path", "binary_sha256")})
-        self.loaded = None;self.metadata=None;self.bound_profile=None
+        self.loaded = None;self.metadata=None;self.bound_profile=None;self.research_configuration_id=None
         self.setWindowTitle("Indicator inputs and saved configurations")
         self.resize(860, 680)
         layout = QVBoxLayout(self)
@@ -33,6 +33,8 @@ class ConfigurationDialog(QDialog):
             button.clicked.connect(handler)
             actions.addWidget(button)
         layout.addLayout(actions)
+        hint=QLabel("Edit the ordered inputs below. Importing a file is optional. Read defaults from MT5 in the Indicators page, or enter known inputs manually.")
+        hint.setWordWrap(True);layout.addWidget(hint)
         saved = QHBoxLayout()
         self.saved = QComboBox()
         self.reload_aliases()
@@ -48,6 +50,10 @@ class ConfigurationDialog(QDialog):
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(["Position", "Input name (manual/unknown)", "MQL type", "Value"])
         layout.addWidget(self.table, 1)
+        manual=QHBoxLayout()
+        add=QPushButton("Add input manually");add.clicked.connect(lambda:self.attempt(self.add_manual_input));manual.addWidget(add)
+        remove=QPushButton("Remove selected input");remove.clicked.connect(lambda:self.attempt(self.remove_manual_input));manual.addWidget(remove);manual.addStretch()
+        layout.addLayout(manual)
         self.alias = QLineEdit()
         self.alias.setPlaceholderText("Saved alias; use another name to keep separate settings")
         layout.addWidget(self.alias)
@@ -60,7 +66,8 @@ class ConfigurationDialog(QDialog):
             button.clicked.connect(lambda checked=False, fn=handler: self.attempt(fn))
             actions.addWidget(button)
         layout.addLayout(actions)
-        self.status = QLabel("Load declared inputs from a validated bundle, a matching manual profile or a saved preset. This editor does not infer EX5 parameter names or enum meanings.")
+        use=QPushButton("Save and use for research");use.clicked.connect(lambda:self.attempt(self.save_and_use));layout.addWidget(use)
+        self.status = QLabel("Enter known inputs directly, load saved settings, or read MT5 defaults from the Indicators page. Input names and enum meanings are not inferred.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
 
@@ -118,6 +125,30 @@ class ConfigurationDialog(QDialog):
         self.status.setText(f"Loaded {len(config.parameters)} ordered inputs. Reset restores these loaded values; Save creates an immutable configuration.")
         if graph:self.status.setText(f'Loaded calculation graph with {len(config.nodes)} node(s). Edit inputs and links with Calculation sources. Save/export preserves the entire graph.')
         if detached:self.status.setText(self.status.text()+' Previous metadata layout differs; choose matching metadata before applying its constraints.')
+
+    def manual_parameters(self):
+        from .source_graph import SourceGraphConfiguration
+        if self.metadata or isinstance(self.loaded,SourceGraphConfiguration):
+            raise ValueError("This configuration has an explicit schema or source graph; use its existing editor.")
+        return list(self.current_configuration(False).parameters) if self.loaded is not None else []
+
+    def add_manual_input(self):
+        parameters=self.manual_parameters()
+        parameters.append(TypedParameter(7,0,f"Input {len(parameters)+1}"))
+        self.set_configuration(IndicatorConfiguration(self.definition,tuple(parameters)))
+        self.table.setCurrentCell(len(parameters)-1,3)
+        self.status.setText("Enter the actual input type and value in MT5 declaration order. The new zero is a placeholder, not a discovered default.")
+
+    def remove_manual_input(self):
+        parameters=self.manual_parameters();index=self.table.currentRow()
+        if not 0<=index<len(parameters):raise ValueError("Select an input row to remove")
+        del parameters[index]
+        self.set_configuration(IndicatorConfiguration(self.definition,tuple(parameters)))
+        self.status.setText("Manual input removed. Verify the complete ordered input layout before saving.")
+
+    def save_and_use(self):
+        self.research_configuration_id=self.save()
+        self.accept()
 
     def current_configuration(self,validate_metadata=True):
         if self.loaded is None:
@@ -272,6 +303,8 @@ class ConfigurationDialog(QDialog):
         self.saved.setCurrentText(self.alias.text().strip())
         self.reload_metadata()
         self.status.setText("Saved configuration " + key + ('. Matching template buffer/feature/rule schemas also saved.' if template_saved else '. Previously saved versions remain available by ID.'))
+
+        return key
 
     def export(self):
         config = self.current_configuration()
