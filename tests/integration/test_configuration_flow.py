@@ -144,3 +144,42 @@ def test_native_named_editor_hides_optional_imports_and_provenance_but_resets_fa
         assert all(b.isVisible() for b in imports)
         assert metadata.default_provenance in dialog.provenance.text()
     finally:dialog.close()
+
+
+def test_named_boolean_checkbox_preserves_exact_values_and_reset(tmp_path):
+    from PySide6.QtWidgets import QApplication,QCheckBox
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    from indicator_lab.input_metadata import InputMetadata,ParameterSpec
+    app=QApplication.instance() or QApplication([])
+    _,store,row,definition=catalog(tmp_path)
+    metadata=InputMetadata(definition,(ParameterSpec('Alert',1,False),),'Explicit fixture defaults')
+    dialog=ConfigurationDialog(store,row)
+    try:
+        assert not dialog.load_saved.isEnabled()
+        dialog.apply_metadata(metadata)
+        check=dialog.table.cellWidget(0,3)
+        assert isinstance(check,QCheckBox) and not check.isChecked()
+        check.click();assert check.text()=='On'
+        assert dialog.current_configuration().parameters[0]==TypedParameter(1,True,'Alert')
+        dialog.alias.setText('alerts');dialog.save()
+        assert dialog.load_saved.isEnabled() and store.load_configuration('alerts').parameters[0].value is True
+        dialog.reset_defaults()
+        assert not dialog.table.cellWidget(0,3).isChecked()
+        assert store.load_configuration('alerts').parameters[0].value is True
+    finally:dialog.close()
+
+
+def test_small_input_dialog_keeps_continue_visible_and_scrolls_advanced_controls(tmp_path):
+    from PySide6.QtWidgets import QApplication
+    from indicator_lab.configuration_gui import ConfigurationDialog
+    app=QApplication.instance() or QApplication([])
+    _,store,row,definition=catalog(tmp_path)
+    dialog=ConfigurationDialog(store,row)
+    try:
+        dialog.set_configuration(IndicatorConfiguration(definition,(TypedParameter(7,14,'Period'),)))
+        dialog.resize(720,480);dialog.show();dialog.advanced.setExpanded(True);app.processEvents()
+        assert dialog.continue_button.isVisible() and dialog.continue_button.parentWidget() is dialog
+        assert dialog.rect().contains(dialog.continue_button.geometry())
+        assert dialog.body_scroll.verticalScrollBar().maximum()>0
+        assert dialog.current_configuration().parameters[0].value==14
+    finally:dialog.close()

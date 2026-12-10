@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, Q
                               QListWidget, QMainWindow, QPushButton, QSplitter, QTabWidget, QComboBox,
                               QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QFrame, QScrollArea)
 
-from .ui import CollapsibleSection, WorkspaceSurface, apply_theme, primary
+from .ui import CollapsibleSection, WorkspaceSurface, apply_theme, primary,indicator_label,output_label,fit_initial_window
 from .storage import load_bundle
 from .targets import analysis_summary
 from .library_gui import LibraryPage
@@ -69,13 +69,13 @@ class MainWindow(QMainWindow):
         super().__init__()
         configure_application_font()
         self.setWindowTitle("MT5 Indicator Research Lab")
-        self.resize(1280, 840)
+        fit_initial_window(self,1280,840)
         self.worker = None
         self.locks_path=Path(library_database).parent/'research_locks.sqlite3'
         self.bundle_path = None
         self._loading_path = None
         outer = QWidget()
-        layout = QVBoxLayout(outer);layout.setContentsMargins(12,10,12,8);layout.setSpacing(10)
+        layout = QVBoxLayout(outer);layout.setContentsMargins(12,10,12,8);layout.setSpacing(6)
         header=QFrame();header.setObjectName('AppHeader');header_layout=QHBoxLayout(header)
         brand=QLabel('IndicatorLab');brand.setObjectName('Brand');header_layout.addWidget(brand)
         badge=QLabel('Research only');badge.setObjectName('Muted');header_layout.addWidget(badge);header_layout.addStretch()
@@ -88,6 +88,10 @@ class MainWindow(QMainWindow):
         self.dataset_summary.setWordWrap(True);row.addWidget(self.dataset_summary,1)
         self.source_badge=QLabel('No dataset');self.source_badge.setObjectName('SourceBadge');row.addWidget(self.source_badge);layout.addLayout(row)
         self.dataset_details=CollapsibleSection('Dataset details and timeframe alignment')
+        # Keep the disclosure beside the context instead of spending a full
+        # workspace row on a collapsed section. Its body remains full width.
+        row.addWidget(self.dataset_details.toggle)
+        self.dataset_details.hide();self.dataset_details.toggle.toggled.connect(self.dataset_details.setVisible)
         self.context=QLabel('No dataset selected. Research only. No live orders.');self.context.setWordWrap(True);self.dataset_details.body.addWidget(self.context)
         self.align_button=QPushButton('Align timeframes...');self.align_button.clicked.connect(self.open_alignment)
         self.dataset_details.body.addWidget(self.align_button,0,Qt.AlignLeft);layout.addWidget(self.dataset_details)
@@ -160,6 +164,7 @@ class MainWindow(QMainWindow):
         self.research_stages.discovery_requested.connect(lambda:(self.batch.setup.setExpanded(True),self.history_workspace.setCurrentWidget(self.batch)))
         self.research_stages.extraction_requested.connect(lambda:(self.extractions.setup.setExpanded(True),self.history_workspace.setCurrentWidget(self.extractions)))
         self.research_stages.case_requested.connect(self.open_stage_case)
+        self.history_workspace.setCurrentWidget(self.batch)
         self.data_page.open_requested.connect(self.choose_bundle)
         self.data_page.bundle_ready.connect(lambda path:self.load_path(Path(path)))
         self.data_page.terminal_ready.connect(self.terminal_selected)
@@ -336,13 +341,9 @@ class MainWindow(QMainWindow):
         self.buffer.blockSignals(True)
         self.buffer.clear()
         for value in dataset.buffer_columns:
-            name = value
-            if dataset.buffer_definitions:
-                definition = next(b for b in indicator["buffers"] if value == "buffer_" + str(b["index"]))
-                name = value + (": " + definition["name"] if definition["name"] else "")
-            elif indicator.get("buffer_index", 0) != 0:
-                name = f"MT5 buffer {indicator['buffer_index']} ({value})"
+            name = output_label(dataset,value)
             self.buffer.addItem(name, value)
+            self.buffer.setItemData(self.buffer.count()-1,value,Qt.ToolTipRole)
         self.buffer.setCurrentIndex(self.buffer.findData(column))
         self.buffer.blockSignals(False)
         timing=''
@@ -361,7 +362,7 @@ class MainWindow(QMainWindow):
         self.provenance.setPlainText(json.dumps({"manifest": manifest, "diagnostics": dataset.diagnostics,
                                                "horizon_counts": summary, "selected_buffer_column": column,
                                                "custom_sentinel_policy": "declared sentinels excluded and availability delayed in derived analysis only; raw data preserved"}, indent=2))
-        self.dataset_summary.setText(f"{manifest['symbol']}  |  {manifest['timeframe']}  |  {indicator_name}  |  {dataset.diagnostics['rows']:,} bars")
+        self.dataset_summary.setText(f"{manifest['symbol']}  |  {manifest['timeframe']}  |  {indicator_label(dataset)}  |  {dataset.diagnostics['rows']:,} bars")
         self.source_badge.setText('SYNTHETIC SAMPLE' if manifest['synthetic'] else 'MT5 historical data')
         self.source_badge.setToolTip('Synthetic data for learning the workflow; no broker evidence.' if manifest['synthetic'] else 'Historical extraction; broker compatibility requires separate validation.')
         self.project_context.setText(f"{manifest['symbol']} {manifest['timeframe']}\n{dataset.diagnostics['rows']:,} bars loaded")

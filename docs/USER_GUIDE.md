@@ -1,5 +1,13 @@
 # Using the current pilot yourself
 
+Research actions are at the top of the Features, Reliability and Compare pages.
+The shared context shows the indicator/output names; expand **Dataset details
+and timeframe alignment** for technical provenance. Boolean input settings use
+On/Off checkboxes. **Batches & history** opens saved discovery batches; raw dataset
+provenance remains available in its own tab. In Features, use a template and
+**Compute preview**; optional rule saving/importing is under **Rule behavior and
+saved definitions**. **Export preview** becomes available after calculation.
+
 ## Start with an installed indicator
 
 1. Launch **Open_Indicator_Lab.pyw** and click **Connect to MT5** on Data & MT5.

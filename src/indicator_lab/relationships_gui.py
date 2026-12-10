@@ -8,7 +8,7 @@ from PySide6.QtCore import QThread,Signal,Qt
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QComboBox,QSpinBox,
     QDoubleSpinBox,QLineEdit,QCheckBox,QTableWidget,QTableWidgetItem,QTabWidget,QFileDialog)
 
-from .ui import CollapsibleSection,primary
+from .ui import CollapsibleSection,primary,analysis_context
 from .domain import canonical_json,digest
 from .normalization import METHODS,NormalizationSpec,BinningSpec
 from .relationships import relationship_results
@@ -48,7 +48,7 @@ class RelationshipsPage(QWidget):
         self.discovery=QSpinBox();self.discovery.setRange(1,99);self.discovery.setValue(60);self.discovery.setSuffix('%')
         self.scope=QComboBox();self.scope.addItem('Post-discovery preview (not locked holdout)','post_discovery');self.scope.addItem('Discovery (exploratory)','discovery');self.scope.addItem('All dates (exploratory)','all')
         self.scope.setMinimumContentsLength(18);self.scope.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.neutral=QComboBox();self.neutral.addItems(['three_way','conditional_binary'])
+        self.neutral=QComboBox();self.neutral.addItem('Three-way: up / down / flat','three_way');self.neutral.addItem('Binary: exclude neutral','conditional_binary')
         self.threshold=QDoubleSpinBox();self.threshold.setRange(0,100000);self.threshold.setDecimals(6);self.threshold.setSuffix('%')
         grid=QGridLayout()
         for i,(label,field) in enumerate([('Input',self.source),('Normalization',self.method),('Discovery prefix',self.discovery),('Sample',self.scope),('Neutral policy',self.neutral),('Neutral threshold',self.threshold)]):
@@ -92,7 +92,7 @@ class RelationshipsPage(QWidget):
     def set_dataset(self,dataset,column):
         if self.dataset is None or self.dataset.dataset_id!=dataset.dataset_id:self.signals=None;self.source.setCurrentIndex(0)
         self.dataset=dataset;self.column=column;self.revision+=1;self.result=None;self.table.setRowCount(0);self.export_button.setEnabled(False)
-        self.context.setText(f"{dataset.manifest['symbol']} {dataset.manifest['timeframe']} | {column} | {dataset.configuration_id[:16]}")
+        self.context.setText(analysis_context(dataset,column));self.context.setToolTip('Configuration: '+dataset.configuration_id)
         self.diagnostics.clear();self.run.setEnabled(not self.worker or not self.worker.isRunning())
         self.status.setText('New dataset loaded. Choose transforms and an explicit discovery prefix, then calculate.')
         if self.figure:self.figure.clear();self.canvas.draw_idle()
@@ -112,7 +112,7 @@ class RelationshipsPage(QWidget):
             options={'discovery_rows':max(1,int(len(self.dataset.bars)*self.discovery.value()/100)),
                 'scope':self.scope.currentData(),'buffer_column':self.column,'signals':self.signals if self.source.currentData() else None,
                 'category_index':self.category.currentData() if normalization.method=='discrete_one_hot' else 0,
-                'discrete':self.discrete.isChecked(),'target_policy':TargetPolicy(self.threshold.value(),self.neutral.currentText())}
+                'discrete':self.discrete.isChecked(),'target_policy':TargetPolicy(self.threshold.value(),self.neutral.currentData())}
             revision=self.revision;self.worker=RelationshipWorker(self.dataset,horizons,normalization,binning,options,self)
             self.worker.completed.connect(lambda result:self.show_result(result) if revision==self.revision else self.status.setText('Settings changed while calculating; calculate again for the current settings.'))
             self.worker.failed.connect(lambda text:self.status.setText('Calculation failed: '+text+'. Previous successful result, if present, is retained.') if revision==self.revision else None)

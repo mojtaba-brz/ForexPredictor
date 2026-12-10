@@ -101,6 +101,10 @@ def main():
                     assert dialog.metadata.parameters[0].default is False
                     assert dialog.metadata.parameters[12].default == 1.
                 assert not dialog.advanced.isExpanded()
+                result['editor_frame_inside_screen']=dialog.screen().availableGeometry().contains(dialog.frameGeometry())
+                assert result['editor_frame_inside_screen']
+                parent=dialog.continue_button.parentWidget()
+                assert parent is dialog and dialog.rect().contains(dialog.continue_button.geometry())
                 assert 'SHA-256' not in dialog.status.text()
                 assert not any(c.isVisible() for c in dialog.findChildren(QPushButton)
                                if c.text() in ('Import preset...', 'Load input profile...', 'Load inputs from bundle...'))

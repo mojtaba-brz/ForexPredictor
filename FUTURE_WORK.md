@@ -8,7 +8,7 @@
 - PR #6 merged as 2290db7 after fresh passing CI and 506 local tests. Legacy
   numbered saved settings now refresh names on Edit settings while retaining
   edited values; the native edited boolean/numeric case and 511 local tests pass.
-  Fresh CI on that separate follow-up remains required before integration.
+  PR #7 merged as 6dc933b after fresh passing CI on that follow-up.
 - Broaden native names to more indicator families/builds/locales; native human
   labels, groups and enum choices remain unavailable through preset export.
   Partial/conflicting manual metadata and calculation graphs require separate
@@ -21,15 +21,13 @@
 
 ## Desktop usability follow-up
 
-- Native audit of all ten pages at 1280x820 and 1366x768 retained under
-  artifacts/desktop-usability-audit-001. At 768px height, Features, Reliability
-  and Comparison require scrolling to reach primary actions. Keep actions
-  reachable, simplify the tall global context area and preserve advanced controls.
-- Remove ordinary-page configuration hashes and raw policy enum spellings;
-  keep provenance accessible. Batches & history currently opens raw JSON first.
-- Improve empty-state controls (unnamed empty saved-settings selector and manual
-  buffer indices visible before selecting a configuration). These are observed
-  usability gaps, not evidence that final user acceptance has passed.
+- The first audit's hidden primary actions, tall shared context, raw header IDs,
+  initial raw-JSON history, empty saved-selector and premature manual buffer field
+  are corrected. Real Windows mouse research workflows and 30 page/size checks
+  pass at normal/125% application scale; 517 local tests pass. See TESTING.md.
+- Continue improving raw result-table column labels, secondary captions and
+  complex comparison/final-plan setup. Broader output previews/known mappings,
+  keyboard/accessibility, higher scaling and human final acceptance remain open.
 
 - Broaden keyboard/accessibility and display-scaling checks beyond the verified
   1280x820 Windows workflow. Continue simplifying complex comparison/final-plan

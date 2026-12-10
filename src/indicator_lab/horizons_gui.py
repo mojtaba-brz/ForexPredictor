@@ -7,7 +7,7 @@ from PySide6.QtCore import QThread,Signal,Qt
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QComboBox,
     QSpinBox,QDoubleSpinBox,QLineEdit,QTabWidget,QTableWidget,QFileDialog,QPlainTextEdit)
 
-from .ui import CollapsibleSection,primary
+from .ui import CollapsibleSection,primary,analysis_context
 from .classification_gui import ForecastPage
 from .domain import canonical_json,digest
 from .horizons import horizon_regime_results,horizon_trial_plan
@@ -109,7 +109,7 @@ class HorizonsPage(QWidget):
     def set_dataset(self,dataset,column):
         if self.dataset is None or self.dataset.dataset_id!=dataset.dataset_id:self.signals=None;self.source.setCurrentIndex(0)
         self.dataset=dataset;self.column=column;self.revision+=1;self.result=None;self.table.setRowCount(0);self.export_button.setEnabled(False)
-        self.context.setText(f"{dataset.manifest['symbol']} {dataset.manifest['timeframe']} | {column} | {dataset.configuration_id[:16]}")
+        self.context.setText(analysis_context(dataset,column));self.context.setToolTip('Configuration: '+dataset.configuration_id)
         self.run.setEnabled(not self.busy());self.details.clear();self.status.setText('Choose discovery, regimes and sample scope, then calculate.')
         if self.figure:self.figure.clear();self.canvas.draw_idle()
 

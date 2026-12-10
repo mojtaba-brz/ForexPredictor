@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - responsive research workspace (2026-12-10)
+
+- Compact the shared context and fit startup to the available screen. Keep primary
+  signal, reliability and comparison actions above their scrollable settings.
+- Display readable indicator/output names in analysis headers; retain internal
+  identities in tooltips/provenance and preserve exact selected buffer keys.
+- Use boolean checkboxes, readable neutral-policy labels and clearer empty states.
+  Optional signal imports/saving remain in the rule options; history opens batches.
+- Validate actual Windows mouse workflows and all ten pages at three sizes,
+  including 125% application scaling, using the explicitly synthetic fixture.
+- Fit input/output dialogs and keep their main actions outside scrollable bodies,
+  correcting observed clipping at 150% scaling. Additional native mouse and
+  compiled-only edited-settings checks pass at that scale.
+
 ## Unreleased - recover names for saved settings (2026-12-10)
 
 - Opening legacy numbered settings retrieves factory metadata in the background,

@@ -6,7 +6,7 @@ import uuid
 import numpy as np
 from PySide6.QtCore import Qt,QThread,Signal
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QComboBox,
-    QSpinBox,QPushButton,QTableWidget,QTableWidgetItem,QFileDialog,QCheckBox,QPlainTextEdit)
+    QSpinBox,QPushButton,QTableWidget,QTableWidgetItem,QFileDialog,QCheckBox,QPlainTextEdit,QWidget,QScrollArea)
 
 from .configurations import BufferDefinition,ConfiguredExtractionRequest,ROLES
 from .probing import BufferProfile,probe_buffers,observe_request,verify_configuration_location
@@ -15,7 +15,7 @@ from .domain import TIMEFRAMES,canonical_json
 from .storage import load_bundle
 from .validation import open_research_bundle,default_locks
 from .preview_plot import PreviewPlot
-from .ui import CollapsibleSection,primary
+from .ui import CollapsibleSection,primary,fit_initial_window
 
 
 class ProbeWorker(QThread):
@@ -66,8 +66,10 @@ class BufferWizard(QDialog):
         super().__init__(parent);self.store=store;self.entry=entry;self.worker=None;self.preview_worker=None;self.report=None;self.report_path=None
         self.last_extraction=None
         self.preview_revision=0;self.pending_preview=None;self.guided=False;self.research_profile_id=None;self.locked_fields=()
-        self.setWindowTitle('Buffer wizard — bounded observations and manual interpretation');self.resize(1120,900)
-        layout=QVBoxLayout(self);label=QLabel(entry['relative_path']+'\nScanning a failed index is not proof of no buffer. Roles/colors require explicit interpretation.');label.setWordWrap(True);layout.addWidget(label)
+        self.setWindowTitle('Indicator outputs');fit_initial_window(self,1120,900)
+        outer=QVBoxLayout(self);self.body_scroll=QScrollArea();self.body_scroll.setWidgetResizable(True)
+        body=QWidget();layout=QVBoxLayout(body);self.body_scroll.setWidget(body);outer.addWidget(self.body_scroll,1)
+        label=QLabel(entry['relative_path']+'\nAn unsuccessful read does not prove that an output is absent. Roles and timing need explicit declarations.');label.setWordWrap(True);layout.addWidget(label)
         self.context_summary=QLabel();self.context_summary.setWordWrap(True);self.context_summary.hide();layout.addWidget(self.context_summary)
         self.advanced=CollapsibleSection('Advanced output settings',expanded=True)
         form=QFormLayout();self.configuration=QComboBox()
@@ -90,14 +92,14 @@ class BufferWizard(QDialog):
         form.addRow('Explicit budgets',fields);self.advanced.body.addLayout(form);layout.addWidget(self.advanced)
         actions=QHBoxLayout();self.probe=QPushButton('Find readable outputs');primary(self.probe);self.probe.clicked.connect(lambda:self.attempt(self.start_probe));actions.addWidget(self.probe)
         self.resume=QPushButton('Resume same probe observation');self.resume.setEnabled(False);self.resume.clicked.connect(lambda:self.attempt(lambda:self.start_probe(True)));actions.addWidget(self.resume)
-        self.cancel=QPushButton('Cancel active work');self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);actions.addWidget(self.cancel);layout.addLayout(actions)
+        self.cancel=QPushButton('Cancel active work');self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);actions.addWidget(self.cancel);outer.insertLayout(0,actions)
         self.observe=QPushButton('Observe retained extraction (same job)');self.observe.setEnabled(False);self.observe.clicked.connect(lambda:self.attempt(self.observe_extraction));actions.addWidget(self.observe)
         self.table=QTableWidget(0,8);self.table.setHorizontalHeaderLabels(['Select / index','Observation','Name / interpretation','Role','Custom sentinels (comma list)','Plot shift','Availability lag','Raw diagnostics'])
         self.table.itemSelectionChanged.connect(self.preview_selected);layout.addWidget(self.table,1)
         self.table.cellChanged.connect(lambda row,column:self.preview_selected() if column==4 and row==self.table.currentRow() else None)
         manual=QHBoxLayout();self.manual=QSpinBox();self.manual.setRange(0,511);manual.addWidget(QLabel('Manual index (including unprobed)'));manual.addWidget(self.manual)
         add=QPushButton('Add manual buffer');add.clicked.connect(lambda:self.add_buffer(self.manual.value(),None));manual.addWidget(add)
-        self.derived=QCheckBox('Preview declared sentinels and availability delay (raw preserved)');self.derived.toggled.connect(self.preview_selected);manual.addWidget(self.derived);layout.addLayout(manual)
+        self.derived=QCheckBox('Preview declared sentinels and availability delay (raw preserved)');self.derived.toggled.connect(self.preview_selected);manual.addWidget(self.derived);self.advanced.body.addLayout(manual)
         self.chart=PreviewPlot();layout.addWidget(self.chart,1)
         self.preview=QPlainTextEdit();self.preview.setReadOnly(True);self.preview.setMaximumHeight(100);layout.addWidget(self.preview)
         saved=QHBoxLayout();self.saved=QComboBox();saved.addWidget(self.saved,1)
@@ -105,8 +107,8 @@ class BufferWizard(QDialog):
         final=QHBoxLayout();self.alias=QLineEdit();self.alias.setPlaceholderText('Buffer profile alias');final.addWidget(self.alias)
         for text,fn in [('Save profile',self.save_profile),('Import profile...',self.import_profile),('Export profile...',self.export_profile),('Extract selection',self.extract_selection)]:
             button=QPushButton(text);button.clicked.connect(lambda checked=False,action=fn:self.attempt(action));final.addWidget(button)
-        self.advanced.body.addLayout(final);self.use_profile=QPushButton('Save outputs and continue');primary(self.use_profile);self.use_profile.clicked.connect(lambda:self.attempt(self.save_and_continue));self.use_profile.hide();layout.addWidget(self.use_profile)
-        self.status=QLabel('Choose typed settings and an actual historical range. Probes run sequentially through the one worker. UTC mapping is not assumed.');self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.advanced.body.addLayout(final);self.use_profile=QPushButton('Save outputs and continue');primary(self.use_profile);self.use_profile.clicked.connect(lambda:self.attempt(self.save_and_continue));self.use_profile.hide();outer.addWidget(self.use_profile)
+        self.status=QLabel('Choose typed settings and an actual historical range. Probes run sequentially through the one worker. UTC mapping is not assumed.');self.status.setWordWrap(True);outer.addWidget(self.status)
         self.fields=[self.configuration,self.data,self.symbol,self.timeframe,self.start,self.stop,self.indices,self.attempts,self.timeout,self.warmup,self.budget]
         self.configuration.currentIndexChanged.connect(self.configuration_changed);self.reload_profiles()
 

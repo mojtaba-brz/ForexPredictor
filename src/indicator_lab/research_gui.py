@@ -9,7 +9,7 @@ from PySide6.QtGui import QColor,QPainter,QPen
 from PySide6.QtWidgets import (QApplication,QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QComboBox,
     QDoubleSpinBox,QTableWidget,QTableWidgetItem,QTabWidget,QScrollArea,QFileDialog)
 
-from .ui import primary
+from .ui import primary,analysis_context
 from .domain import canonical_json,digest
 from .research import direction_results
 from .targets import TargetPolicy
@@ -68,7 +68,7 @@ class ResearchPage(QWidget):
         if self.dataset is None or self.dataset.dataset_id!=dataset.dataset_id:
             self.signals=None;self.source.setCurrentIndex(0)
         self.dataset=dataset;self.column=column;self.revision+=1;self.result=None;self.table.setRowCount(0);self.plot.set_rows(pd.DataFrame());self.export_button.setEnabled(False)
-        self.context.setText(f"{dataset.manifest['symbol']} {dataset.manifest['timeframe']} | {column} | {dataset.configuration_id[:16]}")
+        self.context.setText(analysis_context(dataset,column));self.context.setToolTip('Configuration: '+dataset.configuration_id)
         self.run.setEnabled(not self.worker or not self.worker.isRunning())
         self.status.setText('Choose the target and neutral policy, then calculate. All baseline comparisons use matched eligible dates.')
 

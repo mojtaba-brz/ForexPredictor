@@ -1,5 +1,53 @@
 # Test and reproduction instructions
 
+## Responsive workspace gate (2026-12-10)
+
+Full suite: **517 passed in 165.49 seconds**, exit 0; one retained near-constant
+paired-t precision warning. Focused layout/control gate: **35 passed in 14.69
+seconds**. Tests require primary actions to be reachable at 1280x820, 1366x768
+and 1280x720, keep raw selected buffer keys/neutral policies unchanged, preserve
+advanced provenance, and verify checkbox editing/default reset without rewriting
+previously saved settings. Python compilation and pip check pass.
+
+Actual Windows mouse acceptance completed synthetic signal, direction, returns,
+horizons, reliability and comparison operations, followed by 30 page/size checks.
+All clicks verify the private acceptance window's foreground/target process.
+Normal scale: 10.766 seconds; 125% application scale: 11.266 seconds. Every
+recorded startup/page window frame fits the available screen. The first strict
+mouse run stopped before input when Windows denied activation; the retained
+retry uses the established released-Alt activation method. No terminal/account
+commands are sent by this desktop workflow check.
+
+The compiled-only native edited-settings check also passed with the new boolean
+checkbox, retaining true/2.5 values and false/1.0 defaults in 10.141 seconds.
+This is not human final acceptance, nominal statistical coverage or market
+evidence. Profitability, full native research acceptance and packaging remain open.
+
+Further 150% mouse acceptance passed in 11.391 seconds. At that scale, the three
+requested window sizes are all clamped to the available 1256x640 logical area;
+this is one actual size, not three different resolutions. A separate dialog
+measurement initially found inputs 860x680 and outputs 1120x707 outside the
+screen. Scrollable dialog bodies with main actions outside them now fit at
+860x640 and 1120x640. Final dialog-focused checks: 31 passed in 15.28 seconds.
+The actual compiled-only legacy editor passed at 150% in 9.391 seconds, retaining
+true/2.5 edits and false/1.0 defaults; its frame and Continue action are on-screen.
+Evidence: artifacts/desktop-usability-win32-scale150/results.json,
+artifacts/native-inputs-dialog-scale150/results.json and
+artifacts/pytest-workspace-usability-dialogs-final.xml. The scratch initial
+dialog JSON was overwritten by remeasurement; the observed initial dimensions
+are explicitly recorded from tool output in the retained summary.
+
+Evidence: artifacts/pytest-workspace-usability-final.xml,
+artifacts/pytest-workspace-usability-layout.xml,
+artifacts/desktop-usability-win32-002/results.json,
+artifacts/desktop-usability-win32-scale125/results.json and
+artifacts/native-inputs-legacy-checkbox-001/results.json.
+See [summary](evidence/desktop-usability.json). Reproduce with a fresh directory:
+
+~~~powershell
+.venv\Scripts\python.exe scripts/validate_desktop_usability.py --output artifacts/desktop-usability-new
+~~~
+
 ## Legacy saved-name recovery gate (2026-12-10)
 
 Full suite: **511 passed in 159.77 seconds**, exit 0, with the retained paired-t

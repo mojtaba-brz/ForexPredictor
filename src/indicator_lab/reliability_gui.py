@@ -9,7 +9,7 @@ from PySide6.QtCore import QDateTime,QTimeZone,QThread,Signal
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QComboBox,QSpinBox,
     QDoubleSpinBox,QLineEdit,QTabWidget,QScrollArea,QTableWidget,QPlainTextEdit,QProgressBar,QCheckBox,QDateTimeEdit,QFileDialog)
 
-from .ui import CollapsibleSection,primary
+from .ui import CollapsibleSection,primary,analysis_context
 from .classification_gui import ForecastPage
 from .domain import canonical_json,digest
 from .research_audit import ResearchAudit
@@ -106,7 +106,7 @@ class ReliabilityPage(QWidget):
         row=QHBoxLayout();self.run=QPushButton('Calculate reliability preview');primary(self.run);self.run.clicked.connect(self.compute);row.addWidget(self.run)
         self.cancel=QPushButton('Cancel');self.cancel.setEnabled(False);self.cancel.clicked.connect(self.cancel_work);row.addWidget(self.cancel)
         self.export_button=QPushButton('Export...');self.export_button.setEnabled(False);self.export_button.clicked.connect(self.export);row.addWidget(self.export_button)
-        self.status=QLabel('No estimates yet. There is no universal confidence or pass score.');self.status.setWordWrap(True);row.addWidget(self.status,1);outer.addLayout(row)
+        self.status=QLabel('No estimates yet. There is no universal confidence or pass score.');self.status.setWordWrap(True);row.addWidget(self.status,1);outer.insertLayout(1,row)
         self.progress_bar=QProgressBar();self.progress_bar.setRange(0,100);self.progress_bar.setValue(0);outer.addWidget(self.progress_bar)
         self.result_page=QWidget();r=QVBoxLayout(self.result_page);self.workspace.addTab(self.result_page,'Results')
         row=QHBoxLayout();self.metric_choice=QComboBox();self.metric_choice.addItem('All metrics',None)
@@ -152,7 +152,8 @@ class ReliabilityPage(QWidget):
         self.effect_planning.clear()
         if self.dataset is None or self.dataset.dataset_id!=dataset.dataset_id:self.signals=None;self.source.setCurrentIndex(0)
         self.dataset=dataset;self.column=column;self.result=None;self.revision+=1;self.table.setRowCount(0);self.intervals.setRowCount(0);self.export_button.setEnabled(False)
-        self.context.setText(f"{dataset.manifest['symbol']} {dataset.manifest['timeframe']} | {column} | {dataset.configuration_id[:12]} | exploratory reliability")
+        self.context.setText(analysis_context(dataset,column)+' | exploratory reliability')
+        self.context.setToolTip('Configuration: '+dataset.configuration_id)
         for field,value in [(self.start_time,int(dataset.bars.decision_timestamp.iloc[0])),(self.stop_time,int(dataset.bars.decision_timestamp.iloc[-1]))]:field.setDateTime(QDateTime.fromSecsSinceEpoch(value,QTimeZone.UTC))
         self.run.setEnabled(not self.busy());self.status.setText('Choose confidence, dependence settings and source-clock scope, then calculate.')
         if self.figure:self.figure.clear();self.canvas.draw_idle()

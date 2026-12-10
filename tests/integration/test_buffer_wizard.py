@@ -70,3 +70,24 @@ def test_preview_does_not_reinterpret_an_old_probe_with_a_different_shift(monkey
     worker.completed.connect(completed.append);worker.run()
     assert completed[0][1].buffer_0.iloc[1:].tolist()==[10.,20.]
     assert pd.isna(completed[0][1].buffer_0.iloc[0])
+
+
+def test_guided_output_dialog_scrolls_details_without_hiding_main_actions(indicator_catalog):
+    from indicator_lab.buffer_wizard import BufferWizard
+    data,store,entry,config=indicator_catalog
+    app=QApplication.instance() or QApplication([])
+    wizard=BufferWizard(store,entry)
+    try:
+        wizard.set_guided_context({'configuration_id':config.configuration_id,'data_path':data,
+            'symbol':'EURUSD','timeframe':'H1','start':1,'stop':2,'warmup':0,'range_label':'Explicit layout-only fixture'})
+        wizard.resize(1000,500);wizard.show();app.processEvents()
+        assert not wizard.manual.isVisible()
+        for button in (wizard.probe,wizard.use_profile):
+            assert button.isVisible() and button.parentWidget() is wizard
+            assert wizard.rect().contains(button.geometry())
+        wizard.advanced.setExpanded(True);app.processEvents()
+        assert wizard.manual.isVisible() and wizard.body_scroll.verticalScrollBar().maximum()>0
+        wizard.body_scroll.ensureWidgetVisible(wizard.indices);app.processEvents()
+        assert wizard.indices.text()=='0,1,2,3'
+        assert wizard.rect().contains(wizard.use_profile.geometry())
+    finally:wizard.close()

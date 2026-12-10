@@ -1,0 +1,147 @@
+{
+  "date": "2026-12-10",
+  "runs": [
+    {
+      "evidence": "artifacts/desktop-usability-win32-002/results.json",
+      "passed": true,
+      "native_platform": "windows",
+      "device_pixel_ratio": 1.0,
+      "human_acceptance": false,
+      "synthetic": true,
+      "input_method": "Win32 mouse input guarded by acceptance process identity",
+      "elapsed_seconds": 10.76600000000326,
+      "page_request_checks": 30,
+      "actual_sizes": [
+        [
+          1280,
+          720
+        ],
+        [
+          1280,
+          820
+        ],
+        [
+          1366,
+          768
+        ]
+      ],
+      "all_frames_inside_screen": true,
+      "signals": {
+        "n_long": 11,
+        "n_short": 11,
+        "n_eligible": 33
+      }
+    },
+    {
+      "evidence": "artifacts/desktop-usability-win32-scale125/results.json",
+      "passed": true,
+      "native_platform": "windows",
+      "device_pixel_ratio": 1.25,
+      "human_acceptance": false,
+      "synthetic": true,
+      "input_method": "Win32 mouse input guarded by acceptance process identity",
+      "elapsed_seconds": 11.26600000000326,
+      "page_request_checks": 30,
+      "actual_sizes": [
+        [
+          1280,
+          720
+        ],
+        [
+          1280,
+          778
+        ],
+        [
+          1366,
+          768
+        ]
+      ],
+      "all_frames_inside_screen": true,
+      "signals": {
+        "n_long": 11,
+        "n_short": 11,
+        "n_eligible": 33
+      }
+    },
+    {
+      "evidence": "artifacts/desktop-usability-win32-scale150/results.json",
+      "passed": true,
+      "native_platform": "windows",
+      "device_pixel_ratio": 1.5,
+      "human_acceptance": false,
+      "synthetic": true,
+      "input_method": "Win32 mouse input guarded by acceptance process identity",
+      "elapsed_seconds": 11.39100000000326,
+      "page_request_checks": 30,
+      "actual_sizes": [
+        [
+          1256,
+          640
+        ]
+      ],
+      "all_frames_inside_screen": true,
+      "signals": {
+        "n_long": 11,
+        "n_short": 11,
+        "n_eligible": 33
+      }
+    }
+  ],
+  "regression": {
+    "passed": 517,
+    "seconds": 165.49,
+    "warnings": 1,
+    "exit_code": 0
+  },
+  "limits": [
+    "Synthetic workflow only",
+    "No human sign-off",
+    "Profitability and packaging unfinished",
+    "Original memory-write crash remains unreproduced"
+  ],
+  "native_dialog_scale150": {
+    "passed": true,
+    "editor_frame_inside_screen": true,
+    "saved_values_retained": true,
+    "device_pixel_ratio": 1.5,
+    "elapsed_seconds": 9.39100000000326
+  },
+  "dialog_layout_scale150": [
+    {
+      "dialog": "inputs",
+      "size": [
+        860,
+        640
+      ],
+      "minimum": [
+        136,
+        134
+      ],
+      "inside": true
+    },
+    {
+      "dialog": "guided_outputs",
+      "size": [
+        1120,
+        640
+      ],
+      "minimum": [
+        696,
+        166
+      ],
+      "inside": true
+    }
+  ],
+  "initial_dialog_observation_from_tool_output": {
+    "inputs": [
+      860,
+      680
+    ],
+    "guided_outputs": [
+      1120,
+      707
+    ],
+    "both_frames_inside_screen": false,
+    "note": "Initial layout probe output; its scratch JSON was overwritten by remeasurement. Final geometry and native GUI records are retained separately."
+  }
+}
