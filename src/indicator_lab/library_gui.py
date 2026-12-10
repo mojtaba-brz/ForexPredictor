@@ -33,6 +33,21 @@ class ScanWorker(QThread):
             self.failed.emit(str(error))
 
 
+class SettingsWorker(QThread):
+    completed=Signal(object);failed=Signal(str)
+    def __init__(self,database,path,restore,parent=None,target_root=None):
+        super().__init__(parent);self.database=database;self.path=path;self.restore=restore;self.target_root=target_root
+    def run(self):
+        from .settings_backup import export_settings,import_settings
+        try:
+            store=LibraryStore(self.database)
+            if self.restore:value=import_settings(store,self.path,target_root=self.target_root,cancelled=self.isInterruptionRequested)
+            else:value=export_settings(store,self.path,cancelled=self.isInterruptionRequested)
+            self.completed.emit(value)
+        except FileExistsError:self.failed.emit('That backup file already exists. Choose a new name to keep the existing backup.')
+        except Exception as error:self.failed.emit(str(error))
+
+
 class LibraryPage(QWidget):
     configurations_changed=Signal()
     defaults_requested=Signal(object)
@@ -54,7 +69,7 @@ class LibraryPage(QWidget):
         self.scan.setEnabled(False)
         self.scan.clicked.connect(self.start_scan)
         actions.addWidget(self.scan)
-        self.cancel = QPushButton("Cancel scan")
+        self.cancel = QPushButton("Cancel")
         self.cancel.setEnabled(False)
         self.cancel.clicked.connect(self.cancel_scan)
         actions.addWidget(self.cancel)
@@ -63,6 +78,10 @@ class LibraryPage(QWidget):
         actions.addWidget(self.configure)
         self.buffers=QPushButton('Buffer wizard...');self.buffers.clicked.connect(self.open_buffer_wizard);actions.addWidget(self.buffers)
         self.advanced.body.addLayout(actions)
+        backup=QHBoxLayout()
+        self.backup_settings=QPushButton('Back up settings...');self.backup_settings.setToolTip('Save indicator settings and preferences. Research results and holdout records are not included.');self.backup_settings.clicked.connect(self.choose_settings_backup);backup.addWidget(self.backup_settings)
+        self.restore_settings=QPushButton('Restore settings...');self.restore_settings.setToolTip('Merge a settings backup without replacing existing names. Exact matching binaries can be rebound after a library refresh.');self.restore_settings.clicked.connect(self.choose_settings_restore);backup.addWidget(self.restore_settings)
+        self.advanced.body.addLayout(backup)
         guide=QLabel("Select an indicator and click Start research. The app loads available settings automatically. No configuration files or manual input definitions are required for supported indicators.")
         guide.setWordWrap(True);layout.addWidget(guide)
         filters = QHBoxLayout()
@@ -201,6 +220,7 @@ class LibraryPage(QWidget):
             return
         self.choose.setEnabled(False)
         self.scan.setEnabled(False)
+        self.backup_settings.setEnabled(False);self.restore_settings.setEnabled(False)
         self.cancel.setEnabled(True)
         self.issues.clear()
         self.status.setText("Scanning selected folder; previous inventory remains available until completion...")
@@ -215,12 +235,41 @@ class LibraryPage(QWidget):
     def cancel_scan(self):
         if self.is_scanning():
             self.worker.requestInterruption()
-            self.status.setText("Cancelling scan; previous inventory will be retained...")
+            self.status.setText("Cancelling the current operation; existing settings will be retained...")
 
     def scan_finished(self):
         self.choose.setEnabled(True)
         self.scan.setEnabled(self.root is not None)
         self.cancel.setEnabled(False)
+        self.backup_settings.setEnabled(True);self.restore_settings.setEnabled(True)
+
+    def choose_settings_backup(self):
+        from datetime import datetime
+        name='IndicatorLab-settings-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'.json'
+        path,_=QFileDialog.getSaveFileName(self,'Back up indicator settings',name,'IndicatorLab settings (*.json)')
+        if path:self.backup_to(Path(path))
+
+    def choose_settings_restore(self):
+        path,_=QFileDialog.getOpenFileName(self,'Restore indicator settings',filter='IndicatorLab settings (*.json)')
+        if path:self.restore_from(Path(path))
+
+    def backup_to(self,path):self.settings_operation(path,False)
+    def restore_from(self,path):self.settings_operation(path,True)
+
+    def settings_operation(self,path,restore):
+        if self.is_scanning():return
+        self.choose.setEnabled(False);self.scan.setEnabled(False);self.backup_settings.setEnabled(False);self.restore_settings.setEnabled(False);self.cancel.setEnabled(True)
+        self.issues.clear()
+        self.status.setText('Restoring indicator settings...' if restore else 'Backing up indicator settings...')
+        self.worker=SettingsWorker(self.database,Path(path),restore,self,target_root=self.root)
+        def completed(result):
+            if restore:
+                self.populate();self.selection_changed();self.configurations_changed.emit()
+                unmatched=(' '+str(result['unmatched_items'])+' saved items could not be matched; refresh the indicator folder and restore again.' if result['unmatched_items'] else '')
+                self.status.setText(f"Restored {result['added_names']} settings names; {result['rebound_configurations']} configurations were rebound to the selected library, and {result['renamed_conflicts']} conflicts were renamed."+unmatched+' Research results and holdout records were not changed.')
+            else:self.status.setText('Indicator settings backed up. Research results and holdout records are not included.')
+        self.worker.completed.connect(completed);self.worker.failed.connect(lambda error:self.status.setText('Settings operation failed: '+error))
+        self.worker.finished.connect(self.scan_finished);self.worker.start()
 
     def scan_complete(self, report):
         self.status.setText(f"Found {len(report['records'])} indicators. Compatibility is unprobed; select a file to configure its declared inputs.")

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - indicator settings backup (2026-12-10)
+
+- Back up and merge indicator settings, input metadata, output profiles and
+  preferences from the library page. Existing names are preserved on conflicts.
+- Rebind to a different selected library only after exact path and fresh EX5
+  hash checks. Research results and holdout records are not included.
+- A Windows Qt test restored the saved Waddah settings and input names into an
+  isolated library containing a matching copy of the user's compiled binary.
+
 ## Unreleased - portable worker preparation (2026-12-10)
 
 - Stage versioned worker sources for the selected terminal, compile with its

@@ -177,6 +177,11 @@ connects, prepares the lab worker, extracts selected settings and opens results
 without commands. Select recent closed bars or calendar dates; retained jobs can
 be observed, cancelled or explicitly retried. Actual Waddah GUI checks pass.
 
+In **Indicator Library**, open the advanced tools to back up or restore saved
+indicator settings. Connect and refresh the target library first to match exact
+indicator binaries automatically. This settings backup does not include research
+results or holdout records.
+
 Test environment: CPython 3.10 x64. Dependencies are pinned in
 pyproject.toml; the complete tested environment is in requirements-tested.txt.
 This is a development setup, not an installer or packaged release.
