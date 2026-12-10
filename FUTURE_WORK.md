@@ -2,6 +2,11 @@
 
 ## Final acceptance priorities (2026-12-10)
 
+- PR #13 merged as a9398d7. Profitability comparisons now include declared cost
+  grids, benchmarks and uncertainty; the synthetic null experiment shows excess
+  rejection in some cases and requires further investigation. Frozen OOS,
+  historical FX conversion, persistent results and packaging remain outstanding.
+
 - PR #12 merged as bc6b7a9 after fresh strict CI. The next policy slice implements
   horizon-close/SL/TP/gap/ambiguity, reversal/independent policies, notional/risk
   sizing, declared calendar financing, supported point-swap scenarios and

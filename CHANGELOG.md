@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - profitability comparisons (2026-12-10)
+
+- Add declared cost scenarios, matched opportunity benchmarks, chronological
+  block uncertainty, multiplicity correction and conditional annualized risk.
+- Preserve unavailable cases and export the comparison with its inputs and audit.
+- Validate with 570 strict tests, a native Windows workflow and a 200-trial
+  synthetic null experiment; some intervals show excess rejection in that
+  experiment, so nominal coverage is not established.
+
 ## Unreleased - execution policies and calendar financing (2026-12-10)
 
 - Add horizon close/SL/TP exits, first-quote gap fills and explicit conservative,
