@@ -433,9 +433,13 @@ For another symbol, use its exact broker name from discovery:
    original job; it never triggers another submission.
 3. Review the retrieved values, keep defaults or edit values, then **Save and
    continue**. The app creates metadata from the observed types and defaults;
-   it reuses an unambiguous exact matching known schema when available.
-   Unknown input names remain numbered; enum labels and bounds are not
-   invented. Manual input definitions and specialized tools are optional
+   it first reuses an unambiguous known named schema, then automatically
+   checks bundled profiles bound to the exact EX5 hash and path. If a
+   neighboring MQ5 source is available, all ordered types and defaults must
+   match native observations before displaying its labels. Adjacent source
+   labels are identified as source-derived, not verified build provenance.
+   Unknown input names remain numbered and are explicitly identified as
+   unavailable; enum labels and bounds are not invented. Manual input definitions and specialized tools are optional
    advanced recovery features, not part of the ordinary workflow.
 4. In Data & MT5, choose the history and click **Start research**. If no output
    profile is saved, the guided output dialog inherits the exact selected
