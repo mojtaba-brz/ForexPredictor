@@ -15,6 +15,11 @@ human labels/groups/enums, profitability and packaging remain open. Historical r
 need reconciliation against the implemented statistics, campaign and bounded CPU
 worker modules; their older "deferred" entries are not current completion claims.
 
+Saved-settings follow-up: legacy numbered inputs refresh on Edit settings using
+separately observed factory metadata. Saved edited values remain immutable;
+native ReferenceTyped retained a true boolean and scale 2.5 while its metadata
+kept false/1.0 defaults. PR #6 is merged as 2290db7; this follow-up has its own gate.
+
 | Spec area | Milestone | Current evidence / outstanding work |
 |---|---|---|
 | 0 instructions, inspection, incremental delivery | 0 | Inspection, ADRs, offline foundation and incrementally tested Phase 1/2 slices |

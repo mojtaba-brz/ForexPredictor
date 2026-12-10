@@ -35,7 +35,7 @@ class DataPage(QWidget):
     bundle_ready=Signal(str);terminal_ready=Signal(str);library_requested=Signal();open_requested=Signal();defaults_ready=Signal(object,object)
     def __init__(self,database,table,parent=None):
         super().__init__(parent)
-        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0;self.pending_defaults=None;self.pending_buffer_context=None
+        self.database=Path(database);self.worker=None;self.terminal=None;self.last_job=None;self.offset=0;self.history_total=0;self.pending_defaults=None;self.pending_buffer_context=None;self.pending_saved_settings=None
         outer=QVBoxLayout(self);outer.setContentsMargins(8,8,8,8)
         scroll=QScrollArea();scroll.setWidgetResizable(True);setup=QWidget();setup.setObjectName('SetupSurface');layout=QVBoxLayout(setup);scroll.setWidget(setup);outer.addWidget(scroll,2)
         row=QHBoxLayout();intro=QLabel('Already have data?');row.addWidget(intro)
@@ -147,6 +147,8 @@ class DataPage(QWidget):
         if pending is not None:self.defaults_ready.emit(*pending)
         context=self.pending_buffer_context;self.pending_buffer_context=None
         if context is not None:self.open_output_preview(context)
+        saved=self.pending_saved_settings;self.pending_saved_settings=None
+        if saved is not None:self.open_saved_settings(*saved)
 
     def browse_terminal(self):
         path,_=QFileDialog.getOpenFileName(self,'Select MetaTrader 5 terminal',filter='MT5 terminal (terminal64.exe)')
@@ -225,9 +227,35 @@ class DataPage(QWidget):
     def edit_settings(self):
         if self.busy():return
         try:
-            from .configuration_gui import ConfigurationDialog
             store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());row=store.active_location(config)
-            dialog=ConfigurationDialog(store,row,self);dialog.set_saved_configuration(config);dialog.alias.setText(self.configuration.currentText());dialog.exec()
+            alias=self.configuration.currentText()
+            from .native_input_metadata import needs_saved_input_names,recover_saved_input_names,NativeDialogCleanupError
+            if self.terminal and needs_saved_input_names(store,config):
+                data=Path(self.terminal['data_path']);executable=self.terminal['executable'];chart=self.chart.text().strip() or None
+                symbol=self.symbol.currentText().strip();timeframe=self.timeframe.currentText()
+                def action(progress,interrupted):
+                    try:
+                        recover_saved_input_names(store,config,executable,data,symbol,timeframe,chart,
+                            cancelled=interrupted,progress=progress)
+                        return ''
+                    except InterruptedError:return None
+                    except NativeDialogCleanupError:raise
+                    except Exception as error:return str(error)
+                def completed(warning):
+                    if warning is not None:self.pending_saved_settings=(config,alias,warning)
+                    else:self.message('Input-name refresh cancelled; saved settings unchanged.')
+                self.message('Retrieving parameter names. Your saved values will be retained.')
+                self.launch_task(action,completed,job=True)
+            else:self.open_saved_settings(config,alias)
+        except Exception as error:self.fail(str(error))
+
+    def open_saved_settings(self,config,alias,warning=''):
+        try:
+            from .configuration_gui import ConfigurationDialog
+            store=LibraryStore(self.database);row=store.active_location(config)
+            dialog=ConfigurationDialog(store,row,self);dialog.set_saved_configuration(config);dialog.alias.setText(alias)
+            if warning:dialog.status.setText('Saved values retained. Automatic parameter names: '+warning)
+            dialog.exec()
             if dialog.research_configuration_id:self.select_research_configuration(dialog.research_configuration_id)
             else:self.refresh_presets()
         except Exception as error:self.fail(str(error))

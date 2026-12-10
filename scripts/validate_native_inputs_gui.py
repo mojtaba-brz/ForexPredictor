@@ -5,6 +5,7 @@ Closes the settings editor without saving. This is native UI automation evidence
 not human user acceptance or validation of arbitrary indicator compatibility.
 """
 import argparse
+from dataclasses import replace
 import json
 import os
 from pathlib import Path, PureWindowsPath
@@ -17,11 +18,13 @@ from PySide6.QtWidgets import QApplication, QTreeWidgetItemIterator, QPushButton
 from indicator_lab.configuration_gui import ConfigurationDialog
 from indicator_lab.gui import MainWindow
 from indicator_lab.library import LibraryStore
+from indicator_lab.configurations import TypedParameter
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--legacy-saved', action='store_true', help='Stage old numbered settings with edited values, then use Edit settings')
     args = parser.parse_args()
     if os.environ.get('QT_QPA_PLATFORM', 'windows') != 'windows':
         raise RuntimeError('This acceptance check requires native Windows Qt')
@@ -64,6 +67,19 @@ def main():
         assert not store.configuration_aliases(entry['definition_id'])
         root = Path(page.terminal['data_path']) / 'MQL5/Indicators'
         assert not root.joinpath(*expected.with_suffix('.mq5').parts).exists()
+        legacy=None
+        if args.legacy_saved:
+            from indicator_lab.default_setup import discover_defaults_automatically
+            probe=discover_defaults_automatically(store,entry,page.terminal['executable'],Path(page.terminal['data_path']),'EURUSD_o','H1')
+            if probe['configuration'] is None:raise RuntimeError(str(probe['status']))
+            factory=probe['configuration']
+            values=tuple(TypedParameter(p.mql_type,True if i==0 else 2.5 if i==12 else p.value,f'Input {i+1}')
+                         for i,p in enumerate(factory.parameters))
+            legacy=replace(factory,parameters=values)
+            store.save_configuration(legacy,'Legacy edited settings')
+            page.refresh_presets()
+            assert page.configuration.currentData()==legacy.configuration_id
+            assert not store.input_metadata_aliases(entry['definition_id'])
         iterator = QTreeWidgetItemIterator(library.tree)
         while iterator.value() and iterator.value().data(0, Qt.UserRole) != entry['location_id']:
             iterator += 1
@@ -79,15 +95,23 @@ def main():
                 names = [dialog.table.item(i, 1).text() for i in range(dialog.table.rowCount())]
                 assert len(names) == 15 and names[0] == 'InpFlag' and names[-1] == 'InpEnum', names
                 assert dialog.table.isColumnHidden(0) and dialog.table.isColumnHidden(2)
-                assert dialog.current_configuration().parameters[12].value == 1.
+                assert dialog.current_configuration().parameters[12].value == (2.5 if legacy else 1.)
+                if legacy:
+                    assert dialog.current_configuration().parameters[0].value is True
+                    assert dialog.metadata.parameters[0].default is False
+                    assert dialog.metadata.parameters[12].default == 1.
                 assert not dialog.advanced.isExpanded()
                 assert 'SHA-256' not in dialog.status.text()
                 assert not any(c.isVisible() for c in dialog.findChildren(QPushButton)
                                if c.text() in ('Import preset...', 'Load input profile...', 'Load inputs from bundle...'))
-                assert dialog.alias.text() == 'ReferenceTyped default settings'
+                assert dialog.alias.text() == ('Legacy edited settings' if legacy else 'ReferenceTyped default settings')
                 result.update(names=names, metadata=dialog.metadata.to_dict(),
                               screenshot=str(args.output / 'named-editor.png'))
                 assert dialog.grab().save(result['screenshot'])
+                if legacy:
+                    result['saved_values_retained']=True
+                    dialog.table.scrollToItem(dialog.table.item(12,3));app.processEvents()
+                    assert dialog.grab().save(str(args.output/'edited-values.png'))
                 observed.append(True)
             except Exception as error:
                 result['error'] = str(error)
@@ -97,10 +121,14 @@ def main():
                 dialog.reject()
         timer.timeout.connect(inspect)
         timer.start(50)
-        QTest.mouseClick(library.start, Qt.LeftButton)
+        if legacy:
+            window.tabs.setCurrentIndex(0);app.processEvents()
+            QTest.mouseClick(page.edit_button,Qt.LeftButton)
+        else:QTest.mouseClick(library.start, Qt.LeftButton)
         wait(lambda: bool(observed), 45)
         assert observed == [True], result.get('error', page.status.text())
-        assert not store.configuration_aliases(entry['definition_id'])
+        if legacy:assert store.load_configuration('Legacy edited settings')==legacy
+        else:assert not store.configuration_aliases(entry['definition_id'])
         assert store.input_metadata_aliases(entry['definition_id'])
         result['passed'] = True
     finally:

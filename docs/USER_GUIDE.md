@@ -22,6 +22,12 @@ explicitly not real names. Native enum labels/groups and arbitrary indicators
 are not guaranteed. See [verified cases](VALIDATION.md) and [the metadata
 contract](adr/0012-native-input-preset-metadata.md).
 
+Old saved configurations with numbered inputs refresh their names automatically
+when you click **Edit settings** while connected. The app reads factory metadata
+separately and retains your edited values. Later openings reuse the cached names.
+If retrieval is unavailable, you can still review the saved values with the
+displayed explanation. A cancelled refresh leaves the saved settings unchanged.
+
 ## Set discovery CPU and memory limits
 
 In **Discovery batches > New discovery batch**, expand **CPU execution and worker

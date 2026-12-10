@@ -5,10 +5,14 @@
 - PR #5 merged as 574cd3d after fresh passing CI; its tied-clock history defect
   is fixed. Native preset export now retrieves real names/defaults automatically
   for three documented cases, preserving source/profile fallbacks.
+- PR #6 merged as 2290db7 after fresh passing CI and 506 local tests. Legacy
+  numbered saved settings now refresh names on Edit settings while retaining
+  edited values; the native edited boolean/numeric case and 511 local tests pass.
+  Fresh CI on that separate follow-up remains required before integration.
 - Broaden native names to more indicator families/builds/locales; native human
   labels, groups and enum choices remain unavailable through preset export.
-  Existing legacy unnamed saved configurations may need defaults reread to
-  populate their metadata; automate that without replacing edited values.
+  Partial/conflicting manual metadata and calculation graphs require separate
+  explicit handling; do not flatten graphs or replace accepted constraints.
 - Complete guided workflow interactive acceptance and application-wide Windows
   screen/scaling checks, followed by native extraction/recovery acceptance.
 - Reconcile older ledger entries with current implementations, investigate
