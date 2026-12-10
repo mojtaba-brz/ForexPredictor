@@ -131,10 +131,11 @@ class BufferWizard(QDialog):
     def save_and_continue(self):
         if self.busy() or (self.preview_worker and self.preview_worker.isRunning()):
             raise ValueError('Finish or cancel the current output operation first')
-        self.profile()
+        profile=self.profile()
         from PySide6.QtWidgets import QMessageBox
         if QMessageBox.question(self,'Confirm output settings',
-            'Check that the chosen output roles, missing-value conventions, plot shifts and availability delays are correct. A readable output does not establish its meaning or timing. Continue with the displayed settings?')!=QMessageBox.Yes:return
+            'Selected outputs: '+', '.join(str(b.index) for b in profile.buffers)+'. By default, output meaning is unknown, no custom missing-value codes are declared, and shift/delay are zero. Use Advanced for exceptions. Confirm these declarations before continuing; readability alone does not establish timing.')!=QMessageBox.Yes:return
+        if self.alias.text()=='Outputs '+profile.configuration_id[:12]:self.alias.setText('Outputs '+profile.profile_id[:12])
         self.research_profile_id=self.save_profile()
         self.accept()
 
@@ -166,7 +167,7 @@ class BufferWizard(QDialog):
         if self.busy():return
         configuration,data,symbol,timeframe,start,stop=self.values()
         indices=tuple(int(i.strip()) for i in self.indices.text().split(','))
-        if not resume:self.report_path=Path('data/probes')/(uuid.uuid4().hex+'.json')
+        if not resume:self.report_path=self.store.path.parent/'probes'/(uuid.uuid4().hex+'.json')
         if self.report_path is None:raise ValueError('No previous probe to observe')
         if not resume:
             self.invalidate_preview()
@@ -193,7 +194,7 @@ class BufferWizard(QDialog):
         row=self.table.rowCount();self.table.insertRow(row)
         item=QTableWidgetItem(str(index));item.setData(Qt.UserRole,index);item.setFlags(item.flags()|Qt.ItemIsUserCheckable)
         item.setFlags(item.flags()&~Qt.ItemIsEditable)
-        item.setCheckState(Qt.Checked if observation and observation.get('state')=='readable' else Qt.Unchecked);self.table.setItem(row,0,item)
+        item.setCheckState(Qt.Checked if observation and observation.get('state')=='readable' and not observation.get('all_missing',False) else Qt.Unchecked);self.table.setItem(row,0,item)
         self.table.setItem(row,1,QTableWidgetItem(observation.get('state','unprobed') if observation else 'unprobed'))
         self.table.setItem(row,2,QTableWidgetItem('Buffer '+str(index)))
         roles=QComboBox();roles.addItems(sorted(ROLES));roles.setCurrentText('unknown_numeric');self.table.setCellWidget(row,3,roles)
