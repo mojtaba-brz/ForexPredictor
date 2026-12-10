@@ -25,13 +25,15 @@ def test_research_workspace_archive_preserves_files_and_newer_exposure(bundle,tm
         db.execute('CREATE TABLE results(value INTEGER)')
         db.execute('INSERT INTO results VALUES(42)');db.commit()
         archive=tmp_path/'backup.zip';report=export_workspace(root,archive,declaration=DECLARATION)
-        assert report['files']==3
+        assert report['files']==6 and report['referenced_sources']==1
+        assert report['unresolved_sources']==0
     store.release(key,declaration='Consumed after backup')
     store.observe(data,'newer inspection')
     target=tmp_path/'restored'
     restored=restore_workspace(archive,target,active_ledger=store.path,declaration=DECLARATION)
     assert not restored['runnable_plans_restored'] and not restored['active_workspace_replaced']
     assert (target/'data/results/result.parquet').read_bytes()==b'fixture result'
+    assert load_bundle(target/'data/recovered_sources'/data.dataset_id).dataset_id==data.dataset_id
     with closing(sqlite3.connect(target/'data/research_audit.sqlite3')) as db:
         assert db.execute('SELECT value FROM results').fetchone()==(42,)
     recovered=ValidationStore(target/'data'/LEDGER)
@@ -124,3 +126,16 @@ def test_completed_final_result_can_be_reopened_without_reevaluation(bundle,tmp_
     loaded=load_frozen_result(recovered,key)
     for name in frames:pd.testing.assert_frame_equal(loaded[name],frames[name])
     with pytest.raises(ValueError,match='once'):recovered.open_final(key)
+
+
+def test_clean_recovery_and_additional_selected_external_bundle(bundle,tmp_path):
+    root=tmp_path/'data';root.mkdir();store=ValidationStore(root/LEDGER)
+    data=load_bundle(bundle);store.observe(data)
+    archive=tmp_path/'backup.zip';target=tmp_path/'restored'
+    report=export_workspace(root,archive,declaration=DECLARATION,additional_bundles=(bundle,tmp_path/'missing'))
+    assert report['referenced_sources']==1 and report['unresolved_sources']==1
+    restored=restore_workspace(archive,target,active_ledger=None,declaration=DECLARATION)
+    assert restored['unresolved_sources']==1
+    assert load_bundle(target/'data/recovered_sources'/data.dataset_id).dataset_id==data.dataset_id
+    with ValidationStore(target/'data'/LEDGER).transaction() as db:
+        assert db.execute('SELECT COUNT(*) FROM exposure').fetchone()[0]==1
