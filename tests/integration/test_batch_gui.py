@@ -26,3 +26,37 @@ def test_gui_discovery_batch_plan_run_cache_and_reload(bundle,tmp_path,with_rule
   page.refresh();assert page.jobs_table.rowCount()==2
  finally:
   window.close();app.processEvents()
+
+
+def test_old_discovery_batch_history_and_workflow_handoff(tmp_path,monkeypatch):
+ app=QApplication.instance() or QApplication([]);window=MainWindow(library_database=tmp_path/'library.sqlite3')
+ page=window.batch
+ try:
+  # Metadata-only test records: no scientific jobs are executed.
+  old='a'*32
+  with page.store.db() as db:
+   db.execute('INSERT INTO batches VALUES(?,?,?,?,?)',(old,'2026-01-01','completed','{}',None))
+   db.executemany('INSERT INTO batches VALUES(?,?,?,?,?)',[
+    (f'{i:032x}','2026-12-10','failed','{}',None) for i in range(101)])
+  def forbidden(*args,**kwargs):raise AssertionError('Do not load truncated full definitions')
+  monkeypatch.setattr(page.store,'recent',forbidden)
+  page.refresh()
+  assert page.saved.count()==100 and page.history_count.text()=='102 batches | 1/2'
+  page.history_next.click()
+  assert page.saved.count()==2 and page.history_page==1
+  page.saved.setCurrentIndex(page.saved.findData(old))
+  page.refresh()
+  assert page.batch_id==old and page.history_page==1
+  page.history_search.setText('failed');page.search_history()
+  assert page.saved.findData(old)==-1 and page.batch_id!=old
+  window.open_workflow_discovery(old);app.processEvents()
+  assert page.batch_id==old and page.history_query=='' and page.history_page==1
+  page.history_search.setText('absent');page.search_history()
+  assert page.batch_id is None and not page.run_button.isEnabled()
+  page.history_search.setText(old);page.search_history()
+  assert page.batch_id==old
+  page.history_search.setText('completed');page.search_history()
+  with page.store.db() as db:db.execute("UPDATE batches SET status='failed' WHERE id=?",(old,))
+  page.refresh()
+  assert page.batch_id==old and page.history_query==''
+ finally:window.close();app.processEvents()
