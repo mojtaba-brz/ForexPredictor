@@ -181,6 +181,20 @@ Test environment: CPython 3.10 x64. Dependencies are pinned in
 pyproject.toml; the complete tested environment is in requirements-tested.txt.
 This is a development setup, not an installer or packaged release.
 
+A local portable Windows test build can be created from the pinned 64-bit
+Python 3.10.0 environment:
+
+~~~powershell
+.\.venv\Scripts\python.exe scripts\build_portable_windows.py build artifacts\portable-test
+.\.venv\Scripts\python.exe scripts\build_portable_windows.py verify artifacts\portable-test
+.\.venv\Scripts\python.exe scripts\build_portable_windows.py archive artifacts\portable-test --output artifacts\portable-test.zip
+~~~
+
+The ZIP excludes research data and logs. Extract it to a writable folder and
+open `Open Indicator Lab.cmd`.
+The portable folder does not yet prepare the MT5 worker itself; use an already
+running lab worker. Clean-machine installation remains unverified.
+
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install pip==25.3

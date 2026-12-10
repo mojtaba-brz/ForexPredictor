@@ -2,6 +2,10 @@
 
 ## Final acceptance priorities (2026-12-10)
 
+- Windows portable test builds start and run synthetic analysis from their own
+  runtime after relocation. Complete automatic worker preparation from the
+  portable folder and verify installation on a clean machine.
+
 - Historical FX scenarios use point-in-time quotes and bounded MT5 retrieval.
   Verify native source-clock alignment before enabling MT5 ticks for existing
   worker datasets; extend retrieval beyond the current one-year/100000-valuation cap.
