@@ -112,3 +112,25 @@ def discover_defaults_automatically(store, entry, executable, data, symbol, time
         if (terminal_mailbox(data) / "request.csv").exists():
             return {**result, "attempts": attempts}
     return {**result, "attempts": attempts}
+
+
+def observed_input_metadata(store, configuration):
+    """Reuse an unambiguous exact matching known schema, or retain observed types.
+
+    The MT5 response has ordered types/values, not human-readable input names,
+    enum labels or permitted ranges. Do not fabricate those fields.
+    """
+    from .input_metadata import InputMetadata, ParameterSpec
+    matches = {}
+    actual = [(p.mql_type, p.value) for p in configuration.parameters]
+    for row in store.input_metadata_aliases(configuration.definition.definition_id):
+        metadata = InputMetadata.from_dict(row["document"])
+        declared = [(p.mql_type, p.default) for p in metadata.parameters]
+        if declared == actual:
+            matches[metadata.metadata_id] = metadata
+    if len(matches) == 1:
+        return next(iter(matches.values()))
+    return InputMetadata(configuration.definition,
+        tuple(ParameterSpec(p.name or f"Input {i + 1}", p.mql_type, p.value)
+              for i, p in enumerate(configuration.parameters)),
+        "Ordered default input values and types returned by MT5; names and enum meanings not inferred.")
