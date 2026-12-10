@@ -210,11 +210,14 @@ class DataPage(QWidget):
         except Exception as error:self.fail(str(error))
 
     def load_profiles(self):
-        self.profile.clear();key=self.configuration.currentData()
+        previous=self.profile.currentData();key=self.configuration.currentData();self.profile.clear()
         if key:
             for item in LibraryStore(self.database).research_definitions('buffers',key):self.profile.addItem(item['alias'],item['document'])
         self.profile.addItem('Find outputs automatically (recommended)',None)
         self.profile.addItem('Manual indices (advanced)','manual')
+        if isinstance(previous,dict) and previous.get('configuration_id')==key:
+            index=self.profile.findData(previous)
+            if index>=0:self.profile.setCurrentIndex(index)
         self.indices.setVisible(self.profile.currentData()=='manual')
         self.run_button.setEnabled(self.terminal is not None and bool(key) and not self.busy())
 
@@ -224,7 +227,8 @@ class DataPage(QWidget):
             from .configuration_gui import ConfigurationDialog
             store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());row=store.active_location(config)
             dialog=ConfigurationDialog(store,row,self);dialog.set_configuration(config);dialog.alias.setText(self.configuration.currentText());dialog.exec()
-            self.refresh_presets()
+            if dialog.research_configuration_id:self.select_research_configuration(dialog.research_configuration_id)
+            else:self.refresh_presets()
         except Exception as error:self.fail(str(error))
 
     def read_default_inputs(self,entry):
@@ -259,7 +263,7 @@ class DataPage(QWidget):
             self.fail('The selected configuration is unavailable for this terminal. Connect to its terminal and enable its current EX5.')
             return
         self.configuration.setCurrentIndex(index);self.load_profiles()
-        self.message('Configuration selected. Choose the symbol, timeframe, historical range and a verified buffer profile (or explicitly declare buffer indices), then Extract and open results.')
+        self.message('Configuration selected. Choose the market and history, then Start research. The app guides you through finding outputs when needed.')
         if not self.terminal:self.message('Configuration selected. Connect to its MT5 terminal before extraction.')
 
     def start_research(self):
