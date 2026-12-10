@@ -25,7 +25,7 @@ _ENUMS = {
 }
 _TOKEN = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 _DECL = re.compile(
-    r'\b(?:input|sinput)\s*(?:\(\s*name\s*=\s*("(?:\\.|[^"\\])*")\s*\))?'
+    r'^\s*(?:input|sinput)\s*(?:\(\s*name\s*=\s*("(?:\\.|[^"\\])*")\s*\))?'
     r'\s+([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*=\s*'
     r'("(?:\\.|[^"\\])*"|[^;"]+)\s*;', re.MULTILINE)
 
