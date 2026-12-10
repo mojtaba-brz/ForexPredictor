@@ -42,7 +42,7 @@ class FXWorker(QThread):
         super().__init__(parent);self.values=(terminal,dataset,from_currency,to_currency,symbol)
     def run(self):
         from .profitability_contracts import read_fx_subprocess
-        from .fx_rates import mt5_ticks_for_dataset
+        from .fx_rates import ValuationQuoteCollector
         terminal,dataset,from_currency,to_currency,chosen=self.values
         try:
             if dataset.manifest.get('provenance',{}).get('utc_mapping_verified') is not True:
@@ -53,18 +53,34 @@ class FXWorker(QThread):
             symbol=chosen or matches[0]
             start=max(1,int(dataset.bars.bar_open_timestamp.iloc[0])-86400);end=int(dataset.bars.decision_timestamp.iloc[-1])
             if end-start>366*86400:raise ValueError('Historical FX retrieval supports at most one year per request')
-            chunks=[];cursor=start;snapshot=None
+            manifest=dataset.manifest
+            collector=None;cursor=start;snapshot=None
             while cursor<end:
                 if self.isInterruptionRequested():raise RuntimeError('Historical FX loading cancelled')
                 stop=min(end,cursor+86400)
-                part=read_fx_subprocess(terminal['executable'],terminal['data_path'],symbol=symbol,start=cursor,end=stop)
+                while True:
+                    try:
+                        part=read_fx_subprocess(terminal['executable'],terminal['data_path'],symbol=symbol,start=cursor,end=stop)
+                        break
+                    except ValueError as error:
+                        if 'FX tick result exceeds 100000 ticks' not in str(error) or stop-cursor<=1:raise
+                        stop=cursor+(stop-cursor)//2
+                    if self.isInterruptionRequested():raise RuntimeError('Historical FX loading cancelled')
+                if self.isInterruptionRequested():raise RuntimeError('Historical FX loading cancelled')
+                if part.get('symbol')!=symbol:raise ValueError('FX symbol identity changed during retrieval')
                 if {part['base_currency'],part['quote_currency']}!={from_currency,to_currency}:raise ValueError('FX symbol metadata no longer matches the declared currencies')
                 if snapshot is not None and (part['base_currency'],part['quote_currency'])!=(snapshot['base_currency'],snapshot['quote_currency']):raise ValueError('FX symbol metadata changed during retrieval')
-                snapshot=part;chunks.extend(part['ticks']);cursor=stop
-                if len(chunks)>100000:raise ValueError('FX tick history exceeds 100000 ticks; use a shorter interval')
-            if not chunks:raise ValueError('No historical FX ticks were returned for this interval')
-            snapshot['ticks']=pd.DataFrame(chunks).drop_duplicates().sort_values('time',kind='stable').reset_index(drop=True)
-            self.completed.emit(mt5_ticks_for_dataset(snapshot,dataset,max_age_seconds=86400))
+                if collector is None:
+                    collector=ValuationQuoteCollector(pd.concat([dataset.bars.bar_open_timestamp,dataset.bars.decision_timestamp]),
+                        base_currency=part['base_currency'],quote_currency=part['quote_currency'],source_id=manifest['source_id']+':'+symbol,
+                        clock_semantics=manifest['clock_semantics'],max_age_seconds=86400)
+                snapshot=part
+                ticks=pd.DataFrame(part['ticks'])
+                if len(ticks) and ('time' not in ticks or not ticks.time.between(cursor,stop).all()):
+                    raise ValueError('FX tick result lies outside its requested interval')
+                collector.add(stop,ticks)
+                cursor=stop
+            self.completed.emit(collector.finish())
         except Exception as error:self.failed.emit(str(error))
 
 

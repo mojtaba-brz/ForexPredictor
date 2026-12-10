@@ -102,6 +102,44 @@ def quotes_from_ticks(ticks, *, base_currency, quote_currency, source_id, clock_
                     source_id,clock_semantics,max_age_seconds)
 
 
+class ValuationQuoteCollector:
+    """Keep the most recent available quote for each declared valuation time."""
+    def __init__(self, timestamps, *, base_currency, quote_currency, source_id, clock_semantics, max_age_seconds):
+        self.targets=sorted(set(int(value) for value in timestamps))
+        if not self.targets or len(self.targets)>100000:
+            raise ValueError('Historical FX requires 1-100000 distinct valuation times')
+        self.base_currency=base_currency;self.quote_currency=quote_currency
+        self.source_id=source_id;self.clock_semantics=clock_semantics;self.max_age_seconds=max_age_seconds
+        self.next_target=0;self.carry=None;self.selected={};self.missing=False;self.previous_stop=None
+
+    def add(self, stop, ticks):
+        if type(stop) is not int or (self.previous_stop is not None and stop<=self.previous_stop):
+            raise ValueError('FX chunk endpoints must be strictly increasing')
+        rows={}
+        if self.carry is not None:rows[self.carry[0]]=self.carry
+        if len(ticks):
+            quotes=quotes_from_ticks(ticks,base_currency=self.base_currency,quote_currency=self.quote_currency,
+                source_id=self.source_id,clock_semantics=self.clock_semantics,max_age_seconds=self.max_age_seconds)
+            if quotes.timestamps[-1]>stop+1:raise ValueError('FX chunk contains a tick after its endpoint')
+            for row in zip(quotes.timestamps,quotes.bid,quotes.ask):rows[row[0]]=row
+        ordered=sorted(rows.values());times=[row[0] for row in ordered]
+        while self.next_target<len(self.targets) and self.targets[self.next_target]<=stop:
+            target=self.targets[self.next_target];index=bisect_right(times,target)-1
+            if index<0 or target-times[index]>self.max_age_seconds:self.missing=True
+            else:self.selected[times[index]]=ordered[index]
+            self.next_target+=1
+        if ordered:self.carry=ordered[-1]
+        self.previous_stop=stop
+
+    def finish(self):
+        if self.next_target!=len(self.targets) or self.missing or not self.selected:
+            raise ValueError('Historical FX quotes do not cover all valuation times')
+        rows=sorted(self.selected.values())
+        return FXQuotes(self.base_currency,self.quote_currency,tuple(row[0] for row in rows),
+                        tuple(row[1] for row in rows),tuple(row[2] for row in rows),
+                        self.source_id,self.clock_semantics,self.max_age_seconds)
+
+
 def matching_symbols(symbols, from_currency, to_currency):
     """Return exact broker symbols whose reported currencies form the pair."""
     if not from_currency or not to_currency or from_currency==to_currency:

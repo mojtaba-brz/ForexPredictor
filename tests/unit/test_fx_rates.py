@@ -1,7 +1,7 @@
 import pytest
 import pandas as pd
 from dataclasses import asdict
-from indicator_lab.fx_rates import FXQuotes,quotes_from_ticks,matching_symbols,mt5_ticks_to_quotes,mt5_ticks_for_dataset
+from indicator_lab.fx_rates import FXQuotes,quotes_from_ticks,matching_symbols,mt5_ticks_to_quotes,mt5_ticks_for_dataset,ValuationQuoteCollector
 from types import SimpleNamespace
 
 
@@ -43,6 +43,41 @@ def test_tick_adapter_rejects_incomplete_quote_before_aggregation():
     ticks=pd.DataFrame({'time':[100,100],'bid':[1.,None],'ask':[None,1.1]})
     with pytest.raises(ValueError,match='valid bid and ask'):
         quotes_from_ticks(ticks,base_currency='EUR',quote_currency='USD',source_id='s',clock_semantics='clock',max_age_seconds=10)
+
+
+def test_streaming_quotes_match_full_history_at_valuation_times():
+    ticks=pd.DataFrame({'time':[95,99,100,100,102,105,109],
+                        'bid':[1.,1.1,1.2,1.3,1.4,1.5,1.6],
+                        'ask':[1.01,1.11,1.21,1.31,1.41,1.51,1.61]})
+    kwargs=dict(base_currency='EUR',quote_currency='USD',source_id='s',clock_semantics='clock',max_age_seconds=10)
+    full=quotes_from_ticks(ticks,**kwargs)
+    collector=ValuationQuoteCollector([100,101,103,106,110],**kwargs)
+    collector.add(100,ticks[ticks.time<=100]);collector.add(105,ticks[ticks.time.between(100,105)]);collector.add(110,ticks[ticks.time.between(105,110)])
+    sampled=collector.finish()
+    for timestamp in (100,101,103,106,110):
+        for amount in (-1,1):assert sampled.rate(timestamp,'EUR','USD',amount)==full.rate(timestamp,'EUR','USD',amount)
+    assert len(sampled.timestamps)<len(full.timestamps)
+
+
+def test_streaming_rejects_missing_stale_and_future_ticks():
+    kwargs=dict(base_currency='EUR',quote_currency='USD',source_id='s',clock_semantics='clock',max_age_seconds=2)
+    collector=ValuationQuoteCollector([100,104],**kwargs)
+    collector.add(100,pd.DataFrame({'time':[99],'bid':[1.],'ask':[1.1]}))
+    collector.add(104,pd.DataFrame())
+    with pytest.raises(ValueError,match='cover'):collector.finish()
+    collector=ValuationQuoteCollector([100],**kwargs)
+    with pytest.raises(ValueError,match='after its endpoint'):
+        collector.add(100,pd.DataFrame({'time':[101],'bid':[1.],'ask':[1.1]}))
+
+
+def test_streaming_retains_only_valuation_quotes_over_tick_budget():
+    kwargs=dict(base_currency='EUR',quote_currency='USD',source_id='s',clock_semantics='clock',max_age_seconds=10)
+    collector=ValuationQuoteCollector([40001,80001,120001],**kwargs)
+    for first in (1,40001,80001):
+        times=range(first,first+40000)
+        collector.add(first+40000,pd.DataFrame({'time':times,'bid':1.,'ask':1.1}))
+    result=collector.finish()
+    assert result.timestamps==(40001,80001,120001)
 
 
 def test_pair_discovery_uses_reported_currencies():
