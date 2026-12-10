@@ -71,6 +71,15 @@ def parser() -> argparse.ArgumentParser:
     protection_import=protection_actions.add_parser('import');protection_import.add_argument('source',type=Path)
     protection_import.add_argument('--declaration',required=True,
         help='Confirm latest known exposure history and that all archived reservations become consumed, not runnable')
+    workspace=commands.add_parser('workspace-backup',help='archive and restore retained research data into a new inactive directory')
+    workspace_actions=workspace.add_subparsers(dest='workspace_action',required=True)
+    workspace_export=workspace_actions.add_parser('export')
+    workspace_export.add_argument('output',type=Path);workspace_export.add_argument('--data-root',type=Path,default=Path('data'))
+    workspace_export.add_argument('--declaration',required=True,help='Confirm all workspace writers have stopped')
+    workspace_import=workspace_actions.add_parser('restore')
+    workspace_import.add_argument('source',type=Path);workspace_import.add_argument('destination',type=Path)
+    workspace_import.add_argument('--active-ledger',type=Path,required=True)
+    workspace_import.add_argument('--declaration',required=True,help='Confirm latest exposure history and consumed archived reservations')
     profile_import = config_commands.add_parser("from-profile")
     profile_import.add_argument("location_id")
     profile_import.add_argument("profile", type=Path)
@@ -199,6 +208,12 @@ def main(argv: list[str] | None = None) -> int:
             ledger=args.ledger or default_locks()
             result=(export_protection(ledger,args.output) if args.protection_action=='export' else
                     import_protection(ledger,args.source,declaration=args.declaration))
+            print(json.dumps(result,indent=2,ensure_ascii=False))
+        elif args.command == 'workspace-backup':
+            from .workspace_backup import export_workspace,restore_workspace
+            result=(export_workspace(args.data_root,args.output,declaration=args.declaration)
+                    if args.workspace_action=='export' else restore_workspace(args.source,args.destination,
+                    active_ledger=args.active_ledger,declaration=args.declaration))
             print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'probe-buffers':
             from .probing import probe_buffers
