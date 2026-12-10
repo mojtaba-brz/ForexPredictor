@@ -1,5 +1,14 @@
 # Validation evidence
 
+## Native/statistical/batch acceptance checkpoint — 2026-12-10
+
+Seven isolated native compilations and exact-chart recovery pass. Two 500-trial
+null studies retain finite-sample coverage limitations despite independent
+arithmetic checks. A 120-job actual 20,000-bar workload completes in 52.273s
+serially / 30.585s with two bounded workers, with exactly equal frames and raw
+bytes preserved. Full strict regression: 532 passed in 185.27s, no warnings.
+See [detailed evidence and limitations](NATIVE_STATISTICAL_ACCEPTANCE.md).
+
 ## Ordinary-reference numerical investigation — 2026-12-10
 
 The frozen-logistic raw/conditional-binary case has six exactly equal baseline

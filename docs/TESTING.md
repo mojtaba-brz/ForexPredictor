@@ -1,5 +1,14 @@
 # Test and reproduction instructions
 
+## Native/statistical/batch checkpoint
+
+Full local strict suite: 532 passed in 185.27s, exit 0, no warnings
+(`artifacts/pytest-native-coverage-full.xml`). Fresh isolated MetaEditor
+compilation and exact-chart recovery passed. Coverage-reference checks and the
+larger actual scientific benchmark passed; coverage itself remains approximate.
+Commands, exact scope and limitations are in NATIVE_STATISTICAL_ACCEPTANCE.md.
+The Windows CI gate now treats RuntimeWarning as error.
+
 ## Ordinary-reference precision regression
 
 Run `scripts/validate_reference_precision.py --output artifacts/reference-precision-NEW`

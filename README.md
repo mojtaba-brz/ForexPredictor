@@ -3,6 +3,9 @@
 For individual research, connect on **Data & MT5**, select an indicator under
 **Indicators** and click **Start research**. Supported indicators load named
 settings automatically; review values, save and continue to output discovery.
+For the verified Waddah binary, output names and timing populate automatically;
+click a row to preview it, then **Save outputs and continue**. The app extracts
+the selected outputs together and opens the research results.
 Configuration imports are optional advanced tools. Compiled-only native input
 names are verified for the documented cases on English MT5 build 6380; arbitrary
 EX5 compatibility, profitability and packaged release acceptance remain open.
@@ -19,7 +22,7 @@ execution and worker memory**. Serial remains the default; extraction stays seri
 
 ## Walk-forward model evaluation
 
-Open **Statistical Reliability & Validation > Walk-forward**. Choose expanding or
+Open **Reliability > Walk-forward**. Choose expanding or
 rolling training, initial history, test chunk length, embargo, normalization and
 model settings, then run. Each fold fits only its past training data; labels
 crossing that training cutoff are purged. The test-origin chunks are contiguous
@@ -34,7 +37,7 @@ discovery-fitted model families now support the locked final GUI lifecycle.
 
 ## Locked final validation
 
-Under **Statistical Reliability & Validation > Locked final validation**, choose
+Under **Reliability > Locked final validation**, choose
 an unopened native bundle, set discovery/validation/final boundaries and reserve
 before displaying its final values. Normal research opens then expose only the
 safe prefix. Pin finalists in Comparison, add them to the plan, freeze horizons,
@@ -52,9 +55,9 @@ has not been claimed; the full GUI lifecycle demonstration is explicitly synthet
 
 ## Current reliability workflow
 
-**Statistical Reliability & Validation** estimates probability/lift, mean/median,
+**Reliability > Exploratory reliability** estimates probability/lift, mean/median,
 correlation and matched-baseline uncertainty. After comparing selections, open
-**Comparison > Uncertainty** for conditional gaps and simultaneous forecast
+**Compare > Uncertainty** for conditional gaps and simultaneous forecast
 contrasts. Choose 90/95/99% confidence separately from alpha, HAC lags, block sizes,
 replicates and seed. Tables retain unavailable estimates and reasons; exports
 include full samples, draws, inputs and family definitions.
@@ -64,17 +67,21 @@ finite-sample undercoverage, including 12/100 exclusions of a true zero effect f
 one nominal 95% block interval (Monte Carlo 95% interval 7.0 to 19.8%). Adjustments cover
 only each declared preview, not repeated searches. A single-cohort frozen final
 holdout workflow is now available below. Expanding/rolling walk-forward previews
-are implemented. Dedicated forecast-loss calibration, power/MDE, broader locked
-model/search integration and profitability remain required later work.
+are implemented. Forecast-loss inference, hypothetical HAC-based power/MDE and
+static frozen logistic finalists are implemented with their stated assumptions.
+Wider calibration, broader locked model/search integration and profitability
+remain open. New 500-trial dependence studies and independent numerical references
+are recorded in [current validation](docs/NATIVE_STATISTICAL_ACCEPTANCE.md).
 
 Local desktop research application specified by
 [MT5_Indicator_Research_Lab_Codex_Spec.md](MT5_Indicator_Research_Lab_Codex_Spec.md).
 That document is the primary requirements source. This application never submits
 orders. The existing indicator Git submodule is preserved.
 
-Current scope: Phase 5 batch/workflow implementation, following the foundation,
+Current scope: Phase 5 batch/workflow validation, following the foundation,
 live pilot, library, typed settings, multi-buffer extraction and core reliability.
-Broader Phase 4 validation extensions and Phase 5 scalability remain open.
+The actual 120-job/20,000-bar workload passes serial/parallel identity checks;
+broader Phase 4 acceptance, profitability and packaging remain open.
 See [validation evidence](docs/VALIDATION.md) for actual
 runtime results and remaining acceptance checks.
 Later analysis tabs are labelled as unimplemented; they contain no fabricated results.

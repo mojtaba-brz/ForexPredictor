@@ -27,9 +27,9 @@ supported preset export now retrieves actual names/defaults for Waddah (12),
 ReferenceProfiles (5) and ReferenceTyped (15), with verified cancellation and
 exact observed-value checks. The visible Windows editor flow works without
 schema imports. See ADR 0012 and VALIDATION.md. Broader native acceptance,
-human labels/groups/enums, profitability and packaging remain open. Historical rows below
-need reconciliation against the implemented statistics, campaign and bounded CPU
-worker modules; their older "deferred" entries are not current completion claims.
+human labels/groups/enums, profitability and packaging remain open. Current rows
+below reflect the implemented statistics, campaign and bounded CPU modules;
+older phase-checkpoint narratives remain historical evidence.
 
 Saved-settings follow-up: legacy numbered inputs refresh on Edit settings using
 separately observed factory metadata. Saved edited values remain immutable;
@@ -61,10 +61,10 @@ not human sign-off or completion of profitability/packaging. See TESTING.md.
 | 4 all normalization and binning methods | 3 | Raw/fixed/discovery/rolling/price/ATR/discrete transforms and manual/width/quantile bins implemented; fit only discovery, retain ties/empty/overflow; mutation/GUI tests pass |
 | 5 ten integrated tabs and global comparison UX | 0–7 | Data/library/rules/direction/relationships/horizons/comparison/reliability and locked native final-family paths work; full batch history/profitability and final unified context/desktop acceptance remain |
 | 5 all plots/exports/relationship metrics, horizon/regime/comparison | 3–4 | Phase 3 core implemented: relationship diagnostics, purged logistic preview, regimes and multi-dataset own/common Comparison with references/coverage/pairs/ranks/distributions/heatmaps; Phase 4 previews add CI/p/q; integration across every result context remains |
-| 6 Wilson, HAC, block bootstrap, robust flags, statistical interpretations | 4 | Exploratory single-dataset and matched-comparison previews implemented and reference-tested; null studies show finite-sample undercoverage; wider integration/power remain |
-| 7 Holm/BH/BY, predeclared families, holdout and walk-forward/purging | 4 | Preview corrections plus single-cohort frozen native final families, exposure ledger/prefix guards, one-time opening and finalist correction implemented; expanding/rolling purged walk-forward previews and fold audits also implemented; robust loss inference, locked models/broader cohorts, power/MDE and interrupted recovery remain |
+| 6 Wilson, HAC, block bootstrap, robust flags, statistical interpretations | 4 | Single-dataset, matched-comparison and forecast-loss inference implemented; ordinary-reference precision guards independently verified; two 500-trial null studies and 36 direct Bartlett reference cases retain finite-sample undercoverage limitations; hypothetical HAC power/MDE implemented, not a sample-size guarantee |
+| 7 Holm/BH/BY, predeclared families, holdout and walk-forward/purging | 4 | Single-cohort fixed-rule and static frozen logistic families, common paired forecast-loss inference, exposure/prefix guards and one-time final opening implemented; expanding/rolling purged walk-forward and fold audits tested; broader cohorts/updating-model final plans and full-procedure selection uncertainty remain open |
 | 7 SPA/Reality Check/Romano-Wolf, dependent validation | later validation | Deferred with reference-library/API feasibility review |
-| 7 planned grids/budgets, trial registry, cache/cancel/resume/performance | 5 | One-slot pilot and basic cancel only; full workflow deferred |
+| 7 planned grids/budgets, trial registry, cache/cancel/resume/performance | 5 | Persistent parameter extraction/discovery workflows, coarse/refinement lineage, budgets, deterministic IDs, checked caches, searchable paginated history, cancel/checkpoint/resume and Windows CPU/memory bounds implemented/tested; actual 120-job/20000-bar workload: serial 52.273s, two workers 30.585s, exact frames/raw bytes preserved; broader production-scale acceptance remains |
 | 8 simulation, complete costs/accounting/logs/sensitivity | 6 | Deferred in full; empty profitability tab explicitly labelled |
 | 9 end-user acceptance, install/packaging/export/backup | 7 | Deferred; development setup only |
 | 10 cross-indicator analysis and models | future | Explicit future work; multiple buffers of one indicator remain Phase 2 |

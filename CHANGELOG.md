@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased - native and scientific acceptance checks (2026-12-10)
+
+- Add isolated MetaEditor validation without replacing installed binaries; verify
+  all seven research programs compile with zero errors and warnings on build 6380.
+- Guard recovery by exact executable and worker/chart pairing; verify duplicate
+  refusal, interrupted retries, cancellation and immutable committed replay.
+- Retain two 500-trial dependent-null studies plus independent Bartlett/Wilson/
+  block-index checks, including undercoverage and Monte Carlo uncertainty.
+- Benchmark 120 actual jobs on 20,000 MT5 bars, with exact serial/parallel equality,
+  checked caches, unchanged raw bytes and recorded bounded-worker memory.
+- Treat runtime warnings as CI errors and reconcile outdated Phase 4/5 status rows.
+
 ## Unreleased - ordinary-reference precision guard (2026-12-10)
 
 - Withhold ordinary t-reference intervals/p-values for exactly constant or

@@ -2,6 +2,15 @@
 
 ## Final acceptance priorities (2026-12-10)
 
+- PR #9 merged as faa74b2; automatic exact-binary output setup and histogram
+  previews pass the edited Waddah native GUI workflow. PR #10 merged as 718c41b;
+  the ordinary t precision defect is fixed, with 532 strict regressions passing.
+- Current native compilation/recovery, larger scientific workload and independent
+  coverage arithmetic checks pass. Finite-sample undercoverage remains an explicit
+  limitation, not repaired by tuning. Broader Data Window/compatibility/human
+  acceptance remains open. Next implementation priority is Phase 6 profitability,
+  followed by packaging and final acceptance.
+
 - PR #5 merged as 574cd3d after fresh passing CI; its tied-clock history defect
   is fixed. Native preset export now retrieves real names/defaults automatically
   for three documented cases, preserving source/profile fallbacks.
