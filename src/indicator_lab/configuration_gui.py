@@ -51,7 +51,7 @@ class ConfigurationDialog(QDialog):
         self.advanced=CollapsibleSection('Advanced input definitions and tools',expanded=False)
         self.advanced.body.addLayout(row);self.reload_metadata()
         self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Position", "Input name (manual/unknown)", "MQL type", "Value"])
+        self.table.setHorizontalHeaderLabels(["Position", "Parameter name", "MQL type", "Value"])
         layout.addWidget(self.table, 1)
         manual=QHBoxLayout()
         add=QPushButton("Add input manually");add.clicked.connect(lambda:self.attempt(self.add_manual_input));manual.addWidget(add)
@@ -110,7 +110,7 @@ class ConfigurationDialog(QDialog):
             position = QTableWidgetItem(str(i))
             position.setFlags(position.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(i, 0, position)
-            name=QTableWidgetItem(spec.name if spec else parameter.name)
+            name=QTableWidgetItem((spec.label or spec.name) if spec else (parameter.name or f'Input {i+1}'))
             if spec:name.setFlags(name.flags()&~Qt.ItemIsEditable);name.setToolTip((spec.label or spec.name)+'; '+spec.description+'; '+spec.unit+f'; bounds {spec.minimum} .. {spec.maximum}')
             self.table.setItem(i,1,name)
             types = QComboBox()
@@ -129,7 +129,8 @@ class ConfigurationDialog(QDialog):
                 if index<0:combo.addItem('Unlisted: '+parameter.wire_text(),parameter.value);index=combo.count()-1
                 combo.setCurrentIndex(index);self.table.setCellWidget(i,3,combo)
         self.table.resizeColumnsToContents()
-        self.table.setColumnWidth(3, 300)
+        self.table.setColumnWidth(1,max(280,self.table.columnWidth(1)))
+        self.table.setColumnWidth(3, 240)
         self.status.setText(f"Loaded {len(config.parameters)} ordered inputs. Reset restores these loaded values; Save creates an immutable configuration.")
         if graph:self.status.setText(f'Loaded calculation graph with {len(config.nodes)} node(s). Edit inputs and links with Calculation sources. Save/export preserves the entire graph.')
         if detached:self.status.setText(self.status.text()+' Previous metadata layout differs; choose matching metadata before applying its constraints.')
@@ -179,7 +180,7 @@ class ConfigurationDialog(QDialog):
                 value = float(text)
             else:
                 value = int(text, 16) if text.lower().startswith(("0x", "-0x")) else int(text)
-            parameters.append(TypedParameter(kind, value, self.table.item(i, 1).text()))
+            parameters.append(TypedParameter(kind, value, self.metadata.parameters[i].name if self.metadata else self.table.item(i, 1).text()))
         config=IndicatorConfiguration(self.definition, tuple(parameters))
         if self.metadata and validate_metadata:self.metadata.validate_configuration(config)
         return config
