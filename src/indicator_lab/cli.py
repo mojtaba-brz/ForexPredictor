@@ -64,6 +64,13 @@ def parser() -> argparse.ArgumentParser:
     settings_export=settings_actions.add_parser('export');settings_export.add_argument('output',type=Path)
     settings_import=settings_actions.add_parser('import');settings_import.add_argument('source',type=Path)
     settings_import.add_argument('--indicator-root',type=Path,help='already scanned target library for exact-binary rebinding')
+    protection=commands.add_parser('protection-backup',help='archive research exposure; import protection only, never reopen holdouts')
+    protection.add_argument('--ledger',type=Path,help='research exposure ledger (default: active research ledger)')
+    protection_actions=protection.add_subparsers(dest='protection_action',required=True)
+    protection_export=protection_actions.add_parser('export');protection_export.add_argument('output',type=Path)
+    protection_import=protection_actions.add_parser('import');protection_import.add_argument('source',type=Path)
+    protection_import.add_argument('--declaration',required=True,
+        help='Confirm latest known exposure history and that all archived reservations become consumed, not runnable')
     profile_import = config_commands.add_parser("from-profile")
     profile_import.add_argument("location_id")
     profile_import.add_argument("profile", type=Path)
@@ -185,6 +192,13 @@ def main(argv: list[str] | None = None) -> int:
             store=LibraryStore(args.database)
             result=(export_settings(store,args.output) if args.settings_action=='export' else
                     import_settings(store,args.source,target_root=args.indicator_root))
+            print(json.dumps(result,indent=2,ensure_ascii=False))
+        elif args.command == 'protection-backup':
+            from .protection_backup import export_protection,import_protection
+            from .validation import default_locks
+            ledger=args.ledger or default_locks()
+            result=(export_protection(ledger,args.output) if args.protection_action=='export' else
+                    import_protection(ledger,args.source,declaration=args.declaration))
             print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'probe-buffers':
             from .probing import probe_buffers
