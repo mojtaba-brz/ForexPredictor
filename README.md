@@ -28,9 +28,13 @@ zero-cost gross scenario, choose lots/holding bars and click **Simulate trades**
 The tab shows trade logs, skipped signals, liquidation equity and drawdown;
 exports retain assumptions, inputs and checksums. Current broker contract
 snapshots and user cost scenarios do not establish historical broker fills.
-This first slice supports one position, fixed lots and next-open horizon exits.
-SL/TP, broker rollover swaps, other position policies, robust profitability
-inference and final out-of-sample acceptance are still being implemented.
+Expand **Exits, position sizing and rollover policies** for bar-close exits,
+SL/TP, explicit intrabar ambiguity, reversals, independent events, notional/risk
+sizing and declared calendar financing. Current point-swap rates can populate
+a scenario; verify its source-clock hour and weekday weights. Independent events
+show an event-PnL sum and distribution, not compounded portfolio equity.
+Cost sensitivity, historical FX adapters, robust profitability inference and final
+out-of-sample acceptance are still being implemented.
 
 ## Walk-forward model evaluation
 

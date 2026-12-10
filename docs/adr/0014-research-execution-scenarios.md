@@ -37,3 +37,18 @@ engine source resource needed for that hash; no packaged claim is made yet.
 Remaining mandatory work: additional exits/overlap/sizing, broker rollover swaps,
 historical FX/contract adapters, complete metrics/MFE/MAE, cost sensitivity,
 matched benchmarks, robust intervals and frozen out-of-sample profitability.
+
+## Accepted execution-policy follow-up
+
+The v2 loop adds horizon bar-close approximations, SL/TP, first-quote gap fills,
+stop-first/target-first/require-ticks ordering, reversals, independent events,
+equity-notional/nominal-stop-risk sizing and declared calendar rollover weights.
+Unknown intrabar times use explicit bounds: financing debits use the upper bound,
+credits the lower bound. Exact exit-bar excursions remain N/A; known complete-bar
+and assumed-fill bounds are retained. Require-ticks cases withhold outcomes and
+full equity, remain excluded in the trial ledger, and halt dependent portfolio
+simulation. Independent events use initial scenario capital for sizing and never
+produce portfolio equity/drawdown. Exposure uses source-time bounds after warm-up.
+Current point-swap rates may populate an explicit scenario, never an inferred
+historical schedule. Cost sensitivity, robust/OOS inference, justified annualized
+risk and historical conversion remain open follow-ups.

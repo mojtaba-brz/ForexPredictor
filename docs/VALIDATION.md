@@ -1,5 +1,29 @@
 # Validation evidence
 
+## Execution-policy follow-up — 2026-12-10
+
+Full strict suite: 562 passed in 179.58s, exit 0, no warnings. Focused policy
+checks cover both directions and all three same-bar ordering policies, first-
+quote gap stops, bar-close exits, known-path excursions, reversal fees, independent
+event accounting, sizing/future mutation, source-calendar triple/boundary charges,
+adverse unknown-time carry and excluded unresolved scenarios.
+
+Actual guarded Windows workflows passed in 9.328s normally and 9.156s at 150%.
+The retained 500-bar Waddah sample with slope signals exercised 33 reversals and
+20 ambiguous SL/TP bars under the declared stop-first rule. Risk-sized/calendar
+scenario: 330 completed trades; independent scenario: 396 completed events,
+with portfolio equity/drawdown correctly unavailable. Current point-swap metadata
+(mode 1, long -10.84 / short 0.254, triple-day enum 3) was converted into a
+declared scenario. This does not verify historical rates or rollover hour.
+
+The first policy-driver attempt stopped before data load on a thread/UI-state
+race; it now waits for completed visible states. All failed/intermediate records
+are retained. Final chart views were inspected; source bytes and export hashes
+remain verified. See docs/evidence/execution-policies.json. Human final acceptance,
+tick fills, actual historical broker charges and market profitability are not
+claimed. Calendar mode and current-swap units were checked against the
+[official swap definitions](https://www.mql5.com/en/book/automation/symbols/symbols_swaps).
+
 ## First profitability execution slice — 2026-12-10
 
 Hand calculations verify long ask/short bid fills, spread once, adverse slippage

@@ -1,5 +1,18 @@
 # Test and reproduction instructions
 
+## Execution-policy gate
+
+Full strict regression: **562 passed in 179.58s**, exit 0, no warnings
+(`artifacts/pytest-execution-policies-final.xml`). Focused 29-case gate passed in
+1.84s before the final excluded-trial check; that check is in the full final gate.
+Native policy acceptance adds `--policies` to validate_profitability_gui.py, using
+the retained native bundle, existing exposure ledger and a fresh output folder.
+Final normal/150% workflows: 9.328s/9.156s. They exercise slope signals, SL/TP,
+reversal, risk sizing, declared rollover, current point-swap scenarios and the
+independent-event view. Source bytes and export checksums remain unchanged/valid.
+Reproduce the exact same-bar/gap/financing references in test_execution_policies.py;
+native sample results do not replace those controlled cases or establish profit.
+
 ## First profitability slice
 
 Final focused engine/contract/GUI/CLI checks: 15 passed in 3.47s, including explicit
