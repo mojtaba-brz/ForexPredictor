@@ -24,6 +24,8 @@ class TargetPolicy:
 def research_targets(bars:pd.DataFrame,horizons:list[int],policy:TargetPolicy=TargetPolicy(),*,cancelled=lambda:False):
     """All price targets; windows count actual future bars, excluding bar t."""
     if not isinstance(policy,TargetPolicy):raise ValueError('An explicit target policy is required')
+    if len(bars)*len(horizons)*16 > 8000000:
+        raise ValueError('Research targets exceed the 8 million cell work budget; reduce the number of bars or horizons')
     required={'open','high','low','close','bar_open_timestamp'}
     if not required.issubset(bars):raise ValueError('Research targets require timestamped OHLC bars')
     result=close_targets(bars,horizons)
@@ -88,6 +90,8 @@ def close_targets(bars: pd.DataFrame, horizons: list[int]) -> pd.DataFrame:
         raise ValueError("horizons must be positive integer bar counts")
     if len(set(horizons)) != len(horizons):
         raise ValueError("duplicate horizons are not allowed")
+    if len(bars)*len(horizons)*4 > 8000000:
+        raise ValueError("Close targets exceed the 8 million cell work budget; reduce the number of bars or horizons")
     close = bars["close"].astype(float)
     valid = np.isfinite(close) & (close != 0)
     result = pd.DataFrame(index=bars.index)
