@@ -146,3 +146,25 @@ def bundled_metadata(configuration, directory=None):
         except (OSError,ValueError,TypeError,KeyError):
             continue
     return next(iter(matches.values())) if len(matches)==1 else None
+
+
+def saved_named_metadata(store, configuration):
+    """Reuse a unique compatible named schema without treating edits as defaults."""
+    matches = {}
+    actual = configuration.parameters
+    for row in store.input_metadata_aliases(configuration.definition.definition_id):
+        metadata = InputMetadata.from_dict(row["document"])
+        if len(metadata.parameters) != len(actual):
+            continue
+        if not any(spec.name != f"Input {i+1}" for i,spec in enumerate(metadata.parameters)):
+            continue
+        if any(p.mql_type != spec.mql_type or
+               p.name not in ("", f"Input {i+1}", f"MQL input {i}", spec.name)
+               for i,(p,spec) in enumerate(zip(actual,metadata.parameters))):
+            continue
+        try:
+            metadata.validate_configuration(configuration)
+        except ValueError:
+            continue
+        matches[metadata.metadata_id] = metadata
+    return next(iter(matches.values())) if len(matches)==1 else None
