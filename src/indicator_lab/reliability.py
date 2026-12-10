@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from .domain import canonical_json,digest
-from .statistics import InferenceSample,ReliabilitySpec,descriptor_plan,analyse_samples
+from .statistics import InferenceSample,ReliabilitySpec,descriptor_plan,analyse_samples,ORDINARY_REFERENCE_POLICY
 from .targets import TargetPolicy,research_targets
 
 
@@ -58,7 +58,7 @@ def prepare_reliability(dataset,horizons,*,buffer_column=None,signals=None,targe
 
 def finish_reliability(dataset,samples,recipe,spec=ReliabilitySpec(),*,cancelled=lambda:False,progress=lambda done,total:None):
     result=analyse_samples(samples,spec,cancelled=cancelled,progress=progress)
-    identity={**recipe,'specification':spec.to_dict(),'sample_ids':[s.sample_id for s in samples]}
+    identity={**recipe,'ordinary_reference_policy':ORDINARY_REFERENCE_POLICY,'specification':spec.to_dict(),'sample_ids':[s.sample_id for s in samples]}
     result['metadata'].update(source=recipe,preview_id=digest(canonical_json(identity)),engine='reliability.v1',
         dataset_manifest=dataset.manifest,data_diagnostics=dataset.diagnostics,
         libraries={name:version(name) for name in ('numpy','pandas','scipy','statsmodels','arch','matplotlib')},

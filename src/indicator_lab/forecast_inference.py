@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .domain import canonical_json,digest
-from .statistics import (ReliabilitySpec,stable_mean,finite,hac_interval,ordinary_paired_reference,
+from .statistics import (ReliabilitySpec,stable_mean,finite,hac_interval,ordinary_paired_reference,ORDINARY_REFERENCE_POLICY,
     adjust_family,complete_informative_blocks)
 from .walk_forward import probability_losses
 
@@ -172,7 +172,7 @@ def analyse_loss_samples(samples,spec=ReliabilitySpec(),*,cancelled=lambda:False
     for row in table.itertuples():ci.loc[ci.trial_id.eq(row.trial_id)&ci.method.str.startswith('HAC'),'adjusted_p']=row.adjusted_p
     supported=ci.groupby('trial_id').low.apply(lambda values:values.notna().any())
     table['trial_status']=['valid' if supported.get(row.trial_id,False) else 'empty' if row.n==0 else 'excluded' for row in table.itertuples()]
-    metadata={'engine':'forecast-loss-inference.v1','specification':spec.to_dict(),'family':family,'bootstrap':bootstrap_meta,
+    metadata={'engine':'forecast-loss-inference.v1','ordinary_reference_policy':ORDINARY_REFERENCE_POLICY,'specification':spec.to_dict(),'family':family,'bootstrap':bootstrap_meta,
         'samples':[{'sample_id':sample.sample_id,**sample.definition} for sample in samples],
         'warnings':['Approximate pointwise intervals require a sufficiently stable loss process; changing fitted models/folds do not establish stationarity.']+
             (['Fewer than 10 expected bootstrap replicates in each confidence tail'] if spec.replicates*(1-spec.confidence)/2<10 else []),
@@ -185,7 +185,7 @@ def analyse_loss_samples(samples,spec=ReliabilitySpec(),*,cancelled=lambda:False
         'limitations':['No guarantee of nominal finite-sample coverage or stationarity; preserve lag/block sensitivity and sufficient support checks',
             'No independent-fold t-test, full-procedure refit bootstrap, globally corrected adaptive search or economic/profitability claim'],
         'libraries':{name:version(name) for name in ['numpy','pandas','scipy','statsmodels','arch']}}
-    metadata['preview_id']=digest(canonical_json({'engine':metadata['engine'],'family':family['family_id'],'samples':[row['sample_id'] for row in plan]}))
+    metadata['preview_id']=digest(canonical_json({'engine':metadata['engine'],'ordinary_reference_policy':ORDINARY_REFERENCE_POLICY,'family':family['family_id'],'samples':[row['sample_id'] for row in plan]}))
     return {'summary':table,'intervals':ci,'draws':pd.concat(frames,ignore_index=True),'influences':pd.DataFrame({'decision_timestamp':first.timestamps,**scores}),
         'samples':pd.concat([sample.to_frame().assign(sample_id=sample.sample_id) for sample in samples],ignore_index=True),'metadata':metadata}
 

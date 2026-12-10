@@ -1,5 +1,35 @@
 # Validation evidence
 
+## Ordinary-reference numerical investigation — 2026-12-10
+
+The frozen-logistic raw/conditional-binary case has six exactly equal baseline
+log losses (0.6931471805599453) and six exactly equal model losses
+(0.20480473784362876). Decimal arithmetic on the exact binary floats confirms
+zero variance of differences. The old scaled NumPy standard deviation was
+1.2161883888976234e-16 solely from mean-rounding; SciPy warned but returned
+p=3.299399839948325e-80 and a nearly zero-width reference interval.
+
+Exact-constancy detection now precedes variance estimation. The existing SciPy
+1.15 ten-epsilon relative-deviation diagnostic for near constancy becomes an
+explicit N/A reason, without suppressing warnings. Nonconstant cases at scales
+1 and 2**(+/-500) agree with independent 100-digit Decimal moments and the
+closed-form two-sided Student t tail at four degrees of freedom within 1e-14
+relative tolerance. Five standalone cases passed with RuntimeWarning treated as
+error; 24 focused tests passed in 6.47s under that same strict warning policy.
+
+This changes ancillary ordinary t references, not primary HAC/bootstrap methods,
+family corrections, observed effect sizes or coverage claims. New results record
+ordinary-t.v2-explicit-precision-guard; preview identities include that policy.
+Completed historical artifacts are retained and are not rewritten. Their old
+degenerate reference entries should not be interpreted as valid significance.
+See docs/evidence/reference-precision.json and scripts/validate_reference_precision.py.
+The installed implementation and [SciPy's paired-test definition](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_rel.html)
+were inspected; this is a numerical diagnostic, not validation of nominal
+finite-sample coverage under dependence.
+Final full strict regression: 532 passed in 192.68s, exit 0, no warnings,
+with RuntimeWarning treated as error. The original warning now has an explicit
+unavailable-reference result rather than a suppressed warning.
+
 ## Guided Waddah workflow — 2026-12-10
 
 Actual native Windows Qt automation passed in 28.687 seconds against the installed

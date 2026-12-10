@@ -17,6 +17,10 @@
   screen/scaling checks, followed by native extraction/recovery acceptance.
 - Reconcile older ledger entries with current implementations, investigate
   statistical warnings/undercoverage, then finish profitability and packaging.
+- The paired-t warning is independently reproduced: identical loss differences
+  produced a fictitious positive NumPy variance. Explicit exact/near-constant
+  guards now retain N/A reasons and versioned reference identities. Coverage
+  simulations and independent broader inference checks remain separate work.
 - Cross-indicator combinations remain explicitly deferred.
 
 ## Desktop usability follow-up

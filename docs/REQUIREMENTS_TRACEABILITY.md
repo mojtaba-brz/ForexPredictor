@@ -1,5 +1,12 @@
 # Requirements and milestone ledger
 
+Numerical-reference follow-up (2026-12-10): reproduced the paired-t precision
+warning with exact binary inputs; independent Decimal variance is zero. Exact
+and precision-limited ordinary t references now remain N/A with explicit reasons
+and a versioned policy. Independent moments and df=4 closed-form probability
+checks pass across large/small scales. Primary dependent inference and the open
+finite-sample undercoverage investigation remain unchanged.
+
 Known-output increment (2026-12-10): exact-binary contracts automatically populate
 Waddah and five reference-family output declarations; edited settings receive
 their own identities. The actual Windows Waddah path retrieves twelve names,
