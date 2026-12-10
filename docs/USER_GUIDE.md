@@ -15,7 +15,10 @@ recovers into a new folder. It does not replace the active workspace. Newer
 exposure history is merged, never overwritten; completed final result files
 are reconnected only when their checksummed family matches. Archived unfinished
 reservations are never reopened. The recovery marker records original and
-recovered source paths. Historical absolute paths, executable workflows and
+recovered source paths and pinned dataset identities. After recovery, select
+**Open selected recovered dataset** to research a recovered bundle using the
+current workspace's exposure ledger. The loader verifies the archived dataset
+identity before recording exposure or displaying values. Historical absolute paths, executable workflows and
 immutable plan definitions are not silently rebound. Review the recovery map
 before reusing files; do not treat independently restored ledgers as proof
 of fresh data.
