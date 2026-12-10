@@ -4,7 +4,7 @@
 
 - Historical FX scenarios use point-in-time quotes and bounded MT5 retrieval.
   Verify native source-clock alignment before enabling MT5 ticks for existing
-  worker datasets; extend retrieval beyond the current one-year/100000-tick cap.
+  worker datasets; extend retrieval beyond the current one-year/100000-valuation cap.
   Add deferred, predeclared quote retrieval after final opening before enabling
   historical FX in frozen profitability validation.
 

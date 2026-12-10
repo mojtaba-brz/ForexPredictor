@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - bounded historical FX retrieval (2026-12-10)
+
+- Stream bounded tick chunks and retain only as-of quotes at required valuation
+  times; automatically shorten intervals that exceed the MT5 tick limit.
+- Reject missing or stale valuation coverage; source-clock verification and
+  final-period deferred retrieval remain required.
+- A two-bar read-only EURUSD_o MT5 trial covered all valuation times with three
+  retained quotes; its UTC verification flag was forced only within the test.
+
 ## Unreleased - historical FX scenarios (2026-12-10)
 
 - Add point-in-time bid/ask conversion, quote-age and clock checks, historical

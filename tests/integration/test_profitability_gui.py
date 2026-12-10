@@ -71,7 +71,7 @@ def test_historical_fx_gui_reports_long_history_limit(bundle,tmp_path,monkeypatc
     page.close();app.processEvents()
 
 
-def test_fx_worker_accepts_empty_chunk_before_data(bundle,monkeypatch):
+def test_fx_worker_rejects_missing_first_valuation_quote(bundle,monkeypatch):
     from indicator_lab.profitability_gui import FXWorker
     app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
     dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
@@ -79,7 +79,7 @@ def test_fx_worker_accepts_empty_chunk_before_data(bundle,monkeypatch):
     def fake(*args,**kwargs):
         if 'from_currency' in kwargs:return {'symbols':['EURUSD_test']}
         calls.append(kwargs)
-        ticks=[] if len(calls)==1 else [{'time':start-2,'bid':1.1,'ask':1.2}]
+        ticks=[] if len(calls)==1 else [{'time':kwargs['start'],'bid':1.1,'ask':1.2}]
         return {'symbol':'EURUSD_test','base_currency':'EUR','quote_currency':'USD','ticks':ticks}
     monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
     worker=FXWorker({'executable':'terminal','data_path':'data'},dataset,'EUR','USD');values=[];errors=[]
@@ -87,7 +87,7 @@ def test_fx_worker_accepts_empty_chunk_before_data(bundle,monkeypatch):
     deadline=time.monotonic()+10
     while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
     assert worker.wait(1000);app.processEvents()
-    assert len(calls)>=2 and values and not errors
+    assert len(calls)>=2 and not values and errors and 'do not cover' in errors[0]
 
 
 def test_fx_worker_requires_matching_choice_when_ambiguous(bundle,monkeypatch):
@@ -100,6 +100,27 @@ def test_fx_worker_requires_matching_choice_when_ambiguous(bundle,monkeypatch):
     while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
     assert worker.wait(1000);app.processEvents()
     assert errors and 'does not match' in errors[0]
+
+
+def test_fx_worker_retries_dense_chunks_and_keeps_broker_pair_direction(bundle,monkeypatch):
+    from indicator_lab.profitability_gui import FXWorker
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=True
+    attempts=[]
+    def fake(*args,**kwargs):
+        if 'from_currency' in kwargs:return {'symbols':['USD_EUR']}
+        attempts.append(kwargs)
+        if kwargs['end']-kwargs['start']>43200:raise ValueError('FX tick result exceeds 100000 ticks; reduce the interval')
+        return {'symbol':'USD_EUR','base_currency':'USD','quote_currency':'EUR',
+                'ticks':[{'time':kwargs['start'],'bid':.9,'ask':.91}]}
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',fake)
+    worker=FXWorker({'executable':'terminal','data_path':'data'},dataset,'EUR','USD');values=[];errors=[]
+    worker.completed.connect(values.append);worker.failed.connect(errors.append);worker.start();deadline=time.monotonic()+10
+    while worker.isRunning() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+    assert worker.wait(1000);app.processEvents()
+    assert values and not errors and any(item['end']-item['start']>43200 for item in attempts)
+    assert values[0].base_currency=='USD' and values[0].quote_currency=='EUR'
+    assert values[0].rate(int(dataset.bars.bar_open_timestamp.iloc[0]),'EUR','USD',1)==pytest.approx(1/.91)
 
 
 def test_fx_worker_cancels_between_chunks(bundle,monkeypatch):
