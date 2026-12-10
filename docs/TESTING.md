@@ -1,5 +1,25 @@
 # Test and reproduction instructions
 
+## Saved discovery batch history regression
+
+Discovery batches now expose bounded 100-row metadata pages, literal ID/status
+search and exact lookup of a selected batch's full definition. Refresh retains
+the selected ID even after newer registrations or a status change that no longer
+matches the active filter. Opening a linked discovery batch from an automated
+workflow clears the filter and locates that exact identity; it must not substitute
+an unrelated recent batch. Empty search results disable execution.
+
+Focused regression commands:
+
+~~~powershell
+python -m pytest -q tests/unit/test_batch_history.py tests/integration/test_batch_gui.py tests/integration/test_job_paging_gui.py
+~~~
+
+Unit fixtures cover 205 metadata records and tied timestamps. Qt fixtures cover
+102 saved records, older-page selection, empty searches and workflow handoff.
+These are metadata and offline GUI tests, not scientific throughput or native
+MT5 verification. No numerical engine source or saved-plan fingerprint is changed.
+
 ## Research campaign history regression
 
 The Research stages campaign selector exposes 100 metadata rows at a time,
