@@ -6,6 +6,15 @@ from indicator_lab.storage import load_bundle
 from indicator_lab.targets import analysis_summary, close_targets
 
 
+def test_target_work_budget_rejects_oversized_requests_before_allocation():
+    from indicator_lab.targets import research_targets
+    large = pd.DataFrame(index=range(100_000))
+    with pytest.raises(ValueError, match='work budget'):
+        close_targets(large, list(range(1, 29)))
+    with pytest.raises(ValueError, match='work budget'):
+        research_targets(large, list(range(1, 7)))
+
+
 def bars():
     return pd.DataFrame({"bar_open_timestamp": [100, 160, 220, 1000, 1060],
                          "close": [100., 110., 99., 99., 108.],
