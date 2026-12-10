@@ -132,7 +132,7 @@ def _copy_member(archive,name,source,cancelled,remaining):
     return {'size':size,'sha256':checksum.hexdigest()}
 
 
-def _referenced_bundles(root,protection,cancelled):
+def _referenced_bundles(root,protection,cancelled,additional_bundles=()):
     """Discover explicit native/derived bundle references, not arbitrary files."""
     from contextlib import closing
     from .storage import load_bundle
@@ -149,6 +149,7 @@ def _referenced_bundles(root,protection,cancelled):
         for path in document.get('paths',[]) if isinstance(document.get('paths'),list) else []:add(path)
         for candidate in document.get('candidates',[]) if isinstance(document.get('candidates'),list) else []:
             if isinstance(candidate,dict):add(candidate.get('source_path'))
+    for path in additional_bundles:add(str(path))
     payload=json.loads(protection.read_bytes())['ledger']
     for row in payload['validation_plans']:
         paths(json.loads(row[7]))
@@ -168,15 +169,12 @@ def _referenced_bundles(root,protection,cancelled):
                         if not isinstance(value,str) or len(value)>32*1024**2:raise ValueError('Invalid source registry document')
                         paths(json.loads(value))
                     else:add(value)
-    references={};external={};unresolved={}
+    references={};external={};unresolved={};external_signatures={}
     for original in sorted(candidates):
         if cancelled():raise RuntimeError('Research backup cancelled')
         try:
             path=Path(original).resolve(strict=True)
-            if path.is_relative_to(root):
-                references[original]=path.relative_to(root).as_posix()
-                continue
-            if not path.is_dir():raise ValueError('Source is not a retained bundle directory')
+            if not path.is_dir() or path==root:raise ValueError('Source is not a retained bundle directory')
             # Do not dereference links/reparse points in external bundle members.
             _check_path(Path(original))
             members=(*ALIGNMENT_MEMBERS,'COMPLETE') if (path/'alignment.json').is_file() else ('COMPLETE','manifest.json','data.csv')
@@ -184,20 +182,27 @@ def _referenced_bundles(root,protection,cancelled):
                 member=path
                 for part in PurePosixPath(name).parts:
                     member=member/part;_check_path(member)
+            signatures={path.joinpath(*PurePosixPath(name).parts):_signature(_check_path(path.joinpath(*PurePosixPath(name).parts))) for name in members}
             dataset=load_bundle(path)
+            if any(_signature(_check_path(file))!=signature for file,signature in signatures.items()):
+                raise ValueError('Referenced bundle changed during validation')
+            if path.is_relative_to(root):
+                references[original]=path.relative_to(root).as_posix()
+                continue
             key=dataset.dataset_id
             if not isinstance(key,str) or len(key)!=64 or any(ch not in '0123456789abcdef' for ch in key):
                 raise ValueError('Invalid retained dataset identity')
             relative='recovered_sources/'+key
             references[original]=relative
+            external_signatures.update(signatures)
             if relative not in external:
                 external[relative]={name:path.joinpath(*PurePosixPath(name).parts) for name in members}
         except (OSError,ValueError,TypeError,KeyError) as error:
             unresolved[original]=str(error)
-    return references,external,unresolved
+    return references,external,unresolved,external_signatures
 
 
-def export_workspace(root,destination,*,declaration,cancelled=lambda:False,progress=lambda done,total:None):
+def export_workspace(root,destination,*,declaration,additional_bundles=(),cancelled=lambda:False,progress=lambda done,total:None):
     if not isinstance(declaration,str) or not declaration.strip():
         raise ValueError('Confirm all workspace writers have stopped before backing up')
     root=Path(root)
@@ -219,7 +224,7 @@ def export_workspace(root,destination,*,declaration,cancelled=lambda:False,progr
             _sqlite_snapshot(files[LEDGER],snapshot,cancelled)
             export_protection(snapshot,protection,cancelled=cancelled)
             snapshot.unlink()
-            references,external,unresolved=_referenced_bundles(root,protection,cancelled)
+            references,external,unresolved,external_signatures=_referenced_bundles(root,protection,cancelled,additional_bundles)
             extra={}
             for relative,items in external.items():
                 for name,path in items.items():
@@ -250,7 +255,8 @@ def export_workspace(root,destination,*,declaration,cancelled=lambda:False,progr
                             if _signature(_check_path(path))!=original:raise ValueError('Workspace file changed during backup')
                         total+=members[name]['size'];progress(index+1,len(sources))
                     _,after=_inventory(root)
-                    if before!=after:raise ValueError('Workspace changed during backup; stop all writers and retry')
+                    if before!=after or any(_signature(_check_path(file))!=signature for file,signature in external_signatures.items()):
+                        raise ValueError('Workspace or referenced bundle changed during backup; stop all writers and retry')
                     manifest={'format':'indicator-lab-workspace','version':1,'original_data_root':str(root),
                               'declaration':declaration.strip(),'members':members,
                               'source_references':references,'unresolved_sources':unresolved}
@@ -372,7 +378,8 @@ def _restore_plan_history(data,archives,cancelled):
 def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=lambda:False,progress=lambda done,total:None):
     """Restore to a new inactive directory, merge protection into both ledgers.
 
-    The active workspace must be idle and its existing ledger must be supplied.
+    An existing active workspace must be idle and its ledger supplied. None is
+    permitted only for an explicitly declared new-workspace recovery.
     Restored paths are historical; no executable plan, source path or immutable
     hash is silently rebound. A marker is written only after verified restore.
     If anything fails after the live protection merge, that monotonic merge
@@ -380,10 +387,10 @@ def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=l
     """
     if not isinstance(declaration,str) or not declaration.strip():
         raise ValueError('Confirm the latest exposure history and that archived reservations are consumed')
-    active=Path(active_ledger).resolve(strict=True)
-    if not active.is_file():raise ValueError('Select the existing active exposure ledger')
+    active=Path(active_ledger).resolve(strict=True) if active_ledger is not None else None
+    if active is not None and not active.is_file():raise ValueError('Select the existing active exposure ledger')
     destination=Path(destination).resolve()
-    if destination.is_relative_to(active.parent) or active.is_relative_to(destination):
+    if active is not None and (destination.is_relative_to(active.parent) or active.is_relative_to(destination)):
         raise ValueError('Restore outside the active workspace, into a new directory')
     owned=False
     try:
@@ -411,12 +418,16 @@ def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=l
             # Merge archived protection into the current ledger first. Snapshot
             # the resulting current ledger so later recorded exposures are also
             # carried into the recovered workspace; never copy live plans.
-            current=destination/'current-protection.json'
-            export_protection(active,current,cancelled=cancelled)
-            import_protection(data/LEDGER,current,declaration=declaration,cancelled=cancelled)
-            import_protection(data/LEDGER,destination/PROTECTION,declaration=declaration,cancelled=cancelled)
-            history_count,completed_count=_restore_plan_history(data,(destination/PROTECTION,current),cancelled)
-            import_protection(active,destination/PROTECTION,declaration=declaration,cancelled=cancelled)
+            archives=[destination/PROTECTION]
+            if active is not None:
+                current=destination/'current-protection.json'
+                export_protection(active,current,cancelled=cancelled)
+                archives.append(current)
+            for ledger_archive in archives:
+                import_protection(data/LEDGER,ledger_archive,declaration=declaration,cancelled=cancelled)
+            history_count,completed_count=_restore_plan_history(data,archives,cancelled)
+            if active is not None:
+                import_protection(active,destination/PROTECTION,declaration=declaration,cancelled=cancelled)
             marker={'format':'indicator-lab-restored-workspace','version':1,
                     'archive_manifest_sha256':checksum,'original_data_root':manifest['original_data_root'],
                     'restored_data_root':str(data),'runnable_plans_restored':False,
