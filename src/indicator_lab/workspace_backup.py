@@ -30,7 +30,7 @@ MANIFEST = 'manifest.json'
 
 
 def _safe_name(value):
-    if not isinstance(value,str) or not value or len(value)>512:
+    if not isinstance(value,str) or not value or value=='.' or len(value)>512:
         raise ValueError('Invalid workspace member name')
     path=PurePosixPath(value)
     if (path.is_absolute() or path.as_posix()!=value or '\\' in value
@@ -96,19 +96,16 @@ def _sqlite_snapshot(source,target,cancelled):
     # SQLite handles committed WAL data; the caller must quiesce all writers
     # to obtain a coherent snapshot across the independent registries.
     started=time.monotonic()
-    with sqlite3.connect(source.as_uri()+'?mode=ro',uri=True,timeout=5) as db:
-        try:
-            with sqlite3.connect(target) as copy:
-                def progress(status,remaining,total):
-                    if cancelled():raise RuntimeError('Research backup cancelled')
-                    if time.monotonic()-started>120:raise TimeoutError('SQLite snapshot timed out')
-                db.backup(copy,pages=256,progress=progress,sleep=.05)
-                if copy.execute('PRAGMA quick_check').fetchall()!=[('ok',)]:
-                    raise ValueError('Research database integrity check failed: '+source.name)
-        finally:
-            # sqlite connection context managers do not close connections.
-            copy.close()
-            db.close()
+    from contextlib import closing
+    with closing(sqlite3.connect(source.as_uri()+'?mode=ro',uri=True,timeout=5)) as db:
+        with closing(sqlite3.connect(target)) as copy:
+            def progress(status,remaining,total):
+                if cancelled():raise RuntimeError('Research backup cancelled')
+                if time.monotonic()-started>120:raise TimeoutError('SQLite snapshot timed out')
+            db.backup(copy,pages=256,progress=progress,sleep=.05)
+            if copy.execute('PRAGMA quick_check').fetchall()!=[('ok',)]:
+                raise ValueError('Research database integrity check failed: '+source.name)
+            copy.execute('PRAGMA journal_mode=DELETE')
 
 
 def _copy_member(archive,name,source,cancelled,remaining):
@@ -205,6 +202,8 @@ def _manifest(archive):
                 or type(info['size']) is not int or info['size']!=archive.getinfo(name).file_size
                 or not isinstance(info['sha256'],str) or len(info['sha256'])!=64):
             raise ValueError('Invalid workspace member metadata')
+    if sum(info['size'] for info in value['members'].values())>MAX_TOTAL:
+        raise ValueError('Workspace archive exceeds byte budget')
     return value,digest(raw)
 
 
