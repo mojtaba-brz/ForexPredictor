@@ -1,0 +1,1395 @@
+{
+  "compile": {
+    "success": true,
+    "compiler": "C:\\Program Files\\MetaTrader 5\\metaeditor64.exe",
+    "compiler_version": "5.0.0.6380",
+    "isolated_source_root": "C:\\Users\\mojta\\AppData\\Local\\Temp\\IndicatorLabCompile-84292a50348b4476aed011adfe215295",
+    "deployment_performed": false,
+    "sources": [
+      {
+        "source": "IndicatorLabWorker.mq5",
+        "source_sha256": "0f8b6c83db1fea844dc4485a6a127bafb68e6e95addeb892df6c31ff912f3c64",
+        "binary_sha256": "eb4256181d8db099c949715daeb76b8ecc3715d414b8db2e3d560562c5d028c3",
+        "result": "Result: 0 errors, 0 warnings, 2588 ms elapsed, cpu='X64 Regular'",
+        "log": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\artifacts\\native-compile-002\\IndicatorLabWorker.log"
+      },
+      {
+        "source": "ReferenceClose.mq5",
+        "source_sha256": "a23d97dd80fbc860346fbe6546477fb4630a0e0c9d42f48615c9a20928c9a099",
+        "binary_sha256": "50fcb5deb4ca873a46ff26334d4400b86a2fb37d5accc62816aac741df1c0530",
+        "result": "Result: 0 errors, 0 warnings, 506 ms elapsed, cpu='X64 Regular'",
+        "log": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\artifacts\\native-compile-002\\ReferenceClose.log"
+      },
+      {
+        "source": "ReferenceMissing.mq5",
+        "source_sha256": "392e0ca4554a3d7b792878ff0b47d17dcfd265a3f5afd284903275e2f6bd13ce",
+        "binary_sha256": "afb53152e913431df3c9b577463b7f40de774af87b884c661b1d4f116e17a95e",
+        "result": "Result: 0 errors, 0 warnings, 534 ms elapsed, cpu='X64 Regular'",
+        "log": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\artifacts\\native-compile-002\\ReferenceMissing.log"
+      },
+      {
+        "source": "ReferenceProfiles.mq5",
+        "source_sha256": "a5100bc41eaf046ef25a33f9db61cf14505c9b9fbf2293757c2f6cbbb84a574a",
+        "binary_sha256": "fd93ba1ba489dc1042523b56c83ae39f23ae64b96dacd6467c9cc80e78faa093",
+        "result": "Result: 0 errors, 0 warnings, 594 ms elapsed, cpu='X64 Regular'",
+        "log": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\artifacts\\native-compile-002\\ReferenceProfiles.log"
+      },
+      {
+        "source": "ReferenceSource.mq5",
+        "source_sha256": "2d20aeceb9a8c0093a230d3037b6e751e8341ac03e878932e9b0cdce93d2dc47",
+        "binary_sha256": "4118a0b1fc70cb4854e2e4f8c91fcb3cfb6ee6c12c8f2bff203405ab8103e98a",
+        "result": "Result: 0 errors, 0 warnings, 515 ms elapsed, cpu='X64 Regular'",
+        "log": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\artifacts\\native-compile-002\\ReferenceSource.log"
+      },
+      {
+        "source": "ReferenceTiming.mq5",
+        "source_sha256": "c0491f41d77d8d23ca145d5756bdf12bc4b8c390780c274510a6a537ad1a20c9",
+        "binary_sha256": "3f259d8b58bb1e57b5faa0348f4e7df3cb1ca0649427f9e6afe4f8e584db0022",
+        "result": "Result: 0 errors, 0 warnings, 518 ms elapsed, cpu='X64 Regular'",
+        "log": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\artifacts\\native-compile-002\\ReferenceTiming.log"
+      },
+      {
+        "source": "ReferenceTyped.mq5",
+        "source_sha256": "76ca2083b30e20a15f36fa1cbae0cdad3883bd5b2ffb21f309f034116c0f9246",
+        "binary_sha256": "fba0a818d3b871333a26078b8d901448212acdaf0ac5deaa1bdc4922da43092e",
+        "result": "Result: 0 errors, 0 warnings, 521 ms elapsed, cpu='X64 Regular'",
+        "log": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Shared Projects\\ForexPredictor\\artifacts\\native-compile-002\\ReferenceTyped.log"
+      }
+    ]
+  },
+  "recovery": {
+    "committed_replay": {
+      "attempt_counter_unchanged": true,
+      "immutable_hashes": {
+        "COMPLETE": "a491d6f531e3beae1e0814915b5aab97211615b96e6cbd548fac35a539ef5244",
+        "data.csv": "5051b5f6c083c0576aed81c39709fd50c3cccdfe4af10936ebb19f4d14ad4e50",
+        "manifest.json": "a84cef68d90f5df2d220c445673805abc4772b4575037bb5101c748e93ef5d46"
+      },
+      "job_id": "48f66d22b62e4e8fbb35b07daa2f308d",
+      "status": {
+        "attempt": 2,
+        "detail": "existing committed result retained",
+        "job_id": "48f66d22b62e4e8fbb35b07daa2f308d",
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "state": "complete"
+      }
+    },
+    "interrupted_job": {
+      "cancelled": {
+        "attempt": 2,
+        "detail": "cancel requested",
+        "job_id": "81d22bede0604f25b4caeb220a83a803",
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "state": "cancelled"
+      },
+      "interrupted": {
+        "attempt": 1,
+        "detail": "worker detached; request retained for explicit restart/retry",
+        "job_id": "81d22bede0604f25b4caeb220a83a803",
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "state": "interrupted"
+      },
+      "job_id": "81d22bede0604f25b4caeb220a83a803",
+      "permission_states_unchanged": {
+        "10239": 0,
+        "10318": 1
+      },
+      "request_bytes_unchanged": true,
+      "resumed": {
+        "attempt": 2,
+        "detail": "indicator calculation pending: 4806",
+        "job_id": "81d22bede0604f25b4caeb220a83a803",
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "state": "waiting_history"
+      },
+      "retry_budget_preserved": true
+    },
+    "jobs": [
+      {
+        "buffer_index": 0,
+        "indicator_path": "",
+        "indicator_sha256": "",
+        "job_id": "48f66d22b62e4e8fbb35b07daa2f308d",
+        "kind": "builtin_ma",
+        "ma_period": 1,
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "start": 1796900400,
+        "stop": 1796904000,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      },
+      {
+        "buffer_index": 1,
+        "indicator_path": "Shared Projects\\ForexPredictor\\mt5\\ReferenceMissing",
+        "indicator_sha256": "01ec065f98c1def76e9b4ac34aa5e72ccb86c23a07c2e1516519c82b315c62a9",
+        "job_id": "81d22bede0604f25b4caeb220a83a803",
+        "kind": "custom_default",
+        "ma_period": 14,
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "start": 1796619600,
+        "stop": 1796904000,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      },
+      {
+        "buffer_index": 0,
+        "indicator_path": "",
+        "indicator_sha256": "",
+        "job_id": "992fd41feb0b480dbc75893e72ed902c",
+        "kind": "builtin_ma",
+        "ma_period": 1,
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "start": 1796900400,
+        "stop": 1796904000,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      }
+    ],
+    "primary_chart": "EURUSD_o,M5",
+    "restored_probe_job_id": "992fd41feb0b480dbc75893e72ed902c",
+    "second_worker_rejection": {
+      "bridge_version": "0.16",
+      "chart_id": 128968169154443359,
+      "chart_symbol": "XAUUSD_o",
+      "chart_timeframe": "PERIOD_M1",
+      "error": 5004,
+      "event": "worker_lock_not_acquired",
+      "source_timestamp": 1796908347
+    },
+    "secondary_chart": "XAUUSD_o,M1",
+    "secondary_chart_empty_after_rejection": true,
+    "secondary_permissions_unchanged": {
+      "10239": 0,
+      "10318": 1
+    },
+    "settings_changed": false,
+    "success": true,
+    "terminal_build": 6380,
+    "timestamp_utc": "2026-12-10T11:12:21.828970+00:00",
+    "worker_binary_sha256": "60ca983e62821c28516e3f0a17bdd8f4cf40d84d17d52471a7131114c08640bb"
+  },
+  "recovery_preflight_failure": {
+    "error": "",
+    "jobs": [
+      {
+        "buffer_index": 0,
+        "indicator_path": "",
+        "indicator_sha256": "",
+        "job_id": "587f8a92c71447928d086471c4b4252e",
+        "kind": "builtin_ma",
+        "ma_period": 1,
+        "max_attempts": 30,
+        "protocol_version": 1,
+        "start": 1796900400,
+        "stop": 1796904000,
+        "symbol": "EURUSD_o",
+        "terminal_id": "dd8bfc17576a8531",
+        "timeframe": "H1",
+        "warmup_rows": 0
+      }
+    ],
+    "primary_chart": "EURUSD_o,H1",
+    "secondary_chart": "XAUUSD_o,M1",
+    "settings_changed": false,
+    "success": false,
+    "terminal_build": 6380,
+    "timestamp_utc": "2026-12-10T11:08:04.564711+00:00",
+    "worker_binary_sha256": "60ca983e62821c28516e3f0a17bdd8f4cf40d84d17d52471a7131114c08640bb"
+  },
+  "coverage": [
+    {
+      "success": true,
+      "execution_complete": true,
+      "nominal_coverage_claim": false,
+      "plan": {
+        "schema_version": 1,
+        "trials": 500,
+        "rows": 1200,
+        "replicates": 499,
+        "seed": 81274,
+        "horizons": [
+          1,
+          5
+        ],
+        "cases": [
+          {
+            "hac_lags": 12,
+            "block_length": 10
+          },
+          {
+            "hac_lags": 24,
+            "block_length": 20
+          },
+          {
+            "hac_lags": 48,
+            "block_length": 40
+          }
+        ],
+        "return_ar": 0.5,
+        "signal_ar": 0.6,
+        "innovation_std_pct": 0.05,
+        "burn_in": 300,
+        "confidence": 0.95,
+        "null": "The signal AR process is independent of every price innovation. Conditional minus baseline P(up) is exactly zero.",
+        "target": "100*(close[t+h]/close[t]-1); positive prices compound Gaussian AR one-bar percentage returns",
+        "conditional_probability_truth": {
+          "h1": 0.5,
+          "h5": null
+        },
+        "probability_note": "Only h=1 has an exactly symmetric probability truth here. Compound h=5 returns are not assumed to have P(up)=0.5.",
+        "monte_carlo_intervals": "Pointwise Wilson intervals on independent simulation-trial rejection counts; not simultaneous across this grid"
+      },
+      "libraries": {
+        "numpy": "1.26.4",
+        "pandas": "2.3.3",
+        "scipy": "1.15.3",
+        "statsmodels": "0.14.6",
+        "arch": "8.0.0"
+      },
+      "elapsed_seconds": 45.922,
+      "results": [
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 22,
+          "rejection_rate": 0.044,
+          "mc95_low": 0.02923395562860718,
+          "mc95_high": 0.06571944287232845
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 26,
+          "rejection_rate": 0.052,
+          "mc95_low": 0.035730265115705276,
+          "mc95_high": 0.07510114393784553
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "hac_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 30,
+          "rejection_rate": 0.06,
+          "mc95_low": 0.0423483564809462,
+          "mc95_high": 0.08436106312521979
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "block_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 32,
+          "rejection_rate": 0.064,
+          "mc95_low": 0.04569601604478943,
+          "mc95_high": 0.08895240883768415
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "wilson_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 70,
+          "rejection_rate": 0.14,
+          "mc95_low": 0.11232266018786358,
+          "mc95_high": 0.17316686494445405
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 23,
+          "rejection_rate": 0.046,
+          "mc95_low": 0.030845108370816204,
+          "mc95_high": 0.06807779276827323
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 25,
+          "rejection_rate": 0.05,
+          "mc95_low": 0.034093745243849435,
+          "mc95_high": 0.0727681611715476
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "hac_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 33,
+          "rejection_rate": 0.066,
+          "mc95_low": 0.04737852635977387,
+          "mc95_high": 0.09123940116085351
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "block_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 31,
+          "rejection_rate": 0.062,
+          "mc95_low": 0.044019209142681565,
+          "mc95_high": 0.08665971310163822
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "wilson_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 70,
+          "rejection_rate": 0.14,
+          "mc95_low": 0.11232266018786358,
+          "mc95_high": 0.17316686494445405
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 24,
+          "rejection_rate": 0.048,
+          "mc95_low": 0.03246520694135317,
+          "mc95_high": 0.07042719683589006
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 33,
+          "rejection_rate": 0.066,
+          "mc95_low": 0.04737852635977387,
+          "mc95_high": 0.09123940116085351
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "hac_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 36,
+          "rejection_rate": 0.072,
+          "mc95_low": 0.0524580314181262,
+          "mc95_high": 0.09806840401696253
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "block_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 35,
+          "rejection_rate": 0.07,
+          "mc95_low": 0.0507597429450181,
+          "mc95_high": 0.09579718985191686
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "wilson_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 70,
+          "rejection_rate": 0.14,
+          "mc95_low": 0.11232266018786358,
+          "mc95_high": 0.17316686494445405
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 28,
+          "rejection_rate": 0.056,
+          "mc95_low": 0.03902562068315149,
+          "mc95_high": 0.0797447936467069
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 38,
+          "rejection_rate": 0.076,
+          "mc95_low": 0.055869027037427826,
+          "mc95_high": 0.10259641367396849
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 32,
+          "rejection_rate": 0.064,
+          "mc95_low": 0.04569601604478943,
+          "mc95_high": 0.08895240883768415
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 34,
+          "rejection_rate": 0.068,
+          "mc95_low": 0.04906650742490687,
+          "mc95_high": 0.0935209227338743
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 32,
+          "rejection_rate": 0.064,
+          "mc95_low": 0.04569601604478943,
+          "mc95_high": 0.08895240883768415
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 37,
+          "rejection_rate": 0.074,
+          "mc95_low": 0.054161184751011976,
+          "mc95_high": 0.10033475332223055
+        }
+      ],
+      "interpretation": "One finite-sample stationary AR design only. Rates are estimates with Monte Carlo uncertainty; small blocks/lags can under-cover. No exact nominal or market-wide coverage claim."
+    },
+    {
+      "success": true,
+      "execution_complete": true,
+      "nominal_coverage_claim": false,
+      "plan": {
+        "schema_version": 1,
+        "trials": 500,
+        "rows": 4800,
+        "replicates": 499,
+        "seed": 81274,
+        "horizons": [
+          1,
+          5
+        ],
+        "cases": [
+          {
+            "hac_lags": 12,
+            "block_length": 10
+          },
+          {
+            "hac_lags": 24,
+            "block_length": 20
+          },
+          {
+            "hac_lags": 48,
+            "block_length": 40
+          }
+        ],
+        "return_ar": 0.5,
+        "signal_ar": 0.6,
+        "innovation_std_pct": 0.05,
+        "burn_in": 300,
+        "confidence": 0.95,
+        "null": "The signal AR process is independent of every price innovation. Conditional minus baseline P(up) is exactly zero.",
+        "target": "100*(close[t+h]/close[t]-1); positive prices compound Gaussian AR one-bar percentage returns",
+        "conditional_probability_truth": {
+          "h1": 0.5,
+          "h5": null
+        },
+        "probability_note": "Only h=1 has an exactly symmetric probability truth here. Compound h=5 returns are not assumed to have P(up)=0.5.",
+        "monte_carlo_intervals": "Pointwise Wilson intervals on independent simulation-trial rejection counts; not simultaneous across this grid"
+      },
+      "libraries": {
+        "numpy": "1.26.4",
+        "pandas": "2.3.3",
+        "scipy": "1.15.3",
+        "statsmodels": "0.14.6",
+        "arch": "8.0.0"
+      },
+      "elapsed_seconds": 118.207,
+      "results": [
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 39,
+          "rejection_rate": 0.078,
+          "mc95_low": 0.05758139347616159,
+          "mc95_high": 0.10485354987338852
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 42,
+          "rejection_rate": 0.084,
+          "mc95_low": 0.06274413680383038,
+          "mc95_high": 0.1115993144601811
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "hac_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 36,
+          "rejection_rate": 0.072,
+          "mc95_low": 0.0524580314181262,
+          "mc95_high": 0.09806840401696253
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "block_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 36,
+          "rejection_rate": 0.072,
+          "mc95_low": 0.0524580314181262,
+          "mc95_high": 0.09806840401696253
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "wilson_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 81,
+          "rejection_rate": 0.162,
+          "mc95_low": 0.13230178838983928,
+          "mc95_high": 0.19685226576217005
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 40,
+          "rejection_rate": 0.08,
+          "mc95_low": 0.059298129409852594,
+          "mc95_high": 0.1071063165778513
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 41,
+          "rejection_rate": 0.082,
+          "mc95_low": 0.06101908946846894,
+          "mc95_high": 0.10935485915738875
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "hac_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 32,
+          "rejection_rate": 0.064,
+          "mc95_low": 0.04569601604478943,
+          "mc95_high": 0.08895240883768415
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "block_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 32,
+          "rejection_rate": 0.064,
+          "mc95_low": 0.04569601604478943,
+          "mc95_high": 0.08895240883768415
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "wilson_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 81,
+          "rejection_rate": 0.162,
+          "mc95_low": 0.13230178838983928,
+          "mc95_high": 0.19685226576217005
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 40,
+          "rejection_rate": 0.08,
+          "mc95_low": 0.059298129409852594,
+          "mc95_high": 0.1071063165778513
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 40,
+          "rejection_rate": 0.08,
+          "mc95_low": 0.059298129409852594,
+          "mc95_high": 0.1071063165778513
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "hac_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 34,
+          "rejection_rate": 0.068,
+          "mc95_low": 0.04906650742490687,
+          "mc95_high": 0.0935209227338743
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "block_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 34,
+          "rejection_rate": 0.068,
+          "mc95_low": 0.04906650742490687,
+          "mc95_high": 0.0935209227338743
+        },
+        {
+          "horizon": 1,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "wilson_probability",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 81,
+          "rejection_rate": 0.162,
+          "mc95_low": 0.13230178838983928,
+          "mc95_high": 0.19685226576217005
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 29,
+          "rejection_rate": 0.058,
+          "mc95_low": 0.0406837291117572,
+          "mc95_high": 0.08205618785625499
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 12,
+          "block_length": 10,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 32,
+          "rejection_rate": 0.064,
+          "mc95_low": 0.04569601604478943,
+          "mc95_high": 0.08895240883768415
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 26,
+          "rejection_rate": 0.052,
+          "mc95_low": 0.035730265115705276,
+          "mc95_high": 0.07510114393784553
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 24,
+          "block_length": 20,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 29,
+          "rejection_rate": 0.058,
+          "mc95_low": 0.0406837291117572,
+          "mc95_high": 0.08205618785625499
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "hac_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 27,
+          "rejection_rate": 0.054,
+          "mc95_low": 0.03737435018105752,
+          "mc95_high": 0.07742656151064709
+        },
+        {
+          "horizon": 5,
+          "hac_lags": 48,
+          "block_length": 40,
+          "method": "block_lift",
+          "planned_trials": 500,
+          "valid_trials": 500,
+          "unavailable_trials": 0,
+          "rejections": 30,
+          "rejection_rate": 0.06,
+          "mc95_low": 0.0423483564809462,
+          "mc95_high": 0.08436106312521979
+        }
+      ],
+      "interpretation": "One finite-sample stationary AR design only. Rates are estimates with Monte Carlo uncertainty; small blocks/lags can under-cover. No exact nominal or market-wide coverage claim."
+    }
+  ],
+  "coverage_reference": {
+    "passed": true,
+    "reference_checks": [
+      {
+        "rows": 1200,
+        "trial": 0,
+        "horizon": 1,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 1.6421558935052796
+      },
+      {
+        "rows": 1200,
+        "trial": 0,
+        "horizon": 5,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 2.0609257569827406
+      },
+      {
+        "rows": 1200,
+        "trial": 0,
+        "horizon": 1,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 1.58248047620532
+      },
+      {
+        "rows": 1200,
+        "trial": 0,
+        "horizon": 5,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 2.105141624905968
+      },
+      {
+        "rows": 1200,
+        "trial": 0,
+        "horizon": 1,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 1.583560936033318
+      },
+      {
+        "rows": 1200,
+        "trial": 0,
+        "horizon": 5,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 2.1010314098771574
+      },
+      {
+        "rows": 1200,
+        "trial": 1,
+        "horizon": 1,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 1.8765741495150192
+      },
+      {
+        "rows": 1200,
+        "trial": 1,
+        "horizon": 5,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 1.8296401158467344
+      },
+      {
+        "rows": 1200,
+        "trial": 1,
+        "horizon": 1,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 2.0311353331596163
+      },
+      {
+        "rows": 1200,
+        "trial": 1,
+        "horizon": 5,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 1.9192359630506395
+      },
+      {
+        "rows": 1200,
+        "trial": 1,
+        "horizon": 1,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 2.210119978074846
+      },
+      {
+        "rows": 1200,
+        "trial": 1,
+        "horizon": 5,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 2.1194784983681543
+      },
+      {
+        "rows": 1200,
+        "trial": 2,
+        "horizon": 1,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 1.8710202850118027
+      },
+      {
+        "rows": 1200,
+        "trial": 2,
+        "horizon": 5,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 2.0322563678378587
+      },
+      {
+        "rows": 1200,
+        "trial": 2,
+        "horizon": 1,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 1.929807330141101
+      },
+      {
+        "rows": 1200,
+        "trial": 2,
+        "horizon": 5,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 2.013753799995943
+      },
+      {
+        "rows": 1200,
+        "trial": 2,
+        "horizon": 1,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 1.8543013517564202
+      },
+      {
+        "rows": 1200,
+        "trial": 2,
+        "horizon": 5,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 1.9676786215391018
+      },
+      {
+        "rows": 4800,
+        "trial": 0,
+        "horizon": 1,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 0.8389694117322979
+      },
+      {
+        "rows": 4800,
+        "trial": 0,
+        "horizon": 5,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 1.0280144979873347
+      },
+      {
+        "rows": 4800,
+        "trial": 0,
+        "horizon": 1,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 0.8284002036086188
+      },
+      {
+        "rows": 4800,
+        "trial": 0,
+        "horizon": 5,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 1.0393594889814144
+      },
+      {
+        "rows": 4800,
+        "trial": 0,
+        "horizon": 1,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 0.8416814478911561
+      },
+      {
+        "rows": 4800,
+        "trial": 0,
+        "horizon": 5,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 1.0534104285197012
+      },
+      {
+        "rows": 4800,
+        "trial": 1,
+        "horizon": 1,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 0.8268611260412999
+      },
+      {
+        "rows": 4800,
+        "trial": 1,
+        "horizon": 5,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 1.0065358767827484
+      },
+      {
+        "rows": 4800,
+        "trial": 1,
+        "horizon": 1,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 0.8336261048076293
+      },
+      {
+        "rows": 4800,
+        "trial": 1,
+        "horizon": 5,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 1.022044381317216
+      },
+      {
+        "rows": 4800,
+        "trial": 1,
+        "horizon": 1,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 0.8338654620726605
+      },
+      {
+        "rows": 4800,
+        "trial": 1,
+        "horizon": 5,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 1.0681301549407194
+      },
+      {
+        "rows": 4800,
+        "trial": 2,
+        "horizon": 1,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 0.8264674197927111
+      },
+      {
+        "rows": 4800,
+        "trial": 2,
+        "horizon": 5,
+        "lags": 12,
+        "block_length": 10,
+        "manual_se": 0.9642139277558635
+      },
+      {
+        "rows": 4800,
+        "trial": 2,
+        "horizon": 1,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 0.8451482136554679
+      },
+      {
+        "rows": 4800,
+        "trial": 2,
+        "horizon": 5,
+        "lags": 24,
+        "block_length": 20,
+        "manual_se": 1.0213837308353702
+      },
+      {
+        "rows": 4800,
+        "trial": 2,
+        "horizon": 1,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 0.864991726581803
+      },
+      {
+        "rows": 4800,
+        "trial": 2,
+        "horizon": 5,
+        "lags": 48,
+        "block_length": 40,
+        "manual_se": 1.070389661419786
+      }
+    ],
+    "wilson_counts_checked": 42,
+    "methods": "Direct masked-ratio influence; explicit Bartlett autocovariance sum with n/(n-1) correction; standard-library normal quantile; independent moving-block integer draws; direct Wilson formula",
+    "nominal_coverage_claim": false,
+    "monte_carlo_intervals": "Pointwise, not simultaneous; grid cells share trials"
+  },
+  "human_final_acceptance": false,
+  "scientific_benchmark": {
+    "limitations": "One retained historical workload. Worker memory is committed memory, not RSS; sum of worker peaks is not a simultaneous peak. Desktop/MT5/venv redirector memory is excluded. No statistical or profitability acceptance claim.",
+    "native_requests": 0,
+    "observations": [
+      {
+        "batch": "397609e0fe91448c84d9f17f8bfc40d3",
+        "execution_seconds_including_startup": 52.27262649999466,
+        "jobs": 120,
+        "mode": "serial",
+        "parent_process_cpu_seconds_only": 55.125,
+        "previously_registered": false,
+        "stage": "initial",
+        "statuses": {
+          "completed": 120
+        },
+        "worker_resources": []
+      },
+      {
+        "batch": "7624da4d539b4e5b9e68e2c06a623b9e",
+        "execution_seconds_including_startup": 14.573612699983642,
+        "jobs": 120,
+        "mode": "serial",
+        "parent_process_cpu_seconds_only": 14.15625,
+        "previously_registered": false,
+        "stage": "checked_reuse",
+        "statuses": {
+          "cached": 120
+        },
+        "worker_resources": []
+      },
+      {
+        "batch": "3dad6324b3f44845a96e68235d0ad543",
+        "execution_seconds_including_startup": 30.585360699973535,
+        "jobs": 120,
+        "mode": "process",
+        "parent_process_cpu_seconds_only": 0.546875,
+        "previously_registered": false,
+        "stage": "initial",
+        "statuses": {
+          "completed": 120
+        },
+        "worker_resources": [
+          {
+            "configured_total_worker_bytes": 1073741824,
+            "sum_worker_peak_commit_bytes": 292581376,
+            "workers": [
+              {
+                "peak_pool_commit_bytes": 156209152,
+                "peak_worker_commit_bytes": 156209152,
+                "per_worker_limit_bytes": 536870912,
+                "pool_limit_bytes": 536870912
+              },
+              {
+                "peak_pool_commit_bytes": 136372224,
+                "peak_worker_commit_bytes": 136372224,
+                "per_worker_limit_bytes": 536870912,
+                "pool_limit_bytes": 536870912
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "batch": "4809414ac4b843b6b8d3a8162c5ffd00",
+        "execution_seconds_including_startup": 9.703614600002766,
+        "jobs": 120,
+        "mode": "process",
+        "parent_process_cpu_seconds_only": 0.546875,
+        "previously_registered": false,
+        "stage": "checked_reuse",
+        "statuses": {
+          "cached": 120
+        },
+        "worker_resources": [
+          {
+            "configured_total_worker_bytes": 1073741824,
+            "sum_worker_peak_commit_bytes": 175390720,
+            "workers": [
+              {
+                "peak_pool_commit_bytes": 87543808,
+                "peak_worker_commit_bytes": 87543808,
+                "per_worker_limit_bytes": 536870912,
+                "pool_limit_bytes": 536870912
+              },
+              {
+                "peak_pool_commit_bytes": 87846912,
+                "peak_worker_commit_bytes": 87846912,
+                "per_worker_limit_bytes": 536870912,
+                "pool_limit_bytes": 536870912
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.0",
+    "raw_bytes_unchanged": true,
+    "serial_process_frames_exactly_equal": true
+  },
+  "scientific_benchmark_source": {
+    "request": {
+      "job_id": "0a0fc48fba40445b959d6e241efa15ea",
+      "terminal_id": "dd8bfc17576a8531",
+      "symbol": "EURUSD_o",
+      "timeframe": "H1",
+      "start": 1695326400,
+      "stop": 1796904000,
+      "configuration": {
+        "definition": {
+          "schema_version": 1,
+          "scope_id": "8f410a397544ff82537b9fa2b95ccd85d11978beefa4f3b537be6dc7913ac733",
+          "relative_path": "Shared Projects/ForexPredictor/MT4-5-IndicatorCollection/MT5-Indicators/waddah_attar_explosion.ex5",
+          "binary_sha256": "eb8f5374790222245508c8a480939c687e1a024fa73eaec1c5e1143aab1a0e46"
+        },
+        "parameters": [
+          {
+            "mql_type": 7,
+            "value": 10,
+            "name": "Fast_MA"
+          },
+          {
+            "mql_type": 13,
+            "value": 2.0,
+            "name": "BBDeviation"
+          },
+          {
+            "mql_type": 7,
+            "value": 150,
+            "name": "Sensetive"
+          },
+          {
+            "mql_type": 7,
+            "value": 400,
+            "name": "DeadZonePip"
+          },
+          {
+            "mql_type": 7,
+            "value": 15,
+            "name": "ExplosionPower"
+          },
+          {
+            "mql_type": 7,
+            "value": 150,
+            "name": "TrendPower"
+          },
+          {
+            "mql_type": 1,
+            "value": false,
+            "name": "AlertWindow"
+          },
+          {
+            "mql_type": 7,
+            "value": 2,
+            "name": "AlertCount"
+          },
+          {
+            "mql_type": 1,
+            "value": false,
+            "name": "AlertLong"
+          },
+          {
+            "mql_type": 1,
+            "value": false,
+            "name": "AlertShort"
+          },
+          {
+            "mql_type": 1,
+            "value": false,
+            "name": "AlertExitLong"
+          },
+          {
+            "mql_type": 1,
+            "value": false,
+            "name": "AlertExitShort"
+          }
+        ],
+        "schema_version": 1
+      },
+      "buffers": [
+        {
+          "configuration_id": "5760c144a91d8e5974008978775022d175f7f4134cc91da2a7be650a5c139e59",
+          "index": 0,
+          "name": "Signal Line",
+          "role": "numeric_line",
+          "sentinels": [
+            0.0
+          ],
+          "plot_shift": 0,
+          "availability_lag_bars": 0
+        },
+        {
+          "configuration_id": "5760c144a91d8e5974008978775022d175f7f4134cc91da2a7be650a5c139e59",
+          "index": 1,
+          "name": "MACD histogram magnitude",
+          "role": "numeric_histogram",
+          "sentinels": [
+            0.0
+          ],
+          "plot_shift": 0,
+          "availability_lag_bars": 0
+        },
+        {
+          "configuration_id": "5760c144a91d8e5974008978775022d175f7f4134cc91da2a7be650a5c139e59",
+          "index": 2,
+          "name": "MACD histogram color",
+          "role": "color_index",
+          "sentinels": [],
+          "plot_shift": 0,
+          "availability_lag_bars": 0
+        }
+      ],
+      "warmup_rows": 300,
+      "max_attempts": 10,
+      "protocol_version": 2
+    },
+    "planned_rows": 20000,
+    "research_only": true,
+    "success": true,
+    "bundle": "C:\\Users\\mojta\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Files\\IndicatorLab\\v1\\jobs\\0a0fc48fba40445b959d6e241efa15ea",
+    "status": {
+      "protocol_version": 2,
+      "job_id": "0a0fc48fba40445b959d6e241efa15ea",
+      "state": "complete",
+      "attempt": 2,
+      "max_attempts": 10,
+      "detail": "committed data, provenance and SHA-256 checksums"
+    }
+  }
+}

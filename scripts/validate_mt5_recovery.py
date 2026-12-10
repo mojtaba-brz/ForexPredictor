@@ -46,19 +46,20 @@ def mailbox_guard(root, expected_job=None):
 
 
 class LabDesktop:
-    def __init__(self, data, project):
+    def __init__(self, data, project, executable=Path('C:/Program Files/MetaTrader 5/terminal64.exe')):
         site.addsitedir(str(project / "artifacts/windows-ui-tools"))
         import win32gui
         import win32process
         from pywinauto.application import Application
+        from indicator_lab.native_inputs_windows import process_path
         self.native = win32gui
         self.known_empty = set()
         windows = []
         win32gui.EnumWindows(lambda h, _: windows.append(h)
                             if win32gui.GetClassName(h) == "MetaQuotes::MetaTrader::5.00"
-                            and win32gui.IsWindowVisible(h) else None, None)
-        if len(windows) != 1:
-            raise RuntimeError("Expected one visible terminal")
+                            and process_path(win32process.GetWindowThreadProcessId(h)[1]) == executable.resolve(strict=True) else None, None)
+        if len(windows) != 1 or not win32gui.IsWindowVisible(windows[0]):
+            raise RuntimeError("Expected one visible exact selected terminal executable")
         self.main = windows[0]
         self.pid = win32process.GetWindowThreadProcessId(self.main)[1]
         self.app = Application(backend="win32").connect(process=self.pid)
@@ -171,7 +172,7 @@ def main(argv=None):
     parser.add_argument("--primary-chart", required=True)
     parser.add_argument("--empty-chart", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--expected-bridge", default="0.14")
+    parser.add_argument("--expected-bridge", default="0.16")
     args = parser.parse_args(argv)
     if desktop_name() != "Default" or args.primary_chart == args.empty_chart:
         raise RuntimeError("Distinct existing charts and the normal desktop are required")
@@ -193,7 +194,7 @@ def main(argv=None):
         mt5.shutdown()
     from attach_mt5_worker import worker_running, wait_condition
     from validate_mt5_lifecycle import observe
-    desktop = LabDesktop(data, project)
+    desktop = LabDesktop(data, project, Path(info.path)/'terminal64.exe')
     report = {"timestamp_utc": datetime.now(timezone.utc).isoformat(), "terminal_build": info.build,
               "worker_binary_sha256": desktop.binary_hash, "success": False, "settings_changed": False,
               "jobs": [], "primary_chart": args.primary_chart, "secondary_chart": args.empty_chart}
@@ -211,6 +212,11 @@ def main(argv=None):
         return job, result
 
     try:
+        rows = desktop.expert_rows()
+        if rows.count(("IndicatorLabWorker", args.primary_chart)) != 1:
+            raise RuntimeError('Expected exact research-worker/chart pairing not found; no recovery action taken. Observed: '+repr(rows))
+        if any(chart == args.empty_chart for _, chart in rows):
+            raise RuntimeError('Secondary chart has an advisor; replacement prohibited')
         completed, completed_dataset = probe()
         with mailbox_guard(root):
             rows = desktop.expert_rows()
