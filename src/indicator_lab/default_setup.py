@@ -84,3 +84,67 @@ def discover_defaults(store, entry, executable, data, symbol, timeframe, index,
         verify_configuration_location(store, identity, data)
         config = read_default_configuration(definition, request, load_bundle(folder))
     return {"status": status, "configuration": config}
+
+
+def discover_defaults_automatically(store, entry, executable, data, symbol, timeframe,
+                                    *, cancelled=lambda: False, progress=lambda state: None):
+    """Try a small ordered set of actual outputs without asking for an index.
+
+    Continue only after a definitively failed job; a timeout, cancellation,
+    integrity error or active mailbox must not cause another submission.
+    """
+    attempts = []
+    for index in range(4):
+        if cancelled():
+            return {"status": {"state": "cancelled"}, "configuration": None,
+                    "attempts": attempts}
+        progress({"state": "reading_defaults", "detail": f"Checking output {index + 1} of 4"})
+        result = discover_defaults(store, entry, executable, data, symbol, timeframe,
+                                   index, cancelled=cancelled, progress=progress)
+        attempts.append({"index": index, "status": result["status"]})
+        if result["status"]["state"] != "failed":
+            return {**result, "attempts": attempts}
+        # Only a definitive buffer-read failure justifies trying another
+        # output. Initialization/identity/history failures need intervention.
+        detail = result["status"].get("detail", "").lower()
+        if "copybuffer" not in detail and "buffer" not in detail:
+            return {**result, "attempts": attempts}
+        if (terminal_mailbox(data) / "request.csv").exists():
+            return {**result, "attempts": attempts}
+    return {**result, "attempts": attempts}
+
+
+def observed_input_metadata(store, configuration):
+    """Reuse an unambiguous exact matching known schema, or retain observed types.
+
+    The MT5 response has ordered types/values, not human-readable input names,
+    enum labels or permitted ranges. Do not fabricate those fields.
+    """
+    from .input_metadata import InputMetadata, ParameterSpec
+    matches = {}
+    actual = [(p.mql_type, p.value) for p in configuration.parameters]
+    for row in store.input_metadata_aliases(configuration.definition.definition_id):
+        metadata = InputMetadata.from_dict(row["document"])
+        declared = [(p.mql_type, p.default) for p in metadata.parameters]
+        if declared == actual:
+            matches[metadata.metadata_id] = metadata
+    from .input_names import bundled_metadata, adjacent_source_metadata
+    # Numbered placeholder schemas are not competing evidence for real names.
+    named = {key: metadata for key, metadata in matches.items()
+             if any(p.name and p.name != f"Input {i + 1}"
+                    for i,p in enumerate(metadata.parameters))}
+    if len(named) == 1:
+        return next(iter(named.values()))
+    bundled = bundled_metadata(configuration)
+    if bundled is not None:
+        return bundled
+    if not named:
+        source = adjacent_source_metadata(store, configuration)
+        if source is not None:
+            return source
+    if len(matches) == 1:
+        return next(iter(matches.values()))
+    return InputMetadata(configuration.definition,
+        tuple(ParameterSpec(p.name or f"Input {i + 1}", p.mql_type, p.value)
+              for i, p in enumerate(configuration.parameters)),
+        "Ordered default input values and types returned by MT5; names and enum meanings not inferred.")

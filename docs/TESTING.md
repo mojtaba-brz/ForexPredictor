@@ -1,5 +1,29 @@
 # Test and reproduction instructions
 
+## Guided research integration gate (2026-12-10)
+
+At PR #5 head c4d34ca, Windows CI run 48506293689 passed. The local
+baseline instead reproduced a timestamp-tie ordering defect: 487 passed,
+one failed. A frozen-clock regression now requires consecutive registrations
+to return newest-first even when their timestamps are identical.
+
+After the fix: 30 focused tests passed in 9.45 seconds; the full local suite
+reported 488 passed in 157.80 seconds, with the retained nearly-constant
+paired-t precision warning. Evidence: artifacts/pytest-pr5-local-baseline.xml,
+artifacts/pytest-pr5-focused.xml and artifacts/pytest-pr5-local-fixed.xml.
+Fresh CI on the fixed commit is required before merge.
+
+Native read-only discovery connected immediately to MT5 build 6380 and read
+ten closed EURUSD_o H1 bars. The exact Waddah Inputs dialog was opened and
+cancelled with no settings applied. Win32 list text and UI Automation/Legacy
+accessibility returned blank labels despite twelve visible rows. MT5's own
+Save input-preset command did export all twelve actual names/defaults to a
+UTF-16 .set file, including Fast_MA and BBDeviation. Cancellation was verified.
+Evidence: artifacts/mt5-pr5-diagnostic.json,
+artifacts/native-inputs-waddah-export.set and native-inputs-export-inspection.log.
+This establishes a promising supported export mechanism; automatic integration,
+other indicator families and compiled-only acceptance remain outstanding.
+
 ## Saved discovery batch history regression
 
 Discovery batches now expose bounded 100-row metadata pages, literal ID/status

@@ -11,6 +11,7 @@ from .domain import canonical_json
 from .library import IndicatorDefinition
 from .storage import load_bundle
 from .input_metadata import InputMetadata,ParameterSpec,EnumChoice
+from .ui import CollapsibleSection,primary
 
 
 class ConfigurationDialog(QDialog):
@@ -22,7 +23,8 @@ class ConfigurationDialog(QDialog):
         self.setWindowTitle("Indicator inputs and saved configurations")
         self.resize(860, 680)
         layout = QVBoxLayout(self)
-        label = QLabel(entry["relative_path"] + "\nSHA-256: " + entry["binary_sha256"])
+        label = QLabel(entry["relative_path"])
+        label.setToolTip('SHA-256: '+entry['binary_sha256'])
         label.setWordWrap(True)
         layout.addWidget(label)
         actions = QHBoxLayout()
@@ -33,27 +35,28 @@ class ConfigurationDialog(QDialog):
             button.clicked.connect(handler)
             actions.addWidget(button)
         layout.addLayout(actions)
-        hint=QLabel("Edit the ordered inputs below. Importing a file is optional. Read defaults from MT5 in the Indicators page, or enter known inputs manually.")
+        hint=QLabel("Review the settings or change their values. Keep the defaults if you are unsure. Importing a configuration is optional.")
         hint.setWordWrap(True);layout.addWidget(hint)
         saved = QHBoxLayout()
         self.saved = QComboBox()
         self.reload_aliases()
         saved.addWidget(self.saved, 1)
         button = QPushButton("Load saved")
-        button.clicked.connect(lambda: self.attempt(lambda: self.set_configuration(self.store.load_configuration(self.saved.currentText()))))
+        button.clicked.connect(lambda: self.attempt(lambda: self.set_saved_configuration(self.store.load_configuration(self.saved.currentData()))))
         saved.addWidget(button)
         layout.addLayout(saved)
         row=QHBoxLayout();self.metadata_saved=QComboBox();row.addWidget(self.metadata_saved,1)
         for caption,handler in [('Load metadata',self.load_metadata),('Edit metadata...',self.edit_metadata),('Save metadata',self.save_metadata),('Export metadata...',self.export_metadata)]:
             button=QPushButton(caption);button.clicked.connect(lambda checked=False,fn=handler:self.attempt(fn));row.addWidget(button)
-        layout.addLayout(row);self.reload_metadata()
+        self.advanced=CollapsibleSection('Advanced input definitions and tools',expanded=False)
+        self.advanced.body.addLayout(row);self.reload_metadata()
         self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Position", "Input name (manual/unknown)", "MQL type", "Value"])
+        self.table.setHorizontalHeaderLabels(["Position", "Parameter name", "MQL type", "Value"])
         layout.addWidget(self.table, 1)
         manual=QHBoxLayout()
         add=QPushButton("Add input manually");add.clicked.connect(lambda:self.attempt(self.add_manual_input));manual.addWidget(add)
         remove=QPushButton("Remove selected input");remove.clicked.connect(lambda:self.attempt(self.remove_manual_input));manual.addWidget(remove);manual.addStretch()
-        layout.addLayout(manual)
+        self.advanced.body.addLayout(manual)
         self.alias = QLineEdit()
         self.alias.setPlaceholderText("Saved alias; use another name to keep separate settings")
         layout.addWidget(self.alias)
@@ -65,11 +68,16 @@ class ConfigurationDialog(QDialog):
             button = QPushButton(caption)
             button.clicked.connect(lambda checked=False, fn=handler: self.attempt(fn))
             actions.addWidget(button)
-        layout.addLayout(actions)
-        use=QPushButton("Save and use for research");use.clicked.connect(lambda:self.attempt(self.save_and_use));layout.addWidget(use)
-        self.status = QLabel("Enter known inputs directly, load saved settings, or read MT5 defaults from the Indicators page. Input names and enum meanings are not inferred.")
+        self.advanced.body.addLayout(actions)
+        layout.addWidget(self.advanced)
+        use=QPushButton("Save and continue");primary(use);use.clicked.connect(lambda:self.attempt(self.save_and_use));layout.addWidget(use)
+        self.status = QLabel("Select saved settings or read MT5 defaults from the Indicators page. Manual schema entry is an optional advanced recovery tool.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self.table.setColumnHidden(0,True);self.table.setColumnHidden(2,True)
+        self.advanced.toggle.toggled.connect(lambda expanded:[self.table.setColumnHidden(i,not expanded) for i in (0,2)])
+        reset=QPushButton("Restore loaded values");reset.clicked.connect(lambda:self.attempt(lambda:self.set_configuration(self.loaded) if self.loaded is not None else None))
+        layout.insertWidget(layout.indexOf(self.advanced),reset)
 
     def reload_aliases(self):
         self.saved.clear()
@@ -81,6 +89,15 @@ class ConfigurationDialog(QDialog):
             action()
         except Exception as error:
             self.status.setText("Could not apply inputs: " + str(error))
+
+    def set_saved_configuration(self,config):
+        from .source_graph import SourceGraphConfiguration
+        from .input_names import saved_named_metadata
+        self.metadata=None;self.bound_profile=None
+        if not isinstance(config,SourceGraphConfiguration):
+            self.metadata=saved_named_metadata(self.store,config)
+        self.set_configuration(config)
+        if self.metadata:self.status.setText('Saved values loaded with matching parameter names. '+self.metadata.default_provenance)
 
     def set_configuration(self, config):
         if config is None or config.definition != self.definition:
@@ -102,8 +119,9 @@ class ConfigurationDialog(QDialog):
             position = QTableWidgetItem(str(i))
             position.setFlags(position.flags() & ~Qt.ItemIsEditable)
             self.table.setItem(i, 0, position)
-            name=QTableWidgetItem(spec.name if spec else parameter.name)
+            name=QTableWidgetItem((spec.label or spec.name) if spec else (parameter.name or f'Input {i+1}'))
             if spec:name.setFlags(name.flags()&~Qt.ItemIsEditable);name.setToolTip((spec.label or spec.name)+'; '+spec.description+'; '+spec.unit+f'; bounds {spec.minimum} .. {spec.maximum}')
+            name.setData(Qt.UserRole,parameter.name)
             self.table.setItem(i,1,name)
             types = QComboBox()
             for key, name in TYPE_NAMES.items():
@@ -121,7 +139,8 @@ class ConfigurationDialog(QDialog):
                 if index<0:combo.addItem('Unlisted: '+parameter.wire_text(),parameter.value);index=combo.count()-1
                 combo.setCurrentIndex(index);self.table.setCellWidget(i,3,combo)
         self.table.resizeColumnsToContents()
-        self.table.setColumnWidth(3, 300)
+        self.table.setColumnWidth(1,max(280,self.table.columnWidth(1)))
+        self.table.setColumnWidth(3, 240)
         self.status.setText(f"Loaded {len(config.parameters)} ordered inputs. Reset restores these loaded values; Save creates an immutable configuration.")
         if graph:self.status.setText(f'Loaded calculation graph with {len(config.nodes)} node(s). Edit inputs and links with Calculation sources. Save/export preserves the entire graph.')
         if detached:self.status.setText(self.status.text()+' Previous metadata layout differs; choose matching metadata before applying its constraints.')
@@ -171,7 +190,10 @@ class ConfigurationDialog(QDialog):
                 value = float(text)
             else:
                 value = int(text, 16) if text.lower().startswith(("0x", "-0x")) else int(text)
-            parameters.append(TypedParameter(kind, value, self.table.item(i, 1).text()))
+            item=self.table.item(i,1)
+            name=self.metadata.parameters[i].name if self.metadata else item.text()
+            if not self.metadata and item.data(Qt.UserRole)=='' and name==f'Input {i+1}':name=''
+            parameters.append(TypedParameter(kind, value, name))
         config=IndicatorConfiguration(self.definition, tuple(parameters))
         if self.metadata and validate_metadata:self.metadata.validate_configuration(config)
         return config

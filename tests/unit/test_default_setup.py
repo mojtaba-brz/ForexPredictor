@@ -93,3 +93,49 @@ def test_default_probe_blocks_disabled_or_changed_indicator_before_terminal(indi
     (data / "MQL5/Indicators/fixture.ex5").write_bytes(b"changed")
     with pytest.raises(ValueError):
         setup.discover_defaults(store, entry, "terminal", data, "EURUSD", "H1", 0)
+
+
+def test_automatic_defaults_tries_next_readable_output_without_manual_index(indicator_catalog,monkeypatch):
+    data,store,entry,config=indicator_catalog
+    calls=[]
+    def discover(*args,**kwargs):
+        index=args[-1];calls.append(index)
+        if index==0:return {'status':{'state':'failed','detail':'CopyBuffer incomplete'},'configuration':None}
+        return {'status':{'state':'complete'},'configuration':config}
+    monkeypatch.setattr(setup,'discover_defaults',discover)
+    result=setup.discover_defaults_automatically(store,entry,'terminal',data,'EURUSD','H1')
+    assert calls==[0,1] and result['configuration']==config
+
+
+@pytest.mark.parametrize('status',[
+    {'state':'observation_timeout'},
+    {'state':'cancelled'},
+    {'state':'failed','detail':'indicator handle unavailable'},
+])
+def test_automatic_defaults_never_retries_unresolved_or_nonbuffer_failure(indicator_catalog,monkeypatch,status):
+    data,store,entry,_=indicator_catalog
+    calls=[]
+    def discover(*args,**kwargs):
+        calls.append(args[-1])
+        return {'status':status,'configuration':None}
+    monkeypatch.setattr(setup,'discover_defaults',discover)
+    result=setup.discover_defaults_automatically(store,entry,'terminal',data,'EURUSD','H1')
+    assert calls==[0] and result['status']==status
+
+
+def test_observed_schema_is_generated_and_known_exact_names_are_reused(indicator_catalog):
+    from dataclasses import replace
+    from indicator_lab.configurations import TypedParameter
+    from indicator_lab.input_metadata import InputMetadata,ParameterSpec
+    _,store,_,config=indicator_catalog
+    observed=replace(config,parameters=(TypedParameter(7,20,'Input 1'),))
+    metadata=setup.observed_input_metadata(store,observed)
+    assert metadata.factory_configuration()==observed
+    assert metadata.parameters[0].name=='Input 1'
+    assert metadata.parameters[0].choices==() and metadata.parameters[0].minimum is None
+    known=InputMetadata(config.definition,(ParameterSpec('Period',7,20,minimum=1),),'Explicit matching definition')
+    store.save_input_metadata(known,'known')
+    assert setup.observed_input_metadata(store,observed)==known
+    conflict=InputMetadata(config.definition,(ParameterSpec('Length',7,20),),'Other declared interpretation')
+    store.save_input_metadata(conflict,'conflict')
+    assert setup.observed_input_metadata(store,observed).parameters[0].name=='Input 1'

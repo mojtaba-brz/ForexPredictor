@@ -4,7 +4,9 @@ import pytest
 from indicator_lab.batch import BatchStore
 
 
-def test_batch_preflight_cache_duplicate_requests_pause_resume_and_integrity(bundle,tmp_path):
+def test_batch_preflight_cache_duplicate_requests_pause_resume_and_integrity(bundle,tmp_path,monkeypatch):
+    # Consecutive Windows registrations may share the same clock reading.
+    monkeypatch.setattr('indicator_lab.batch.now',lambda:'2026-12-10T00:00:00+00:00')
     store=BatchStore(tmp_path/'batch.sqlite3',tmp_path/'locks.sqlite3')
     with pytest.raises(ValueError,match='budget'):store.plan([bundle],[1,3],budget=1)
     assert store.recent()[0]['status']=='rejected'

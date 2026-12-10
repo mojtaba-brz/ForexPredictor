@@ -60,7 +60,9 @@ class BatchStore:
     @staticmethod
     def event(db,batch,ordinal,event,detail=''):db.execute('INSERT INTO events(batch,ordinal,event,detail,created) VALUES(?,?,?,?,?)',(batch,ordinal,event,detail,now()))
     def recent(self):
-        with self.db() as db:return [dict(r) for r in db.execute('SELECT * FROM batches ORDER BY created DESC LIMIT 100')]
+        # Windows clock resolution can give consecutive registrations the same
+        # timestamp. Preserve registration order rather than SQLite scan order.
+        with self.db() as db:return [dict(r) for r in db.execute('SELECT * FROM batches ORDER BY created DESC,rowid DESC LIMIT 100')]
     def jobs(self,batch):
         with self.db() as db:return [dict(r) for r in db.execute('SELECT * FROM jobs WHERE batch=? ORDER BY ordinal',(batch,))]
     def plan(self,paths,horizons,*,budget=100,discovery_fraction=.6,targets=('close',),neutral_modes=('three_way',),rules=(),batch_id=None,execution=None,discovery_end=None):

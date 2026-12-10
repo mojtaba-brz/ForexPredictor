@@ -1,5 +1,17 @@
 # Future work and retained milestones
 
+## Final acceptance priorities (2026-12-10)
+
+- Integrate PR #5 only after fresh CI on the tied-clock history fix.
+- Automate native input-preset export with exact terminal/path/hash/dialog
+  checks, observed-value matching and verified cancellation. Native Waddah export
+  worked; Win32/UIA input labels were blank. Preserve profile/source fallbacks.
+- Complete guided workflow interactive acceptance and application-wide Windows
+  screen/scaling checks, followed by native extraction/recovery acceptance.
+- Reconcile older ledger entries with current implementations, investigate
+  statistical warnings/undercoverage, then finish profitability and packaging.
+- Cross-indicator combinations remain explicitly deferred.
+
 ## Desktop usability follow-up
 
 - Broaden keyboard/accessibility and display-scaling checks beyond the verified

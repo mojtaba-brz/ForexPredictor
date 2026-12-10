@@ -4,6 +4,15 @@ The full primary specification is retained verbatim; this is a progress index,
 not a replacement requirements list. Deferred means still required at its
 milestone, unless the primary specification explicitly calls it optional/future.
 
+Current integration checkpoint (2026-12-10): guided indicator settings/output
+setup and automatic profile/source-backed names are implemented in PR #5;
+488 local regressions pass after fixing tied-clock recent batch ordering.
+Native Inputs accessibility exposes blank labels on build 6380, but the supported
+input preset export yielded twelve actual Waddah names/defaults. Its automatic
+integration and broader native acceptance are pending. Historical rows below
+need reconciliation against the implemented statistics, campaign and bounded CPU
+worker modules; their older "deferred" entries are not current completion claims.
+
 | Spec area | Milestone | Current evidence / outstanding work |
 |---|---|---|
 | 0 instructions, inspection, incremental delivery | 0 | Inspection, ADRs, offline foundation and incrementally tested Phase 1/2 slices |
