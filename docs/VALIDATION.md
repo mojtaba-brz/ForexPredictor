@@ -1,5 +1,35 @@
 # Validation evidence
 
+## First profitability execution slice — 2026-12-10
+
+Hand calculations verify long ask/short bid fills, spread once, adverse slippage
+on both sides, commissions, signed elapsed-day carry, gap opens, volume/currency
+constraints, pending positions, liquidation equity and unchanged prior entries
+under future-price mutation. Unknown costs/contract/conversion assumptions fail;
+gross zero costs require explicit selection. GUI/CLI calculations match exactly,
+all exported members verify and attempts/cancellation remain registered.
+Scenario identities additionally bind the loaded execution source, numerical
+library versions and exact input/trace fingerprints. Open-position entry fees
+are explicitly logged and reconcile with realized balance.
+
+Native Windows mouse workflows passed in 6.187s at normal scale and 6.313s at
+150% scaling, using the retained 500-bar Waddah data and existing workspace
+exposure ledger. Current EURUSD_o contract metadata was read without inspecting
+the account. Both explicit gross and artificial declared-cost scenarios ran and
+exported. Actual costs, profitability and broker/tick fills are not claimed.
+The first driver missed the checkbox indicator and stopped; the second run
+exposed collapsed-canvas warnings. Corrected final runs have visible/reachable
+charts and no such warnings; screenshots were visually inspected.
+
+Evidence: docs/evidence/profitability-fixed-horizon.json and
+artifacts/profitability-gui-release/, profitability-gui-release-scale150/.
+At 150%, vertical scrolling is required to see the entire chart; explicit bounds
+checks confirm it becomes fully visible. This is automated native acceptance,
+not human final sign-off. See ADR 0014 for first-slice assumptions and remaining
+mandatory Phase 6 requirements. The linear contract formula was checked against
+the [official MQL5 symbol calculation modes](https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants).
+Final strict regression: 547 passed in 177.42s, exit 0, no warnings.
+
 ## Native/statistical/batch acceptance checkpoint — 2026-12-10
 
 Seven isolated native compilations and exact-chart recovery pass. Two 500-trial

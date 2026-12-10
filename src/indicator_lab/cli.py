@@ -96,6 +96,11 @@ def parser() -> argparse.ArgumentParser:
     signals.add_argument('--long',default='False');signals.add_argument('--short',default='False')
     signals.add_argument('--mode',choices=('event','state'),default='state');signals.add_argument('--conflict',choices=('ambiguous','long_priority','short_priority','neutral'),default='ambiguous')
     signals.add_argument('--output',type=Path,required=True);signals.add_argument('--save-alias');signals.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
+    execution=commands.add_parser('simulate',help='research-only fixed-horizon execution under explicit contract/cost assumptions')
+    execution.add_argument('bundle',type=Path);execution.add_argument('--schema',type=Path,required=True,help='feature/signal definitions')
+    execution.add_argument('--execution',type=Path,required=True,help='serialized ExecutionSpec JSON')
+    execution.add_argument('--output',type=Path,required=True)
+    execution.add_argument('--audit-database',type=Path,help='default: research audit beside the active exposure ledger')
     align=commands.add_parser('align',help='map one configured source to fully closed target decisions; retain both native inputs')
     align.add_argument('--price-bundle',type=Path,required=True);align.add_argument('--indicator-bundle',type=Path,required=True)
     align.add_argument('--holding',choices=('last_closed','at_close_only'),default='last_closed')
@@ -190,6 +195,15 @@ def main(argv: list[str] | None = None) -> int:
             for path in (args.price_bundle,args.indicator_bundle):ValidationStore(default_locks()).observe(load_bundle(path),'CLI alignment source/diagnostics')
             dataset,path=write_alignment(args.price_bundle,args.indicator_bundle,args.output,policy)
             print(json.dumps({'dataset_id':dataset.dataset_id,'alignment':str(path),'diagnostics':dataset.diagnostics},indent=2,allow_nan=False))
+        elif args.command == 'simulate':
+            from .signals import evaluate_signals,definitions_from_schema
+            from .profitability import ExecutionSpec,registered_execution,export_execution
+            dataset=open_research_bundle(args.bundle,reason='CLI execution simulation')
+            feature,signal=definitions_from_schema(json.loads(args.schema.read_text(encoding='utf-8-sig')))
+            spec=ExecutionSpec.from_dict(json.loads(args.execution.read_text(encoding='utf-8-sig')))
+            result=registered_execution(dataset,evaluate_signals(dataset,feature,signal),spec,args.audit_database or default_locks().parent/'research_audit.sqlite3')
+            export_execution(result,args.output)
+            print(json.dumps({'simulation_id':result['metadata']['simulation_id'],'summary':result['summary']},indent=2,allow_nan=False))
         elif args.command == 'signals':
             from .features import FeatureDefinition,compile_expression
             from .signals import SignalDefinition,evaluate_signals,definitions_from_schema

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - first profitability execution slice (2026-12-10)
+
+- Replace the Profitability placeholder with research-only long/short,
+  fixed-lot, one-position next-open horizon simulation, explicit costs, pending
+  positions, skipped-signal logs and liquidation equity/drawdown.
+- Read supported current Forex/CFD contract details in an isolated process,
+  without account inspection or orders. Missing costs remain explicit; gross
+  zero-cost mode requires selection and remains labelled a scenario.
+- Register GUI/CLI attempts and export assumptions, inputs, logs and equity with
+  checksums. Preserve canonical predictive targets and raw data.
+- Validate hand accounting, gaps, future mutation, cancellation, CLI/GUI replay
+  and actual Windows workflows at normal/150% scale. Broader Phase 6 remains open.
+
 ## Unreleased - native and scientific acceptance checks (2026-12-10)
 
 - Add isolated MetaEditor validation without replacing installed binaries; verify

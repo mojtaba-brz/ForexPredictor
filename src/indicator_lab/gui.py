@@ -27,6 +27,7 @@ from .reliability_gui import ReliabilityPage
 from .validation import ValidationStore,open_research_bundle
 from .validation_gui import LockedValidationPage
 from .walk_forward_gui import WalkForwardPage
+from .profitability_gui import ProfitabilityPage
 
 TABS = ["MT5 & Data", "Indicator Library & Configurations", "Features & Signals",
         "Direction & Probability", "Returns & Relationships", "Horizons & Regimes",
@@ -150,6 +151,9 @@ class MainWindow(QMainWindow):
         from .batch_gui import BatchPage
         self.batch=BatchPage(self.horizons,Path(library_database).parent/'batches.sqlite3',self.locks_path,self);self.history_workspace.addTab(self.batch,'Discovery batches')
         self.data_page=DataPage(library_database,self.data_table,self)
+        self.profitability=ProfitabilityPage(audit_path,self,terminal_provider=lambda:self.data_page.terminal if not self.data_page.busy() else None)
+        self.signals.preview_ready.connect(self.profitability.set_signals)
+        self.profitability.audit_changed.connect(self.preview_history.refresh)
         from .extraction_gui import ExtractionPage
         self.extractions=ExtractionPage(library_database,self);self.history_workspace.addTab(self.extractions,'MT5 parameter extractions')
         self.extractions.paths_ready.connect(self.extractions_to_discovery)
@@ -190,6 +194,8 @@ class MainWindow(QMainWindow):
                 page = self.reliability_workspace
             elif index == 7:
                 page = self.comparison
+            elif index == 8:
+                page = self.profitability
             elif index == 9:
                 page = self.history_workspace
             else:
@@ -207,7 +213,7 @@ class MainWindow(QMainWindow):
             'Compare forecast horizons and market conditions.',
             'Estimate uncertainty, run walk-forward models, or protect a final validation period.',
             'Compare selected indicators and rules on clearly defined samples.',
-            'Economic evaluation is planned for a later milestone. No profitability results are available.',
+            'Simulate fixed-horizon trades with explicit contract and cost assumptions; inspect logs, equity and drawdown.',
             'Run saved-data discovery batches and review provenance and recorded research attempts.']
         self.navigation.addItems(names)
         self.navigation.setUniformItemSizes(True)
@@ -376,9 +382,12 @@ class MainWindow(QMainWindow):
         self.comparison.set_dataset(dataset,column,self.bundle_path)
         self.reliability.set_dataset(dataset,column)
         self.walk_forward.set_dataset(dataset,column)
+        self.profitability.set_dataset(dataset)
         self.statusBar().showMessage("Data validated. Open Data preview or Define signals to continue.")
 
     def closeEvent(self, event):
+        if self.profitability.busy():
+            self.profitability.cancel_work();self.statusBar().showMessage('Finishing the bounded contract read or cancelling simulation; close again after it completes.');event.ignore();return
         if self.research_stages.busy():
             self.research_stages.cancel_work();self.statusBar().showMessage('Pausing research-stage work; close again after the checkpoint. Final protection stays retained.');event.ignore();return
         if self.workflows.busy():

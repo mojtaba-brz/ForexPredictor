@@ -1,5 +1,24 @@
 # Test and reproduction instructions
 
+## First profitability slice
+
+Final focused engine/contract/GUI/CLI checks: 15 passed in 3.47s, including explicit
+cancelled-attempt retention. Actual Windows acceptance runs
+`scripts/validate_profitability_gui.py --bundle <retained-native-bundle> --output <fresh-dir>`.
+It honours the existing workspace exposure ledger, uses guarded Win32 input for
+primary actions, reads only current symbol contract metadata and enters explicitly
+artificial cost values programmatically. Final normal/150% runs passed in
+6.187s/6.313s, with raw bytes unchanged and checksum-complete exports.
+
+CLI: `indicator-lab simulate <bundle> --schema <feature-signal-json> --execution <ExecutionSpec-json> --output <fresh-dir>`.
+GUI imports are not required. Run unit/integration tests with RuntimeWarning as
+error; keep hand reference and future-mutation checks separate from market claims.
+Full final strict regression: **547 passed in 177.42s**, exit 0, no warnings
+(`artifacts/pytest-profitability-release.xml`). Python compilation, dependency
+consistency and whitespace checks pass. Earlier 546/547-test gates and failed
+native driver/layout attempts remain retained; the final records above supersede
+their acceptance claims.
+
 ## Native/statistical/batch checkpoint
 
 Full local strict suite: 532 passed in 185.27s, exit 0, no warnings
