@@ -2,6 +2,10 @@
 
 ## Final acceptance priorities (2026-12-10)
 
+- Indicator settings can be backed up and merged with exact-binary rebinding.
+  Add a complete research-data backup and safe holdout-ledger restoration;
+  settings backups intentionally exclude results and exposure records.
+
 - Windows portable test builds start and run synthetic analysis from their own
   runtime after relocation. Packaged GUI worker preparation and automatic chart
   selection passed a live EURUSD_o,M5 readiness probe; verify other terminal

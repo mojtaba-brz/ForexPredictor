@@ -58,6 +58,12 @@ def parser() -> argparse.ArgumentParser:
     preset_export = config_commands.add_parser("export")
     preset_export.add_argument("identifier")
     preset_export.add_argument("--output", type=Path, required=True)
+    settings=commands.add_parser('settings-backup',help='back up or merge indicator settings; no research results or holdouts')
+    settings.add_argument('--database',type=Path,default=Path('data/library.sqlite3'))
+    settings_actions=settings.add_subparsers(dest='settings_action',required=True)
+    settings_export=settings_actions.add_parser('export');settings_export.add_argument('output',type=Path)
+    settings_import=settings_actions.add_parser('import');settings_import.add_argument('source',type=Path)
+    settings_import.add_argument('--indicator-root',type=Path,help='already scanned target library for exact-binary rebinding')
     profile_import = config_commands.add_parser("from-profile")
     profile_import.add_argument("location_id")
     profile_import.add_argument("profile", type=Path)
@@ -174,6 +180,12 @@ def main(argv: list[str] | None = None) -> int:
                     config = configuration_from_profile(definition, json.loads(args.profile.read_text(encoding="utf-8")))
                 result = {"configuration_id": store.save_configuration(config, args.alias), "alias": args.alias}
             print(json.dumps(result, indent=2, ensure_ascii=False))
+        elif args.command == 'settings-backup':
+            from .settings_backup import export_settings,import_settings
+            store=LibraryStore(args.database)
+            result=(export_settings(store,args.output) if args.settings_action=='export' else
+                    import_settings(store,args.source,target_root=args.indicator_root))
+            print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'probe-buffers':
             from .probing import probe_buffers
             store=LibraryStore(args.library);configuration=store.load_configuration(args.configuration)
