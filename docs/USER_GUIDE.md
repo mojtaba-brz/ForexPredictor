@@ -1,5 +1,30 @@
 # Using the current pilot yourself
 
+## Research protection archives (advanced backup utility)
+
+Close any running research and retain the latest archive with your data backups.
+From the application environment, run:
+
+```powershell
+python -m indicator_lab.cli protection-backup export protection.json
+python -m indicator_lab.cli protection-backup import protection.json --declaration "Latest known archive; archived reservations will be consumed, not reopened."
+```
+
+Use `--ledger PATH` before the export/import subcommand to select a different
+research ledger explicitly. The default uses the configured research-lock path.
+An export retains the original exposure, plan, event and metadata records, with
+a checksum, and never modifies the source ledger. The import merges protection
+into the current ledger without replacing it. All archived reserved, frozen,
+opened, completed, failed and released final intervals are treated as consumed;
+it deliberately does **not** recreate runnable plans or restore result files.
+An overlapping existing unopened plan may become ineligible for final opening.
+Never import over an active evaluation; do not use an older backup to claim
+freshness. These files contain research provenance and should be kept private.
+Checksums detect corruption, not authenticity or inspection outside the ledger.
+Full research-data backup, relocation and runnable-plan recovery are separate
+outstanding requirements.
+
+
 Research actions are at the top of the Features, Reliability and Compare pages.
 The shared context shows the indicator/output names; expand **Dataset details
 and timeframe alignment** for technical provenance. Boolean input settings use
