@@ -1,5 +1,23 @@
 # Test and reproduction instructions
 
+## Automated Windows regression gate
+
+The [Windows regression workflow](../.github/workflows/windows-regression.yml)
+runs on pull requests targeting main, pushes to main and manual dispatch. It
+installs the retained Windows CPython 3.10.0 x64 dependency list, installs the
+project, checks dependencies, compiles Python source and executes the entire
+pytest suite with offscreen Qt and noninteractive Matplotlib. The JUnit XML
+is uploaded even on a failed test run when the report exists. The workflow
+uses read-only repository permissions and does not initialize the indicator
+submodule or start a broker terminal.
+
+This is an offline regression gate, not evidence of live MT5 integration,
+MetaEditor compilation, native desktop usability or market predictive validity.
+Continue the separately documented native acceptance procedures for those
+claims. Review the workflow run and its XML report; do not infer a passing gate
+from the existence of the workflow file. Do not silently relax pinned
+dependencies or skip failed tests to obtain a green run.
+
 ## Bounded Windows CPU workers checkpoint
 
 Final complete gate after windowless/Arrow settings: 457 passed in 144.47 seconds,
