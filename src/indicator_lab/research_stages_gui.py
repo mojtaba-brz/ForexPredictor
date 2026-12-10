@@ -7,6 +7,7 @@ from .batch_gui import BatchWorker
 from .job_pager import JobPager
 from .ui import CollapsibleSection,primary
 from .research_stages import ResearchStages
+from .campaign_history import campaign_history
 
 
 def ordinals(text):return [int(value.strip()) for value in text.split(',') if value.strip()]
@@ -19,9 +20,15 @@ class ResearchStagesPage(QWidget):
     case_requested=Signal(object)
     def __init__(self,workflows,batch,locked,parent=None):
         super().__init__(parent);self.flows=workflows;self.batch=batch;self.locked=locked;self.worker=None;self.campaign_id=None;self.stage_id=None;self.chosen=None;self.viewed=None;self.tunable=False;self.final_state=None;self.stage_state=None
+        self.history_page=0;self.history_query=''
         self.store=ResearchStages(workflows.store.path.parent/'research_stages.sqlite3',workflows.store,locked.store)
         layout=QVBoxLayout(self);note=QLabel('Coarse discovery → declared refinement → frozen final validation. One native market/timeframe cohort per campaign. No automatic winner or significance selection.');note.setWordWrap(True);layout.addWidget(note)
         row=QHBoxLayout();self.saved=QComboBox();self.saved.currentIndexChanged.connect(self.select_campaign);row.addWidget(self.saved,1);self.refresh_button=QPushButton('Refresh');self.refresh_button.clicked.connect(self.refresh);row.addWidget(self.refresh_button);layout.addLayout(row)
+        row=QHBoxLayout();self.history_search=QLineEdit();self.history_search.setMaxLength(160);self.history_search.setPlaceholderText('Find campaign by name or full ID');row.addWidget(self.history_search,1)
+        self.history_find=QPushButton('Find');self.history_find.clicked.connect(self.search_history);self.history_search.returnPressed.connect(self.search_history);row.addWidget(self.history_find)
+        self.history_prev=QPushButton('Previous');self.history_prev.clicked.connect(lambda:self.move_history(-1));row.addWidget(self.history_prev)
+        self.history_next=QPushButton('Next');self.history_next.clicked.connect(lambda:self.move_history(1));row.addWidget(self.history_next)
+        self.history_count=QLabel();row.addWidget(self.history_count);layout.addLayout(row)
         self.context=QLabel('Choose a reserved final period. Historical data already inspected cannot be declared fresh.');self.context.setWordWrap(True);layout.addWidget(self.context)
         self.workspace=QTabWidget();self.setup_page=QWidget();setup_layout=QVBoxLayout(self.setup_page);self.run_page=QWidget();run_layout=QVBoxLayout(self.run_page);self.final_page=QWidget();final_layout=QVBoxLayout(self.final_page);definition_page=QWidget();definition_layout=QVBoxLayout(definition_page)
         self.workspace.addTab(self.setup_page,'Campaign / stage setup');self.workspace.addTab(self.run_page,'Run & cases');self.workspace.addTab(self.final_page,'Finalists');self.workspace.addTab(definition_page,'Definitions');layout.addWidget(self.workspace,1)
@@ -49,12 +56,14 @@ class ResearchStagesPage(QWidget):
         self.final_screen=QPushButton('Open validation / saved final');self.final_screen.clicked.connect(self.open_validation);final_layout.addWidget(self.final_screen);final_layout.addStretch()
         self.definitions=CollapsibleSection('Stage definitions / decisions',expanded=True);self.details=QPlainTextEdit();self.details.setReadOnly(True);self.definitions.body.addWidget(self.details);definition_layout.addWidget(self.definitions)
         self.timer=QTimer(self);self.timer.setInterval(1000);self.timer.timeout.connect(self.tick);self.started=None
-        self.inputs=[self.saved,self.refresh_button,self.create_section,self.stage_section,self.stage_choice,self.run_button,self.run_all,self.abandon,self.pager,self.final_section,self.final_screen,self.open_case,refine,finalist]
+        self.inputs=[self.saved,self.refresh_button,self.history_search,self.history_find,self.history_prev,self.history_next,self.create_section,self.stage_section,self.stage_choice,self.run_button,self.run_all,self.abandon,self.pager,self.final_section,self.final_screen,self.open_case,refine,finalist]
         self.queue_mode=False
         self.refresh()
     def busy(self):return self.worker is not None and self.worker.isRunning()
     def controls(self):
         for field in self.inputs:field.setEnabled(not self.busy())
+        self.history_prev.setEnabled(not self.busy() and self.history_page>0)
+        self.history_next.setEnabled(not self.busy() and self.history_page+1<getattr(self,'history_pages',1))
         self.stage_section.setEnabled(not self.busy() and self.tunable);self.final_section.setEnabled(not self.busy() and self.final_state=='reserved')
         self.run_button.setEnabled(not self.busy() and self.tunable and self.stage_state in ('planning','ready','paused','waiting','running','needs_attention'));self.pause.setEnabled(self.busy());self.final_screen.setEnabled(not self.busy() and self.campaign_id is not None)
         self.abandon.setEnabled(not self.busy() and self.tunable and self.stage_state in ('ready','paused','waiting','needs_attention'))
@@ -75,7 +84,7 @@ class ResearchStagesPage(QWidget):
     def create_campaign(self):
         reservation=self.reservations.currentData();label=self.label.text();question=self.question.text();budget=self.budget.value()
         self.work(lambda worker:self.store.create(reservation,label,question,budget=budget),self.created)
-    def created(self,campaign):self.campaign_id=campaign;self.create_section.setExpanded(False);self.stage_section.setExpanded(True);self.status.setText('Campaign created. Register all broad coarse stages before running discovery.')
+    def created(self,campaign):self.campaign_id=campaign;self.history_query='';self.history_search.clear();self.history_page=0;self.create_section.setExpanded(False);self.stage_section.setExpanded(True);self.status.setText('Campaign created. Register all broad coarse stages before running discovery.')
     def register_stage(self):
         try:
             campaign=self.campaign_id;extraction=self.extractions.currentData();kind=self.kind.currentData();options=self.batch.discovery_options();parents=ordinals(self.parents.text()) if kind=='refinement' else [];reason=self.reason.text();excluded=self.exclusion.text()
@@ -91,10 +100,22 @@ class ResearchStagesPage(QWidget):
     def abandon_stage(self):
         if self.stage_id:
             stage=self.stage_id;reason=self.reason.text();self.work(lambda worker:self.store.abandon(stage,reason),lambda _:self.status.setText('Stage explicitly abandoned; native attempts retained, not cancelled.'))
+    def load_history(self,selected=None):
+        packet=campaign_history(self.store,self.history_query,self.history_page,selected=selected)
+        self.history_page=packet['page'];self.history_pages=packet['pages'];self.saved.blockSignals(True)
+        try:
+            self.saved.clear()
+            for row in packet['rows']:self.saved.addItem(row['label']+' | '+row['id'][:10],row['id'])
+            index=self.saved.findData(selected) if selected is not None else -1
+            self.saved.setCurrentIndex(index if index>=0 else (0 if packet['rows'] else -1))
+        finally:self.saved.blockSignals(False)
+        self.history_count.setText(f"{packet['total']} campaigns | {packet['page']+1}/{packet['pages']}")
+    def search_history(self):
+        self.history_query=self.history_search.text();self.history_page=0;self.load_history();self.select_campaign()
+    def move_history(self,delta):
+        self.history_page=max(0,self.history_page+delta);self.load_history();self.select_campaign()
     def refresh(self,*_):
-        selected=self.campaign_id;self.saved.blockSignals(True);self.saved.clear()
-        for row in self.store.recent():self.saved.addItem(row['label']+' | '+row['id'][:10],row['id'])
-        self.saved.setCurrentIndex(max(0,self.saved.findData(selected)));self.saved.blockSignals(False)
+        self.load_history(self.campaign_id)
         previous=self.reservations.currentData();self.reservations.clear()
         for row in self.locked.store.recent():
             if row['status']=='reserved':self.reservations.addItem(row['plan_id'][:12]+' | unopened reservation',row['plan_id'])
@@ -118,7 +139,8 @@ class ResearchStagesPage(QWidget):
             if changed:self.workspace.setCurrentWidget(self.run_page if stages else self.setup_page)
             for stage in stages:self.stage_choice.addItem(f"{stage['ordinal']+1}. {stage['kind']} | {stage['state']}",stage['id'])
             campaign=self.campaign_id;self.pager.set_source(lambda query:self.store.page(campaign,query),reset=changed);self.create_section.setExpanded(False)
-        else:self.pager.set_source(None)
+        else:
+            self.pager.set_source(None);self.context.setText('No saved campaign matches this history search. Create a campaign or change the search.')
         self.stage_choice.setCurrentIndex(max(0,self.stage_choice.findData(self.stage_id)));self.stage_choice.blockSignals(False);self.select_stage();self.viewed=self.campaign_id;self.controls()
     def select_stage(self,*_):
         self.stage_id=self.stage_choice.currentData();self.details.clear();self.stage_state=None
