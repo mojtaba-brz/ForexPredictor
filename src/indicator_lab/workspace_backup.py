@@ -29,6 +29,10 @@ MARKER = 'WORKSPACE_RESTORED.json'
 MANIFEST = 'manifest.json'
 
 
+def _is_sha256(value):
+    return isinstance(value,str) and len(value)==64 and all(ch in '0123456789abcdef' for ch in value)
+
+
 def _safe_name(value):
     if not isinstance(value,str) or not value or value=='.' or len(value)>512:
         raise ValueError('Invalid workspace member name')
@@ -169,7 +173,7 @@ def _referenced_bundles(root,protection,cancelled,additional_bundles=()):
                         if not isinstance(value,str) or len(value)>32*1024**2:raise ValueError('Invalid source registry document')
                         paths(json.loads(value))
                     else:add(value)
-    references={};external={};unresolved={};external_signatures={}
+    references={};identities={};external={};unresolved={};external_signatures={}
     for original in sorted(candidates):
         if cancelled():raise RuntimeError('Research backup cancelled')
         try:
@@ -186,12 +190,12 @@ def _referenced_bundles(root,protection,cancelled,additional_bundles=()):
             dataset=load_bundle(path)
             if any(_signature(_check_path(file))!=signature for file,signature in signatures.items()):
                 raise ValueError('Referenced bundle changed during validation')
+            key=dataset.dataset_id
+            if not _is_sha256(key):raise ValueError('Invalid retained dataset identity')
+            identities[original]=key
             if path.is_relative_to(root):
                 references[original]=path.relative_to(root).as_posix()
                 continue
-            key=dataset.dataset_id
-            if not isinstance(key,str) or len(key)!=64 or any(ch not in '0123456789abcdef' for ch in key):
-                raise ValueError('Invalid retained dataset identity')
             relative='recovered_sources/'+key
             references[original]=relative
             external_signatures.update(signatures)
@@ -199,7 +203,7 @@ def _referenced_bundles(root,protection,cancelled,additional_bundles=()):
                 external[relative]={name:path.joinpath(*PurePosixPath(name).parts) for name in members}
         except (OSError,ValueError,TypeError,KeyError) as error:
             unresolved[original]=str(error)
-    return references,external,unresolved,external_signatures
+    return references,identities,external,unresolved,external_signatures
 
 
 def export_workspace(root,destination,*,declaration,additional_bundles=(),cancelled=lambda:False,progress=lambda done,total:None):
@@ -224,7 +228,7 @@ def export_workspace(root,destination,*,declaration,additional_bundles=(),cancel
             _sqlite_snapshot(files[LEDGER],snapshot,cancelled)
             export_protection(snapshot,protection,cancelled=cancelled)
             snapshot.unlink()
-            references,external,unresolved,external_signatures=_referenced_bundles(root,protection,cancelled,additional_bundles)
+            references,identities,external,unresolved,external_signatures=_referenced_bundles(root,protection,cancelled,additional_bundles)
             extra={}
             for relative,items in external.items():
                 for name,path in items.items():
@@ -259,7 +263,7 @@ def export_workspace(root,destination,*,declaration,additional_bundles=(),cancel
                         raise ValueError('Workspace or referenced bundle changed during backup; stop all writers and retry')
                     manifest={'format':'indicator-lab-workspace','version':1,'original_data_root':str(root),
                               'declaration':declaration.strip(),'members':members,
-                              'source_references':references,'unresolved_sources':unresolved}
+                              'source_references':references,'source_identities':identities,'unresolved_sources':unresolved}
                     raw=canonical_json(manifest)
                     if len(raw)>MAX_MANIFEST:raise ValueError('Workspace manifest exceeds byte budget')
                     archive.writestr(MANIFEST,raw)
@@ -284,13 +288,17 @@ def _manifest(archive):
     if MANIFEST not in names or archive.getinfo(MANIFEST).file_size>MAX_MANIFEST:
         raise ValueError('Missing or oversized workspace manifest')
     raw=archive.read(MANIFEST);value=json.loads(raw)
-    if (not isinstance(value,dict) or set(value)!= {'format','version','original_data_root','declaration','members','source_references','unresolved_sources'}
+    if (not isinstance(value,dict) or set(value) not in ({'format','version','original_data_root','declaration','members','source_references','unresolved_sources'},
+                {'format','version','original_data_root','declaration','members','source_references','source_identities','unresolved_sources'})
             or value['format']!='indicator-lab-workspace' or type(value['version']) is not int or value['version']!=1
             or not isinstance(value['original_data_root'],str) or not isinstance(value['declaration'],str)
             or not isinstance(value['members'],dict) or not isinstance(value['source_references'],dict)
             or not isinstance(value['unresolved_sources'],dict)
             or set(value['members'])!=names-{MANIFEST} or PROTECTION not in names):
         raise ValueError('Invalid workspace manifest')
+    identities=value.get('source_identities',{})
+    if not isinstance(identities,dict) or (identities and set(identities)!=set(value['source_references'])) or any(not _is_sha256(key) for key in identities.values()):
+        raise ValueError('Invalid source identity map')
     for original,relative in value['source_references'].items():
         if not isinstance(original,str):raise ValueError('Invalid source reference')
         _safe_name(relative)
@@ -433,7 +441,7 @@ def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=l
                     'restored_data_root':str(data),'runnable_plans_restored':False,
                     'absolute_paths_rebound':False,'active_workspace_replaced':False,
                     'historical_plans':history_count,'completed_results_reconnected':completed_count,
-                    'source_references':manifest['source_references'],'unresolved_sources':manifest['unresolved_sources'],
+                    'source_references':manifest['source_references'],'source_identities':manifest.get('source_identities',{}),'unresolved_sources':manifest['unresolved_sources'],
                     'scope':'Archived research data only. Review historical path references before reuse. Do not use parallel ledgers to establish freshness.'}
             (destination/MARKER).write_bytes(canonical_json(marker))
     except BaseException:
@@ -442,4 +450,44 @@ def restore_workspace(source,destination,*,active_ledger,declaration,cancelled=l
     return {'path':str(destination),'files':len(manifest['members']),'runnable_plans_restored':False,
             'absolute_paths_rebound':False,'active_workspace_replaced':False,
             'historical_plans':history_count,'completed_results_reconnected':completed_count,
-            'unresolved_sources':len(manifest['unresolved_sources'])}
+            'unresolved_sources':len(manifest['unresolved_sources']),
+            'recovered_sources':recovered_source_choices(destination)}
+
+
+def recovered_source_choices(destination):
+    """List pinned recovered sources without displaying any research values.
+
+    Older archives without a recorded dataset identity are not offered by this
+    shortcut. The actual loader must check the ID before exposure or display.
+    """
+    folder=Path(destination)
+    _check_path(folder);folder=folder.resolve(strict=True)
+    marker=folder/MARKER
+    if not stat.S_ISREG(_check_path(marker).st_mode) or marker.stat().st_size>MAX_MANIFEST:
+        raise ValueError('Invalid recovery marker')
+    value=json.loads(marker.read_bytes())
+    if (not isinstance(value,dict) or value.get('format')!='indicator-lab-restored-workspace'
+            or value.get('version')!=1 or value.get('runnable_plans_restored') is not False):
+        raise ValueError('Invalid recovery marker')
+    refs=value.get('source_references');identities=value.get('source_identities',{})
+    if not isinstance(refs,dict) or not isinstance(identities,dict) or len(refs)>MAX_FILES:
+        raise ValueError('Invalid recovery source map')
+    data=folder/'data'
+    if not stat.S_ISDIR(_check_path(data).st_mode):raise ValueError('Recovered data directory is unavailable')
+    seen=set();choices=[]
+    for original,relative in sorted(refs.items()):
+        if not isinstance(original,str):raise ValueError('Invalid recovered source name')
+        parts=_safe_name(relative).parts
+        identity=identities.get(original)
+        if not _is_sha256(identity):continue
+        path=data
+        try:
+            for part in parts:
+                path=path/part;_check_path(path)
+            if not path.is_dir() or not path.resolve(strict=True).is_relative_to(data.resolve(strict=True)):
+                continue
+        except OSError:continue
+        if (path,identity) in seen:continue
+        seen.add((path,identity))
+        choices.append({'original_path':original,'path':str(path),'dataset_id':identity})
+    return choices
