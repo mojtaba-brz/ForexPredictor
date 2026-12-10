@@ -1,0 +1,97 @@
+from contextlib import closing
+import json
+import sqlite3
+import zipfile
+
+import pytest
+
+from indicator_lab.storage import load_bundle
+from indicator_lab.validation import ValidationStore
+from indicator_lab.workspace_backup import export_workspace,restore_workspace,MARKER,LEDGER
+
+DECLARATION='All workspace writers stopped; latest known exposure history; archived reservations consumed.'
+
+
+def test_research_workspace_archive_preserves_files_and_newer_exposure(bundle,tmp_path):
+    data=load_bundle(bundle)
+    root=tmp_path/'data';root.mkdir()
+    store=ValidationStore(root/LEDGER)
+    dates=data.bars.decision_timestamp
+    key=store.reserve(data,bundle,int(dates.iloc[15]),int(dates.iloc[24]),int(dates.iloc[-1]),declaration='Synthetic test')
+    store.research_view(data,bundle)
+    nested=root/'results';nested.mkdir();(nested/'result.parquet').write_bytes(b'fixture result')
+    with closing(sqlite3.connect(root/'research_audit.sqlite3')) as db:
+        db.execute('PRAGMA journal_mode=WAL')
+        db.execute('CREATE TABLE results(value INTEGER)')
+        db.execute('INSERT INTO results VALUES(42)');db.commit()
+        archive=tmp_path/'backup.zip';report=export_workspace(root,archive,declaration=DECLARATION)
+        assert report['files']==3
+    store.release(key,declaration='Consumed after backup')
+    store.observe(data,'newer inspection')
+    target=tmp_path/'restored'
+    restored=restore_workspace(archive,target,active_ledger=store.path,declaration=DECLARATION)
+    assert not restored['runnable_plans_restored'] and not restored['active_workspace_replaced']
+    assert (target/'data/results/result.parquet').read_bytes()==b'fixture result'
+    with closing(sqlite3.connect(target/'data/research_audit.sqlite3')) as db:
+        assert db.execute('SELECT value FROM results').fetchone()==(42,)
+    recovered=ValidationStore(target/'data'/LEDGER)
+    assert recovered.recent()==[] and store.detail(key)['status']=='released'
+    with recovered.transaction() as db:
+        assert db.execute("SELECT COUNT(*) FROM exposure WHERE reason='newer inspection'").fetchone()[0]==1
+    with pytest.raises(ValueError,match='already exposed'):
+        recovered.reserve(data,bundle,int(dates.iloc[15]),int(dates.iloc[24]),int(dates.iloc[-1]),declaration='Attempt stale reservation')
+    assert json.loads((target/MARKER).read_bytes())['absolute_paths_rebound'] is False
+    with pytest.raises(FileExistsError):restore_workspace(archive,target,active_ledger=store.path,declaration=DECLARATION)
+    with pytest.raises(FileExistsError):export_workspace(root,archive,declaration=DECLARATION)
+
+
+def test_archive_rejects_missing_ledger_and_destination_inside_source(tmp_path):
+    root=tmp_path/'data';root.mkdir()
+    target=tmp_path/'backup.zip'
+    with pytest.raises(ValueError,match='ledger missing'):export_workspace(root,target,declaration=DECLARATION)
+    assert not target.exists()
+    with pytest.raises(ValueError,match='outside'):export_workspace(root,root/'backup.zip',declaration=DECLARATION)
+
+
+def test_tampered_member_and_traversal_never_restore_or_modify_live_ledger(bundle,tmp_path):
+    root=tmp_path/'data';root.mkdir();store=ValidationStore(root/LEDGER);store.observe(load_bundle(bundle))
+    (root/'result.txt').write_text('original')
+    archive=tmp_path/'backup.zip';export_workspace(root,archive,declaration=DECLARATION)
+    with zipfile.ZipFile(archive) as source:
+        entries={name:source.read(name) for name in source.namelist()}
+    target=tmp_path/'restored'
+    modified=tmp_path/'modified.zip'
+    entries['data/result.txt']=b'modified'
+    with zipfile.ZipFile(modified,'w') as out:
+        for name,value in entries.items():out.writestr(name,value)
+    with pytest.raises(ValueError,match='checksum'):
+        restore_workspace(modified,target,active_ledger=store.path,declaration=DECLARATION)
+    assert not target.exists()
+    with zipfile.ZipFile(modified,'a') as out:out.writestr('../escaped.txt','bad')
+    with pytest.raises(ValueError,match='Unsafe workspace member'):
+        restore_workspace(modified,target,active_ledger=store.path,declaration=DECLARATION)
+    assert not (tmp_path/'escaped.txt').exists()
+    with store.transaction() as db:
+        assert db.execute('SELECT COUNT(*) FROM exposure').fetchone()[0]==1
+
+
+def test_cancelled_workspace_operations_do_not_publish_partial_data(bundle,tmp_path):
+    root=tmp_path/'data';root.mkdir();store=ValidationStore(root/LEDGER);store.observe(load_bundle(bundle))
+    archive=tmp_path/'backup.zip'
+    with pytest.raises(RuntimeError,match='cancelled'):
+        export_workspace(root,archive,declaration=DECLARATION,cancelled=lambda:True)
+    assert not archive.exists()
+    export_workspace(root,archive,declaration=DECLARATION)
+    target=tmp_path/'restored'
+    with pytest.raises(RuntimeError,match='cancelled'):
+        restore_workspace(archive,target,active_ledger=store.path,declaration=DECLARATION,cancelled=lambda:True)
+    assert not target.exists()
+
+
+def test_workspace_backup_cli(bundle,tmp_path):
+    from indicator_lab.cli import main
+    root=tmp_path/'data';root.mkdir();store=ValidationStore(root/LEDGER);store.observe(load_bundle(bundle))
+    archive=tmp_path/'backup.zip';target=tmp_path/'restored'
+    assert main(['workspace-backup','export',str(archive),'--data-root',str(root),'--declaration',DECLARATION])==0
+    assert main(['workspace-backup','restore',str(archive),str(target),'--active-ledger',str(store.path),'--declaration',DECLARATION])==0
+    assert (target/MARKER).is_file()
