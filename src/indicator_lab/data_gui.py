@@ -227,7 +227,7 @@ class DataPage(QWidget):
         try:
             from .configuration_gui import ConfigurationDialog
             store=LibraryStore(self.database);config=store.load_configuration(self.configuration.currentData());row=store.active_location(config)
-            dialog=ConfigurationDialog(store,row,self);dialog.set_configuration(config);dialog.alias.setText(self.configuration.currentText());dialog.exec()
+            dialog=ConfigurationDialog(store,row,self);dialog.set_saved_configuration(config);dialog.alias.setText(self.configuration.currentText());dialog.exec()
             if dialog.research_configuration_id:self.select_research_configuration(dialog.research_configuration_id)
             else:self.refresh_presets()
         except Exception as error:self.fail(str(error))
