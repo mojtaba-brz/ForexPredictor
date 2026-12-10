@@ -69,3 +69,19 @@ def test_cancelled_final_is_consumed(bundle, tmp_path, monkeypatch):
     assert store.detail(plan)['status'] == 'failed'
     with pytest.raises(ValueError, match='once'):
         evaluate_profitability(store, plan)
+
+
+def test_failed_finalist_retains_family_denominator(bundle, tmp_path, monkeypatch):
+    import indicator_lab.profitability_validation as module
+    data=load_bundle(bundle);store=ValidationStore(tmp_path/'locks.sqlite3');dates=data.bars.decision_timestamp
+    plan=store.reserve(data,bundle,int(dates.iloc[15]),int(dates.iloc[24]),int(dates.iloc[-1]),declaration='Synthetic test')
+    feature=FeatureDefinition.from_expression(data.configuration_id,compile_expression('buffer_0'))
+    signal=SignalDefinition.from_expressions(data.configuration_id,compile_expression('buffer_0>0'),compile_expression('buffer_0<0'))
+    contract=ContractAssumptions(data.manifest['symbol'],.0001,1.,'USD','USD',1.,1.,1.,'Synthetic test')
+    freeze_profitability(store,plan,[{'feature':feature,'signal':signal,'execution':ExecutionSpec(contract,CostAssumptions.gross_only(),1,1.)}],ProfitResearchSpec())
+    def fail(*args,**kwargs):raise ValueError('Synthetic failed finalist')
+    monkeypatch.setattr(module,'research_execution',fail)
+    result=evaluate_profitability(store,plan)
+    assert result['metadata']['correction']['planned']==2 and result['metadata']['correction']['excluded']==2
+    assert result['summary'].error.str.contains('Synthetic failed').all()
+    assert len(load_profitability_result(store,plan)['summary'])==2

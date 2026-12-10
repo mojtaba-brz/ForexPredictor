@@ -110,12 +110,19 @@ def evaluate_profitability(store, plan_id, *, cancelled=lambda: False):
             if cancelled():
                 raise RuntimeError('Frozen profitability evaluation cancelled; final remains consumed')
             data, signals, execution = prepare_final_candidate(plan, candidate, cancelled=cancelled)
-            result = research_execution(data, signals, execution, options, staging / 'research_audit.sqlite3', cancelled=cancelled)
-            export_profit_research(result, staging / candidate['candidate_id'])
-            for metric in PRIMARY:
-                record = result['summary'].loc[result['summary'].metric.eq(metric)].iloc[0]
-                rows.append({'candidate_id': candidate['candidate_id'], 'metric': metric,
-                             'estimate': record['estimate'], 'raw_p': record['raw_p']})
+            try:
+                result = research_execution(data, signals, execution, options, staging / 'research_audit.sqlite3', cancelled=cancelled)
+                export_profit_research(result, staging / candidate['candidate_id'])
+                for metric in PRIMARY:
+                    record = result['summary'].loc[result['summary'].metric.eq(metric)].iloc[0]
+                    rows.append({'candidate_id': candidate['candidate_id'], 'metric': metric,
+                                 'estimate': record['estimate'], 'raw_p': record['raw_p'], 'error': None})
+            except Exception as error:
+                if cancelled():
+                    raise
+                for metric in PRIMARY:
+                    rows.append({'candidate_id': candidate['candidate_id'], 'metric': metric,
+                                 'estimate': None, 'raw_p': None, 'error': str(error)})
         table = pd.DataFrame(rows)
         if len(table) != len(family['tests']):
             raise ValueError('Incomplete frozen profitability family')
@@ -147,7 +154,6 @@ def load_profitability_result(store, plan_id):
     if marker['family_id'] != entry['frozen_sha256']:
         raise ValueError('Frozen profitability family mismatch')
     required = {'family.parquet', 'result.json'}
-    required.update(candidate['candidate_id'] + '/COMPLETE' for candidate in entry['frozen']['candidates'])
     if not required.issubset(marker['members']):
         raise ValueError('Frozen profitability result manifest incomplete')
     actual = {str(path.relative_to(folder)).replace('\\', '/') for path in folder.rglob('*')
@@ -158,5 +164,10 @@ def load_profitability_result(store, plan_id):
         path = folder / name
         if Path(name).is_absolute() or '..' in Path(name).parts or path.is_symlink() or digest(path.read_bytes()) != sha:
             raise ValueError('Frozen profitability result checksum mismatch')
-    return {'summary': pd.read_parquet(folder / 'family.parquet'),
+    summary = pd.read_parquet(folder / 'family.parquet')
+    required.update(candidate['candidate_id'] + '/COMPLETE' for candidate in entry['frozen']['candidates']
+                    if summary.loc[summary.candidate_id.eq(candidate['candidate_id']), 'error'].isna().all())
+    if not required.issubset(marker['members']):
+        raise ValueError('Frozen profitability result manifest incomplete')
+    return {'summary': summary,
             'metadata': json.loads((folder / 'result.json').read_text(encoding='utf-8'))}
