@@ -11,6 +11,7 @@ from .domain import canonical_json
 from .library import IndicatorDefinition
 from .storage import load_bundle
 from .input_metadata import InputMetadata,ParameterSpec,EnumChoice
+from .ui import CollapsibleSection,primary
 
 
 class ConfigurationDialog(QDialog):
@@ -22,7 +23,8 @@ class ConfigurationDialog(QDialog):
         self.setWindowTitle("Indicator inputs and saved configurations")
         self.resize(860, 680)
         layout = QVBoxLayout(self)
-        label = QLabel(entry["relative_path"] + "\nSHA-256: " + entry["binary_sha256"])
+        label = QLabel(entry["relative_path"])
+        label.setToolTip('SHA-256: '+entry['binary_sha256'])
         label.setWordWrap(True)
         layout.addWidget(label)
         actions = QHBoxLayout()
@@ -33,7 +35,7 @@ class ConfigurationDialog(QDialog):
             button.clicked.connect(handler)
             actions.addWidget(button)
         layout.addLayout(actions)
-        hint=QLabel("Edit the ordered inputs below. Importing a file is optional. Read defaults from MT5 in the Indicators page, or enter known inputs manually.")
+        hint=QLabel("Review the settings or change their values. Keep the defaults if you are unsure. Importing a configuration is optional.")
         hint.setWordWrap(True);layout.addWidget(hint)
         saved = QHBoxLayout()
         self.saved = QComboBox()
@@ -46,14 +48,15 @@ class ConfigurationDialog(QDialog):
         row=QHBoxLayout();self.metadata_saved=QComboBox();row.addWidget(self.metadata_saved,1)
         for caption,handler in [('Load metadata',self.load_metadata),('Edit metadata...',self.edit_metadata),('Save metadata',self.save_metadata),('Export metadata...',self.export_metadata)]:
             button=QPushButton(caption);button.clicked.connect(lambda checked=False,fn=handler:self.attempt(fn));row.addWidget(button)
-        layout.addLayout(row);self.reload_metadata()
+        self.advanced=CollapsibleSection('Advanced input definitions and tools',expanded=False)
+        self.advanced.body.addLayout(row);self.reload_metadata()
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels(["Position", "Input name (manual/unknown)", "MQL type", "Value"])
         layout.addWidget(self.table, 1)
         manual=QHBoxLayout()
         add=QPushButton("Add input manually");add.clicked.connect(lambda:self.attempt(self.add_manual_input));manual.addWidget(add)
         remove=QPushButton("Remove selected input");remove.clicked.connect(lambda:self.attempt(self.remove_manual_input));manual.addWidget(remove);manual.addStretch()
-        layout.addLayout(manual)
+        self.advanced.body.addLayout(manual)
         self.alias = QLineEdit()
         self.alias.setPlaceholderText("Saved alias; use another name to keep separate settings")
         layout.addWidget(self.alias)
@@ -65,11 +68,16 @@ class ConfigurationDialog(QDialog):
             button = QPushButton(caption)
             button.clicked.connect(lambda checked=False, fn=handler: self.attempt(fn))
             actions.addWidget(button)
-        layout.addLayout(actions)
-        use=QPushButton("Save and use for research");use.clicked.connect(lambda:self.attempt(self.save_and_use));layout.addWidget(use)
-        self.status = QLabel("Enter known inputs directly, load saved settings, or read MT5 defaults from the Indicators page. Input names and enum meanings are not inferred.")
+        self.advanced.body.addLayout(actions)
+        layout.addWidget(self.advanced)
+        use=QPushButton("Save and continue");primary(use);use.clicked.connect(lambda:self.attempt(self.save_and_use));layout.addWidget(use)
+        self.status = QLabel("Select saved settings or read MT5 defaults from the Indicators page. Manual schema entry is an optional advanced recovery tool.")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
+        self.table.setColumnHidden(0,True);self.table.setColumnHidden(2,True)
+        self.advanced.toggle.toggled.connect(lambda expanded:[self.table.setColumnHidden(i,not expanded) for i in (0,2)])
+        reset=QPushButton("Restore loaded values");reset.clicked.connect(lambda:self.attempt(lambda:self.set_configuration(self.loaded) if self.loaded is not None else None))
+        layout.insertWidget(layout.indexOf(self.advanced),reset)
 
     def reload_aliases(self):
         self.saved.clear()
