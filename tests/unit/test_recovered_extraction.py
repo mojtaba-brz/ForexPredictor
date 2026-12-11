@@ -88,3 +88,16 @@ def test_interrupted_verification_cannot_run(indicator_catalog,native_time_bundl
     new=register_recovered_extraction(recovered,identity,active,reference,active_ledger=active.path.parent/LEDGER,declaration=DECLARATION)
     with active.db() as db:db.execute("UPDATE plans SET status='recovering' WHERE id=?",(new,))
     with pytest.raises(ValueError,match='accepted extraction plan'):active.run(new)
+
+
+def test_recovery_cli_lists_and_registers(indicator_catalog,native_time_bundle,tmp_path,capsys):
+    from indicator_lab.cli import main
+    _,identity,active,recovered,reference=setup(indicator_catalog,native_time_bundle,tmp_path)
+    assert main(['workspace-backup','list-extractions',str(recovered)])==0
+    assert json.loads(capsys.readouterr().out)['rows'][0]['id']==identity
+    assert main(['workspace-backup','reuse-extraction',str(recovered),identity,'--reference',str(reference),
+        '--database',str(active.path),'--library',str(active.library),'--active-ledger',str(active.path.parent/LEDGER),
+        '--declaration',DECLARATION])==0
+    result=json.loads(capsys.readouterr().out)
+    assert result['old_attempts_reused'] is False
+    assert all(row['status']=='planned' for row in active.jobs(result['plan_id']))

@@ -47,7 +47,7 @@ def register_recovered_extraction(folder,plan_id,store,reference_path,*,active_l
         if db.execute('PRAGMA user_version').fetchone()[0]!=1:raise ValueError('Unsupported recovered extraction registry')
         row=db.execute('SELECT * FROM plans WHERE id=?',(plan_id,)).fetchone()
         if row is None or row['status']!='completed':raise ValueError('Only completed archived extraction plans can be re-registered')
-        jobs=[dict(item) for item in db.execute('SELECT * FROM jobs WHERE plan=? ORDER BY ordinal',(plan_id,))]
+        jobs=[dict(item) for item in db.execute('SELECT * FROM jobs WHERE plan=? ORDER BY ordinal LIMIT 10001',(plan_id,))]
     if not jobs or len(jobs)>10000:raise ValueError('Archived extraction family is empty or exceeds its budget')
     if not isinstance(row['request'],str) or len(row['request'].encode())>32*1024**2:raise ValueError('Archived extraction settings exceed the registry budget')
     settings=json.loads(row['request']);expected={'parameter_plan','data_path','reference_source_id','reference_terminal_id','synthetic_reference','buffers','symbols','timeframes','start','stop','warmup_rows','budget','reuse_snapshots','buffer_declaration','snapshot_policy'}
