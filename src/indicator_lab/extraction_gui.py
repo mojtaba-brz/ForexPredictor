@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,Q
 from .batch_gui import BatchWorker
 from .extraction_batches import ExtractionStore
 from .input_metadata import ParameterPlan
+from .graph_family import GraphFamily,load_graph_family
 from .configurations import IndicatorConfiguration,BufferDefinition
 from .library import LibraryStore
 from .storage import load_bundle
@@ -25,6 +26,7 @@ class ExtractionPage(QWidget):
         row=QHBoxLayout();self.reference_button=QPushButton('1. Choose reference snapshot');self.reference_button.clicked.connect(self.choose_reference);row.addWidget(self.reference_button)
         self.saved_parameters=QComboBox();self.saved_parameters.setPlaceholderText('Saved parameter plans');row.addWidget(self.saved_parameters,1);self.load_parameters=QPushButton('2. Use saved plan');self.load_parameters.clicked.connect(self.use_saved);row.addWidget(self.load_parameters)
         self.import_parameters=QPushButton('Import parameter plan');self.import_parameters.clicked.connect(self.choose_parameter_plan);row.addWidget(self.import_parameters);self.setup.body.addLayout(row)
+        self.import_graphs=QPushButton('Import source graph family...');self.import_graphs.clicked.connect(self.choose_graph_family);self.setup.body.addWidget(self.import_graphs)
         self.reference_note=QLabel('Choose a configured native snapshot first; prices are not displayed here.');self.reference_note.setWordWrap(True);self.setup.body.addWidget(self.reference_note)
         row=QHBoxLayout();row.addWidget(QLabel('Terminal data folder'));self.data_path=QLineEdit();row.addWidget(self.data_path,1);self.setup.body.addLayout(row)
         row=QHBoxLayout();self.symbols=QLineEdit();self.timeframes=QLineEdit('H1');self.warmup=QSpinBox();self.warmup.setRange(0,99999);self.warmup.setValue(100);self.budget=QSpinBox();self.budget.setRange(1,10000);self.budget.setValue(100)
@@ -43,7 +45,7 @@ class ExtractionPage(QWidget):
         self.send=QPushButton('Send all completed snapshots to discovery');self.send.clicked.connect(self.send_completed);row.addWidget(self.send);layout.addLayout(row)
         self.status=QLabel('No extraction submitted. Prepare the research worker in Data & MT5 before running.');self.status.setWordWrap(True);layout.addWidget(self.status)
         self.job_pager=JobPager();self.table=self.job_pager.table;self.job_pager.changed.connect(self.page_changed);self.job_pager.selected.connect(self.show_job);layout.addWidget(self.job_pager,1);self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.setMaximumHeight(130);layout.addWidget(self.details)
-        self.inputs=[self.reference_button,self.saved_parameters,self.load_parameters,self.import_parameters,self.data_path,self.symbols,self.timeframes,self.warmup,self.budget,self.start,self.stop,self.invariant,self.reuse,self.plan_button,self.saved,self.refresh_button,self.job_pager,self.setup.toggle];self.viewed_plan=None;self.refresh()
+        self.inputs=[self.reference_button,self.saved_parameters,self.load_parameters,self.import_parameters,self.import_graphs,self.data_path,self.symbols,self.timeframes,self.warmup,self.budget,self.start,self.stop,self.invariant,self.reuse,self.plan_button,self.saved,self.refresh_button,self.job_pager,self.setup.toggle];self.viewed_plan=None;self.refresh()
     def busy(self):return self.worker is not None and self.worker.isRunning()
     def controls(self):
         for field in self.inputs:field.setEnabled(not self.busy())
@@ -87,12 +89,23 @@ class ExtractionPage(QWidget):
                 if Path(path).stat().st_size>1048576:raise ValueError('Parameter plan exceeds 1 MiB')
                 self.parameter_plan=ParameterPlan.from_dict(json.loads(Path(path).read_text(encoding='utf-8')));self.status.setText('Parameter plan loaded: '+str(self.parameter_plan.estimate()))
             except Exception as error:self.status.setText(str(error))
+    def choose_graph_family(self):
+        path,_=QFileDialog.getOpenFileName(self,'Import explicit source graph variants',filter='JSON (*.json)')
+        if path:
+            try:
+                family=load_graph_family(path)
+                if self.reference is not None:family.verify_reference(self.reference)
+                self.parameter_plan=family
+                self.invariant.setChecked(False)
+                self.status.setText(f'{len(family.variants)} graph variants loaded; verify buffer timing and register.')
+            except Exception as error:self.status.setText(str(error))
     def plan_extractions(self):
         try:
             if self.reference is None or self.parameter_plan is None:raise ValueError('Choose a reference and parameter plan first')
             if not self.invariant.isChecked():raise ValueError('Confirm buffer timing/role invariance before registering parameter variants')
             parameter=self.parameter_plan;reference=self.reference
-            if IndicatorConfiguration.from_dict(reference['indicator']['configuration']).definition!=parameter.configuration.definition:raise ValueError('Reference belongs to a different indicator definition')
+            if isinstance(parameter,GraphFamily):parameter.verify_reference(reference)
+            elif IndicatorConfiguration.from_dict(reference['indicator']['configuration']).definition!=parameter.configuration.definition:raise ValueError('Reference belongs to a different indicator definition')
             buffers=tuple(BufferDefinition(**{**b,'configuration_id':parameter.configuration.configuration_id,'sentinels':tuple(b['sentinels'])}) for b in reference['indicator']['buffers'])
             args=(parameter,Path(self.data_path.text()),reference,buffers,[s.strip() for s in self.symbols.text().split(',') if s.strip()],[s.strip() for s in self.timeframes.text().split(',') if s.strip()],int(self.start.dateTime().toSecsSinceEpoch()),int(self.stop.dateTime().toSecsSinceEpoch()))
             options={'warmup_rows':self.warmup.value(),'budget':self.budget.value(),'reuse_snapshots':self.reuse.isChecked(),'buffer_declaration':'Owner explicitly declares buffer roles, shifts and availability invariant for all chosen parameter settings'}

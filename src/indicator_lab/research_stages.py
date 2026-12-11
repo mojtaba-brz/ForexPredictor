@@ -13,6 +13,11 @@ from .signals import SignalDefinition
 from .targets import TargetPolicy
 
 
+def _root_definition(configuration):
+    if configuration.get('schema_version')==2:return configuration['nodes'][-1]['definition']
+    return configuration['definition']
+
+
 def note(value):
     if not isinstance(value,str) or not 1<=len(value.strip())<=4096:raise ValueError('Record a nonempty selection/research declaration of at most 4096 characters')
     return value.strip()
@@ -131,17 +136,17 @@ class ResearchStages:
             for parent in parents:
                 extraction=json.loads(parent['workflow']['request'])['extraction_id']
                 with self.workflows.extractions.db() as db:native_parent=db.execute('SELECT spec FROM jobs WHERE plan=? AND ordinal=?',(extraction,parent['trial']['extraction_ordinal'])).fetchone()
-                parent_definitions.add(digest(canonical_json(json.loads(native_parent[0])['request']['configuration']['definition'])))
+                parent_definitions.add(digest(canonical_json(_root_definition(json.loads(native_parent[0])['request']['configuration']))))
             for job in native:
                 s=json.loads(job['spec']);r=s['request']
                 if s['feed_source_id']!=plan['market']['source_id'] or r['symbol']!=plan['market']['symbol'] or r['timeframe']!=plan['timeframe'] or s['synthetic_reference']!=plan['synthetic']:raise ValueError('Extraction plan belongs to another reservation cohort')
-                if parents and digest(canonical_json(r['configuration']['definition'])) not in parent_definitions:raise ValueError('Refinement indicator definition must match a selected parent; declare broad indicator defaults before screening')
+                if parents and digest(canonical_json(_root_definition(r['configuration']))) not in parent_definitions:raise ValueError('Refinement indicator definition must match a selected parent; declare broad indicator defaults before screening')
             # The campaign's declared chronological split supersedes fractional setup.
             options=json.loads(canonical_json(options));options['discovery_fraction']=None;options['discovery_end']=plan['split']['discovery_end']
             count=sum(len(json.loads(j['spec'])['request']['buffers']) for j in native)*len(options['horizons'])*len(options.get('targets',['close']))*len(options.get('neutral_modes',['three_way']))*max(1,len(options.get('rules',[])))
             total=sum(json.loads(s['request'])['estimated_jobs'] for s in prior)
             stage=uuid.uuid4().hex;workflow=uuid.uuid4().hex
-            indicators=sorted({json.loads(j['spec'])['request']['configuration']['definition']['relative_path'] for j in native})
+            indicators=sorted({_root_definition(json.loads(j['spec'])['request']['configuration'])['relative_path'] for j in native})
             request={'extraction_id':extraction_id,'indicators':indicators,'options':options,'selected_parents':selected,'declaration':declaration,'exclusion_reason':exclusion_reason,'estimated_jobs':count,'campaign_plan_sha256':json.loads(record['request'])['plan_sha256']}
             parent_stages={p['stage']['id'] for p in parents}
             with self.db() as db:

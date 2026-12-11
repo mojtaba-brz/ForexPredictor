@@ -1,7 +1,7 @@
 """Re-register a declared archived coarse search as a new campaign.
 
 Archived campaigns, lineage selections, attempts and holdouts are never
-reactivated. Only definition-equivalent protocol-2 extraction families can
+reactivated. Only definition-equivalent protocol-2/3 extraction families can
 be rebound, within the same feed/symbol/timeframe/source-clock cohort.
 """
 from contextlib import closing
@@ -108,10 +108,13 @@ def _normalized_jobs(rows,cancelled):
         if digest(canonical_json(spec))!=row['task_id'] or spec.get('engine')!='parameter-extraction.v1':
             raise ValueError('Extraction trial identity mismatch')
         request=ExtractionStore.request(spec,'0'*32)
-        if request.protocol_version!=2:raise ValueError('Cross-scope campaign reuse requires a protocol-2 single indicator')
         payload=request.to_dict()
         del payload['terminal_id'];del payload['start'];del payload['stop']
-        del payload['configuration']['definition']['scope_id']
+        configuration=payload['configuration']
+        if request.protocol_version==3:
+            for node in configuration['nodes']:
+                if node['definition'] is not None:del node['definition']['scope_id']
+        else:del configuration['definition']['scope_id']
         for buffer in payload['buffers']:del buffer['configuration_id']
         result.append(canonical_json({'source_id':spec['feed_source_id'],'synthetic':spec['synthetic_reference'],'request':payload}))
     if not result:raise ValueError('Extraction family is empty')
