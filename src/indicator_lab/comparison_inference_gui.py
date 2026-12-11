@@ -1,28 +1,32 @@
 """Comparison uncertainty embedded beside the descriptive matched comparisons."""
 from PySide6.QtCore import QThread,Signal
+from PySide6.QtWidgets import QCheckBox
 
 from .comparison_inference import LABELS,prepare_contrasts,contrast_plan,contrast_family_plan,finish_contrasts
 from .reliability_gui import ReliabilityPage
 from .research_audit import ResearchAudit
 from .statistics import ReliabilitySpec
+from .hac_sensitivity import sensitivity_policy,with_hac_sensitivity
 
 
 class ComparisonInferenceWorker(QThread):
     completed=Signal(object);failed=Signal(str);progress=Signal(int,int);audit_changed=Signal()
-    def __init__(self,comparison,spec,audit_path,parent=None):
-        super().__init__(parent);self.values=(comparison,spec,audit_path)
+    def __init__(self,comparison,spec,audit_path,parent=None,*,sensitivity=False):
+        super().__init__(parent);self.values=(comparison,spec,audit_path,sensitivity)
 
     def run(self):
-        comparison,spec,path=self.values;audit=ResearchAudit(path);run_id=None
+        comparison,spec,path,sensitivity=self.values;audit=ResearchAudit(path);run_id=None
         try:
             run_id=audit.begin_pending({'engine':'comparison-inference.v1','comparison':comparison['metadata'],
-                'specification':spec.to_dict(),'role':'exploratory; not a locked final evaluation'})
+                'specification':spec.to_dict(),'hac_sensitivity':sensitivity_policy() if sensitivity else None,
+                'role':'exploratory; not a locked final evaluation'})
             self.audit_changed.emit()
             samples=prepare_contrasts(comparison,cancelled=self.isInterruptionRequested);plan=contrast_plan(samples)
             audit.bind_plan(run_id,plan,{'family_plan':contrast_family_plan(plan,spec),'planning_state':'Plan bound before uncertainty estimates'})
             self.audit_changed.emit()
             result=finish_contrasts(comparison,samples,spec,cancelled=self.isInterruptionRequested,
                 progress=lambda done,total:self.progress.emit(done,total))
+            if sensitivity:result=with_hac_sensitivity(result,cancelled=self.isInterruptionRequested)
             if self.isInterruptionRequested():raise RuntimeError('Comparison uncertainty cancelled')
             audit.finish(run_id,result=result);result['metadata']['audit_run_id']=run_id;self.completed.emit(result)
         except Exception as error:
@@ -39,6 +43,11 @@ class ComparisonInferencePage(ReliabilityPage):
         super().__init__(horizons,audit_path,parent,comparison=True,labels=LABELS)
         self.comparison=None;self.can_start=can_start
         self.run.setText('Calculate comparison uncertainty')
+        self.hac_sensitivity=QCheckBox('Include fixed synthetic-cutoff HAC sensitivity (not a confidence interval)')
+        self.hac_sensitivity.setToolTip('Use the independently evaluated synthetic cutoff 3.177627 × the original HAC standard error. No calibrated market coverage or p-value; original methods remain unchanged.')
+        settings=self.workspace.widget(0).widget().layout()
+        settings.insertWidget(settings.count()-1,self.hac_sensitivity)
+        self.hac_sensitivity.toggled.connect(self.stale)
         self.context.setText('Compare selections first. Uncertainty uses the last completed comparison and its exact scope/conditions.')
         self.notes.setText('Conditional means may use different event dates; their masks are resampled jointly. Paired t applies only to simultaneous forecasts. '
             'Signed event returns are predictive effects; they do not include fills or trading costs. No independent-groups test is substituted. '
@@ -63,7 +72,7 @@ class ComparisonInferencePage(ReliabilityPage):
             spec=ReliabilitySpec(confidence=self.confidence.currentData(),alpha=self.alpha.value(),correction=self.correction.currentData(),
                 minimum_support=self.minimum.value(),minimum_blocks=self.min_blocks.value(),hac_lags=self.hac_lags.value(),
                 block_lengths=tuple(int(value.strip()) for value in self.blocks.text().split(',')),replicates=self.replicates.value(),seed=int(self.seed.text()))
-            revision=self.revision;self.worker=ComparisonInferenceWorker(self.comparison,spec,self.audit_path,self)
+            revision=self.revision;self.worker=ComparisonInferenceWorker(self.comparison,spec,self.audit_path,self,sensitivity=self.hac_sensitivity.isChecked())
             self.worker.completed.connect(lambda result:self.show_result(result) if revision==self.revision else
                 self.status.setText('Settings changed during calculation. Attempt retained in history; calculate again to update.'))
             self.worker.failed.connect(lambda text:self.status.setText('Comparison uncertainty failed: '+text+'. Previous successful result is retained.') if revision==self.revision else None)
