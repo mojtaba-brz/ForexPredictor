@@ -50,17 +50,25 @@ def records(db):
     return result
 
 
+def add_aliases(db,entries,*,cancelled=lambda:False):
+    existing=dict(records(db));added=0
+    for name,raw in entries:
+        if cancelled():raise RuntimeError('Protection import cancelled')
+        validate_alias(name,raw)
+        if name in existing:
+            if existing[name]!=raw:raise ValueError('Conflicting related-market protection record')
+            continue
+        if len(existing)>=MAX_ALIASES:raise ValueError('Related-market protection exceeds ledger budget')
+        db.execute('INSERT INTO validation_meta VALUES(?,?)',(name,raw))
+        existing[name]=raw;added+=1
+    if existing:
+        # Older readers must reject this ledger rather than ignore protection.
+        db.execute('PRAGMA user_version=2')
+    return added
+
+
 def add_alias(db,name,raw):
-    validate_alias(name,raw)
-    previous=db.execute('SELECT value FROM validation_meta WHERE name=?',(name,)).fetchone()
-    if previous:
-        if previous[0]!=raw:raise ValueError('Conflicting related-market protection record')
-        return False
-    if len(records(db))>=MAX_ALIASES:raise ValueError('Related-market protection exceeds ledger budget')
-    db.execute('INSERT INTO validation_meta VALUES(?,?)',(name,raw))
-    # Older readers must reject this ledger rather than ignore protection.
-    db.execute('PRAGMA user_version=2')
-    return True
+    return bool(add_aliases(db,((name,raw),)))
 
 
 def related_markets(db,identity):
@@ -80,9 +88,10 @@ def related_markets(db,identity):
 def guard_related(db,identity,*,include_exposure):
     # We cannot compare numeric dates across merely declared related feeds.
     # A relationship therefore blocks freshness across all their periods.
-    related=related_markets(db,identity)
-    for other in related:
-        if db.execute("SELECT 1 FROM validation_plans WHERE market_id=? AND status IN ('reserved','frozen','opened','completed','failed') LIMIT 1",(other,)).fetchone():
+    related=sorted(related_markets(db,identity))
+    for first in range(0,len(related),500):
+        group=related[first:first+500];placeholders=','.join('?' for _ in group)
+        if db.execute("SELECT 1 FROM validation_plans WHERE market_id IN ("+placeholders+") AND status IN ('reserved','frozen','opened','completed','failed') LIMIT 1",group).fetchone():
             raise ValueError('Related market has a protected final reservation; clock equivalence is not established')
-        if include_exposure and db.execute('SELECT 1 FROM exposure WHERE market_id=? LIMIT 1',(other,)).fetchone():
+        if include_exposure and db.execute("SELECT 1 FROM exposure WHERE market_id IN ("+placeholders+") LIMIT 1",group).fetchone():
             raise ValueError('Related market has prior exposure; clock equivalence is not established, so freshness cannot be claimed')
