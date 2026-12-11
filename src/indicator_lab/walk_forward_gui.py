@@ -60,8 +60,8 @@ class SavedWalkForwardWorker(QThread):
 
 class WalkForwardPage(QWidget):
     audit_changed=Signal()
-    def __init__(self,horizons,audit_path,parent=None):
-        super().__init__(parent);self.horizons=horizons;self.audit_path=Path(audit_path);self.dataset=None;self.column=None;self.signals=None
+    def __init__(self,horizons,audit_path,parent=None,*,locks_path=None):
+        super().__init__(parent);self.horizons=horizons;self.audit_path=Path(audit_path);self.locks_path=Path(locks_path) if locks_path is not None else self.audit_path.parent/'research_locks.sqlite3';self.dataset=None;self.column=None;self.signals=None
         self.worker=None;self.result=None;self.revision=0;self.figure=None
         outer=QVBoxLayout(self);self.context=QLabel('Load a dataset or protected research prefix for walk-forward model evaluation.');self.context.setWordWrap(True);outer.addWidget(self.context)
         self.workspace=QTabWidget();outer.addWidget(self.workspace,1);scroll=QScrollArea();scroll.setWidgetResizable(True);setup=QWidget();setup.setObjectName('SetupSurface');layout=QVBoxLayout(setup);scroll.setWidget(setup);self.workspace.addTab(scroll,'Settings')
@@ -145,7 +145,7 @@ class WalkForwardPage(QWidget):
         if path:self.load_saved(Path(path))
     def load_saved(self,path):
         if self.busy():return
-        self.worker=SavedWalkForwardWorker(path,self.audit_path.parent/'research_locks.sqlite3',self)
+        self.worker=SavedWalkForwardWorker(path,self.locks_path,self)
         revision=self.revision
         self.worker.completed.connect(lambda result:self.show_saved(result) if revision==self.revision else self.status.setText('Active data/settings changed during import; the current view was retained. Reopen the archive to inspect it.'));self.worker.failed.connect(lambda text:self.status.setText('Saved-run import failed: '+text+'. Previous successful view is retained.'))
         self.worker.finished.connect(lambda:(self.open_saved.setEnabled(True),self.cancel.setEnabled(False),self.run.setEnabled(self.dataset is not None)))

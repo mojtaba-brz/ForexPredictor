@@ -362,7 +362,7 @@ class DataPage(QWidget):
     def open_output_preview(self,context):
         try:
             from .buffer_wizard import BufferWizard
-            wizard=BufferWizard(LibraryStore(self.database),context['entry'],parent=self)
+            wizard=BufferWizard(LibraryStore(self.database),context['entry'],parent=self,locks_path=getattr(self.window(),'locks_path',None))
             wizard.set_guided_context(context)
             wizard.exec()
             if wizard.research_profile_id:

@@ -53,6 +53,40 @@ def test_bounded_probe_preserves_zero_missing_constant_and_failed_observations(i
     assert len(list((root/'jobs').iterdir())) == 4
 
 
+def test_probe_records_exposure_in_explicit_shared_ledger(indicator_catalog,tmp_path,monkeypatch):
+    from indicator_lab.validation import ValidationStore
+    opts=options(indicator_catalog,tmp_path);mock_results(monkeypatch,opts['configuration'])
+    ledger=tmp_path/'shared'/'research_locks.sqlite3'
+    result=probing.probe_buffers(**opts,locks_path=ledger)
+    assert result['state']=='complete'
+    with ValidationStore(ledger).transaction() as db:
+        assert db.execute('SELECT COUNT(*) FROM exposure').fetchone()[0]>0
+    assert not (opts['store'].path.parent/'research_locks.sqlite3').exists()
+
+
+def test_cli_probe_uses_configured_research_ledger(indicator_catalog,tmp_path,monkeypatch):
+    from indicator_lab.cli import main
+    from indicator_lab.validation import ValidationStore
+    opts=options(indicator_catalog,tmp_path);mock_results(monkeypatch,opts['configuration'])
+    ledger=tmp_path/'shared'/'research_locks.sqlite3'
+    monkeypatch.setenv('INDICATOR_LAB_RESEARCH_LOCKS',str(ledger))
+    assert main(['probe-buffers','--terminal-data',str(opts['data_path']),'--configuration',opts['configuration'].configuration_id,
+        '--library',str(opts['store'].path),'--symbol','EURUSD','--start','1','--stop','20000',
+        '--indices','0','--report',str(opts['report_path'])])==0
+    with ValidationStore(ledger).transaction() as db:
+        assert db.execute('SELECT COUNT(*) FROM exposure').fetchone()[0]>0
+    assert not (opts['store'].path.parent/'research_locks.sqlite3').exists()
+
+
+def test_probe_refuses_to_bypass_an_existing_workspace_ledger(indicator_catalog,tmp_path):
+    from indicator_lab.validation import ValidationStore
+    opts=options(indicator_catalog,tmp_path);local=opts['store'].path.parent/'research_locks.sqlite3'
+    with ValidationStore(local).transaction():pass
+    with pytest.raises(ValueError,match='different protection ledger'):
+        probing.probe_buffers(**opts,locks_path=tmp_path/'elsewhere.sqlite3')
+    assert not (terminal_mailbox(opts['data_path'])/'request.csv').exists()
+
+
 @pytest.mark.parametrize('changes', [
     {'indices':(0, 0)}, {'indices':(-1,)}, {'indices':(512,)}, {'indices':(True,)},
     {'candidate_budget':3}, {'candidate_budget':False}, {'preview_rows':0},

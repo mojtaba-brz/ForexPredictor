@@ -270,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
             from .probing import probe_buffers
             store=LibraryStore(args.library);configuration=store.load_configuration(args.configuration)
             result=probe_buffers(store,configuration,args.terminal_data,args.symbol,args.timeframe,args.start,args.stop,args.indices,args.report,
-                                 max_attempts=args.attempts,timeout_per_job=args.timeout,candidate_budget=args.candidate_budget,warmup_rows=args.warmup)
+                                 max_attempts=args.attempts,timeout_per_job=args.timeout,candidate_budget=args.candidate_budget,warmup_rows=args.warmup,locks_path=default_locks())
             print(json.dumps(result,indent=2,allow_nan=False))
         elif args.command == 'plan-parameters':
             import itertools

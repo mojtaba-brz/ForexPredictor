@@ -24,6 +24,15 @@ def default_locks():
     return Path(os.environ.get('INDICATOR_LAB_RESEARCH_LOCKS',str(DEFAULT_LOCKS)))
 
 
+def workspace_locks(root,selected=None):
+    """Never bypass an existing workspace ledger when selecting another one."""
+    local=Path(root)/'research_locks.sqlite3'
+    target=Path(selected) if selected is not None else local
+    if local.exists() and local.resolve()!=target.resolve():
+        raise ValueError('Workspace has a different protection ledger; merge its exposure history before switching')
+    return target
+
+
 def market(dataset):
     # Timeframe/configuration/dataset IDs cannot make the same market period fresh.
     return {key:dataset.manifest[key] for key in ('source_id','symbol','synthetic')}
