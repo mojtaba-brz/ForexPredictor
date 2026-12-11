@@ -70,7 +70,8 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'
                     continue
                 valid=pd.notna(record['low']) and pd.notna(record['high'])
                 observations.append({'trial':trial,**case,'horizon':record['horizon'],'metric':record['metric'],
-                    'method':record['method'],'valid':valid,'rejects_zero':bool(valid and not record['low']<=0<=record['high'])})
+                    'method':record['method'],'valid':valid,'rejects_zero':bool(valid and not record['low']<=0<=record['high']),
+                    'estimate':record['estimate'],'standard_error':record['standard_error']})
             for method in ['fdr_by','holm','fdr_bh']:
                 summary=result['summary']
                 if design=='variance_break':

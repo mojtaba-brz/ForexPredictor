@@ -1,0 +1,55 @@
+name: Independent synthetic HAC calibration
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/calibrate_comparison_hac.py'
+      - '.github/workflows/synthetic-calibration.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-calibration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calibration:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      PYTHONPATH: src
+      PYTHONUNBUFFERED: "1"
+      MPLBACKEND: Agg
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10.0"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: requirements-tested.txt
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install -r requirements-tested.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run predeclared independent synthetic calibration
+        run: |
+          python -m scripts.calibrate_comparison_hac --output artifacts/independent-hac --calibration-trials 100 --evaluation-trials 200 --rows 800 --replicates 99 --seed 780301
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain plan, frozen cutoff and all trial records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-hac-calibration-${{ github.sha }}
+          path: artifacts/independent-hac
+          if-no-files-found: warn
+          retention-days: 30
