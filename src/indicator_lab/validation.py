@@ -92,7 +92,22 @@ class ValidationStore:
         if any(row['clock']!=clock for row in rows):
             raise ValueError('This market has exposure/reservations under another clock declaration; verify a common mapping before claiming fresh data')
 
+    def declare_related_market(self,left,right,*,declaration):
+        from .market_aliases import alias_record,add_alias
+        name,raw=alias_record(left,right,declaration)
+        with self.transaction() as db:
+            added=add_alias(db,name,raw)
+            if added:self._event(db,None,'related_market_declared',json.loads(raw))
+        return {'record':name,'added':added,'policy':'incomparable_clock_conservative_all_periods'}
+
+    def related_market_declarations(self):
+        from .market_aliases import records
+        with self.transaction() as db:
+            return [{'record':name,**json.loads(raw)} for name,raw in records(db)]
+
     def _guard_market_clock(self,db,identity,clock,*,include_exposure):
+        from .market_aliases import guard_related
+        guard_related(db,identity,include_exposure=include_exposure)
         # Numeric intervals under different clock coordinates cannot be
         # compared safely, even when their raw ranges look disjoint.
         other=db.execute("SELECT clock FROM validation_plans WHERE market_id=? AND clock<>? AND status IN ('reserved','frozen','opened','completed','failed') LIMIT 1",(identity,clock)).fetchall()
