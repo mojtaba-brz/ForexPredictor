@@ -354,3 +354,35 @@ def test_full_family_stage_map_requires_unique_ids(tmp_path):
     with pytest.raises(ValueError,match='Duplicate'):load_stage_map(path)
     path.write_text(json.dumps({stage:'invalid'}))
     with pytest.raises(ValueError,match='exact campaign'):load_stage_map(path)
+
+
+def test_source_graph_family_can_register_coarse_campaign_without_running(stage_setup):
+    from indicator_lab.graph_family import GraphFamily
+    from indicator_lab.source_graph import SourceGraphConfiguration,SourceNode,SourceBinding
+    from indicator_lab.configurations import BufferDefinition,TypedParameter
+    from indicator_lab.input_metadata import ParameterPlan
+    store,campaign,key,attempts,_=stage_setup
+    extraction=store.workflows.extractions
+    with extraction.db() as db:
+        settings=json.loads(db.execute('SELECT request FROM plans WHERE id=?',(key,)).fetchone()[0])
+    definition=ParameterPlan.from_dict(settings['parameter_plan']).configuration.definition
+    graphs=tuple(SourceGraphConfiguration((
+        SourceNode('MA',tuple(TypedParameter(7,v) for v in (period,0,0,1))),
+        SourceNode('CUSTOM',(TypedParameter(7,0),),definition,(SourceBinding(0,0),),'short_apply_to')
+    )) for period in (3,5))
+    family=GraphFamily(graphs)
+    # Planner-only synthetic metadata. This is not a native graph extraction.
+    reference={'source_id':settings['reference_source_id'],'synthetic':settings['synthetic_reference'],
+               'provenance':{'terminal_id':settings['reference_terminal_id']},
+               'indicator':{'configuration':graphs[0].to_dict()}}
+    identity=extraction.plan(family,settings['data_path'],reference,(BufferDefinition(graphs[0].configuration_id,0),),
+        settings['symbols'],settings['timeframes'],settings['start'],settings['stop'],warmup_rows=0,
+        buffer_declaration='Synthetic graph root buffer profile')
+    stage=store.register_stage(campaign,identity,'coarse',options(),declaration='Predeclared synthetic graph variants')
+    current=store.stage(stage)
+    assert current['state']=='ready'
+    assert json.loads(current['request'])['indicators']==[definition.relative_path]
+    trials=store.workflows.trials(current['workflow_id'])
+    assert len(trials)==4
+    assert {json.loads(row['spec'])['configuration_id'] for row in trials}=={g.configuration_id for g in graphs}
+    assert not attempts and not store.workflows.batches.recent()
