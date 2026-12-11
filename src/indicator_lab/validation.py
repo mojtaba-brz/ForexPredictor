@@ -92,7 +92,17 @@ class ValidationStore:
         if any(row['clock']!=clock for row in rows):
             raise ValueError('This market has exposure/reservations under another clock declaration; verify a common mapping before claiming fresh data')
 
+    def _guard_market_clock(self,db,identity,clock,*,include_exposure):
+        # Numeric intervals under different clock coordinates cannot be
+        # compared safely, even when their raw ranges look disjoint.
+        other=db.execute("SELECT clock FROM validation_plans WHERE market_id=? AND clock<>? AND status IN ('reserved','frozen','opened','completed','failed') LIMIT 1",(identity,clock)).fetchall()
+        self._clock_guard(other,clock)
+        if include_exposure:
+            other=db.execute('SELECT clock FROM exposure WHERE market_id=? AND clock<>? LIMIT 1',(identity,clock)).fetchall()
+            self._clock_guard(other,clock)
+
     def _protected(self,db,dataset):
+        self._guard_market_clock(db,market_id(dataset),dataset.manifest['clock_semantics'],include_exposure=False)
         start,stop=span(dataset)
         rows=db.execute("SELECT * FROM validation_plans WHERE market_id=? AND status IN ('reserved','frozen','opened','completed','failed') AND protected_start<? AND protected_stop>?",
             (market_id(dataset),stop,start)).fetchall()
@@ -166,6 +176,7 @@ class ValidationStore:
             'freshness_declaration':declaration.strip(),'synthetic':dataset.manifest['synthetic'],
             'protection':'Half-open source-clock bar-data intervals; same feed/symbol across dataset/config/timeframe IDs. External inspection and correlated other markets cannot be attested by software.'}
         with self.transaction() as db:
+            self._guard_market_clock(db,market_id(dataset),plan['clock_semantics'],include_exposure=True)
             rows=db.execute('SELECT * FROM exposure WHERE market_id=? AND start<? AND stop>?',(market_id(dataset),last,first)).fetchall()
             self._clock_guard(rows,plan['clock_semantics'])
             if rows:raise ValueError('Final period was already exposed in this workspace; choose fresh independent data instead of relabelling it a holdout')
@@ -246,6 +257,7 @@ class ValidationStore:
             if digest(row['frozen_json'].encode())!=row['frozen_sha256']:raise ValueError('Frozen family integrity check failed')
             plan=json.loads(row['plan_json']);family=json.loads(row['frozen_json'])
             if digest(canonical_json(plan))!=family['plan_sha256']:raise ValueError('Reserved split/plan integrity check failed')
+            self._guard_market_clock(db,row['market_id'],row['clock'],include_exposure=True)
             exposed=db.execute('SELECT * FROM exposure WHERE market_id=? AND start<? AND stop>?',
                 (row['market_id'],row['protected_stop'],row['protected_start'])).fetchall()
             if exposed:raise ValueError('Final period was exposed after reservation; it cannot be opened as fresh validation')
