@@ -287,3 +287,38 @@ def test_fx_worker_accepts_more_than_one_year_with_causal_synthetic_quotes(bundl
     assert values and not errors,errors
     assert len(calls)>366
     assert all(values[0].rate(int(t),'EUR','USD',1)==pytest.approx(1.1) for t in times)
+
+
+def test_import_mapped_fx_is_exploratory_and_preserves_receipt(bundle,tmp_path,monkeypatch):
+    from indicator_lab.historical_clock import ClockInterval,HistoricalClockMap
+    app=QApplication.instance() or QApplication([]);dataset=load_bundle(bundle)
+    dataset.manifest.setdefault('provenance',{})['utc_mapping_verified']=False
+    times=sorted(set(map(int,dataset.bars.bar_open_timestamp)).union(map(int,dataset.bars.decision_timestamp)))
+    offset=3600;first,last=times[0],times[-1]
+    traded=HistoricalClockMap(dataset.manifest['source_id'],dataset.manifest['clock_semantics'],[
+        ClockInterval(first,last+1,offset,((first,first-offset),(last,last-offset)),'Synthetic anchors')])
+    start=first-offset-1;stop=last-offset
+    quote=HistoricalClockMap('supplied-feed','UTC fixture',[
+        ClockInterval(start,stop,0,((start,start),(stop-1,stop-1)),'Synthetic UTC anchors')])
+    evidence={'version':1,'traded_clock':traded.as_dict(),'quote_clock':quote.as_dict(),
+        'quote_source_id':'supplied-feed','quote_clock_semantics':'UTC fixture','base_currency':'EUR','quote_currency':'USD',
+        'max_age_seconds':0,'declaration':'Synthetic mapped FX scenario',
+        'ticks':[{'time':t-offset-1,'bid':1.1,'ask':1.2} for t in times]}
+    file=tmp_path/'mapped.json';file.write_text(json.dumps(evidence))
+    monkeypatch.setattr('indicator_lab.profitability_gui.QFileDialog.getOpenFileName',lambda *a,**k:(str(file),''))
+    def forbidden(*args,**kwargs):raise AssertionError('No native tick retrieval for supplied scenarios')
+    monkeypatch.setattr('indicator_lab.profitability_contracts.read_fx_subprocess',forbidden)
+    page=ProfitabilityPage(tmp_path/'audit.sqlite3');page.set_dataset(dataset)
+    try:
+        page.fields['profit_currency'].setText('EUR');page.fields['account_currency'].setText('USD')
+        page.mapped_fx_button.click()
+        deadline=time.monotonic()+15
+        while page.busy() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+        assert page.fx_worker.wait(1000);app.processEvents()
+        assert page.fx_quotes is not None,page.status.text()
+        assert page.fx_source is None and dataset.manifest['provenance']['utc_mapping_verified'] is False
+        assert 'Exploratory only' in page.status.text()
+        files=list((tmp_path/'mapped_fx_evidence').glob('*.json'))
+        assert len(files)==1 and json.loads(files[0].read_text())['receipt']['quote_id']==page.fx_quotes.quote_id
+        page.clear_fx();assert page.fx_quotes is None
+    finally:page.close();app.processEvents()
