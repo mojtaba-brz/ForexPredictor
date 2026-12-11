@@ -98,3 +98,21 @@ def load_mapped_fx(path,dataset,*,cancelled=lambda:False):
     document=json.loads(raw)
     quotes,receipt=mapped_fx_quotes(document,dataset,cancelled=cancelled)
     return quotes,receipt,document
+
+
+def retain_mapped_evidence(folder,receipt,document):
+    """Retain the complete declared evidence and quote receipt, not just its hash."""
+    from .bridge import atomic_write
+    from .workspace_backup import _check_path
+    folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);_check_path(folder)
+    identity=receipt['receipt_id']
+    if not isinstance(identity,str) or len(identity)!=64 or any(c not in '0123456789abcdef' for c in identity):
+        raise ValueError('Invalid mapped FX receipt identity')
+    path=folder/(identity+'.json')
+    raw=canonical_json({'receipt':receipt,'document':document})
+    if path.exists() or path.is_symlink():
+        _check_path(path)
+        if not path.is_file() or path.stat().st_size!=len(raw) or path.read_bytes()!=raw:
+            raise ValueError('Retained mapped FX evidence differs from its original receipt')
+    else:atomic_write(path,raw)
+    return path
