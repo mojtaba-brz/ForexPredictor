@@ -2,6 +2,18 @@
 
 ## Outstanding historical clock and FX acceptance
 
+On 2026-12-11, terminal build 6380 and worker bridge 0.16 were tested on
+EURUSD_o H1 near the March and October clock changes. Worker jobs
+`945008d189dd46579210b015886a125c` and `29e666144ea24d809d0d8a09bd370dbc`
+returned 13 and 14 bars; every timestamp, OHLC value, volume and spread matched
+the official Python API. On one bar in each period, 3,124 and 2,502 bid ticks
+reproduced the Python OHLC exactly. The historical FX subprocess returned those
+same tick counts, and both FX conversion paths rejected the native bundles
+because UTC alignment remains unverified. A live tick was approximately 7,200
+seconds ahead of the system UTC clock; tick staleness and historical offsets
+remain unproven. Retained metadata: `artifacts/native-clock-worker-comparison.json`.
+These samples do not establish historical UTC/DST mapping or broker-wide coverage.
+
 The historical FX collector now uses a shared five-year interval limit,
 200000 distinct valuation times, a separate 366-day maximum lookback, and
 bounded adaptive tick requests (100000 raw ticks per chunk, at most 20000

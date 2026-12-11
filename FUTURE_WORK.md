@@ -34,7 +34,12 @@
 
 - Historical FX scenarios use point-in-time quotes and bounded MT5 retrieval.
   Verify native source-clock alignment before enabling MT5 ticks for existing
-  worker datasets; extend retrieval beyond the current one-year/100000-valuation cap.
+  worker datasets; the current five-year/200000-valuation budget still needs
+  native large-window performance and coverage verification.
+  Two native EURUSD_o H1 samples near March/October clock transitions matched
+  worker bars, Python bars and tick-derived OHLC exactly; FX correctly refused
+  their unverified UTC mapping. One live tick was roughly UTC+2, insufficient
+  to establish historical offsets (`artifacts/native-clock-worker-comparison.json`).
   Verify deferred, predeclared final-period quote retrieval on a genuinely
   fresh native holdout once source-clock alignment is established.
 
