@@ -161,3 +161,120 @@ def test_explicit_cutoff_cannot_reach_protected_dates_or_mix_fractional_scope(st
     source=Path(plan['source_path']);batches=store.workflows.batches
     with pytest.raises(ValueError,match='either'):batches.plan([source],[1],discovery_end=plan['split']['discovery_end'])
     with pytest.raises(ValueError,match='safe research grid'):batches.plan([source],[1],discovery_fraction=None,discovery_end=plan['split']['research_end'])
+
+
+@pytest.fixture
+def archived_coarse(stage_setup,tmp_path):
+    import sqlite3
+    from indicator_lab.workspace_backup import LEDGER,export_workspace,restore_workspace
+    store,campaign,key,attempts,_=stage_setup
+    stage=store.register_stage(campaign,key,'coarse',options(),declaration='Predeclared synthetic archived search')
+    reservation=store.get(campaign)['validation_id']
+    store.validation.release(reservation,declaration='Permanently consumed original final; no restoration')
+    original=tmp_path/'archive-original';original.mkdir()
+    for path,name in ((store.path,'research_stages.sqlite3'),(store.workflows.path,'workflows.sqlite3'),
+                      (store.workflows.extractions.path,'extractions.sqlite3'),(store.validation.path,LEDGER)):
+        source=sqlite3.connect(path);destination=sqlite3.connect(original/name)
+        try:source.backup(destination)
+        finally:source.close();destination.close()
+    archive=tmp_path/'coarse.zip'
+    export_workspace(original,archive,declaration='Synthetic archive fixture',additional_bundles=(tmp_path/'template',))
+    recovered=tmp_path/'coarse-recovered'
+    # Restore to inactive history without creating an executable copy.
+    restore_workspace(archive,recovered,active_ledger=None,declaration='Synthetic archived exposure')
+    return store,campaign,stage,key,reservation,recovered,attempts
+
+
+def fresh_campaign_target(archived_coarse,native_time_bundle,tmp_path,*,shifted=True,changed=False):
+    import shutil
+    import numpy as np
+    from dataclasses import replace
+    from indicator_lab.batch import BatchStore
+    from indicator_lab.extraction_batches import ExtractionStore
+    from indicator_lab.workflows import WorkflowStore
+    from indicator_lab.library import LibraryStore,IndicatorDefinition
+    from indicator_lab.input_metadata import ParameterPlan,ParameterDimension
+    from indicator_lab.configurations import BufferDefinition
+    from indicator_lab.bridge import terminal_identity
+    from indicator_lab.domain import canonical_json,digest
+    old,_,_,key,_,_,_=archived_coarse
+    root=tmp_path/'new-active';root.mkdir()
+    library=LibraryStore(old.workflows.extractions.library)
+    with old.workflows.extractions.db() as db:
+        settings=json.loads(db.execute('SELECT request FROM plans WHERE id=?',(key,)).fetchone()[0])
+    prior=ParameterPlan.from_dict(settings['parameter_plan'])
+    terminal=tmp_path/'rebound-terminal'
+    shutil.copytree(Path(settings['data_path'])/'MQL5/Indicators',terminal/'MQL5/Indicators')
+    (terminal/'MQL5/Files').mkdir()
+    row=library.refresh(terminal/'MQL5/Indicators')['records'][0]
+    definition=IndicatorDefinition(**{k:row[k] for k in ('schema_version','scope_id','relative_path','binary_sha256')})
+    metadata=replace(prior.metadata,definition=definition)
+    parameter=replace(prior,metadata=metadata,configuration=metadata.factory_configuration())
+    if changed:parameter=replace(parameter,dimensions=(ParameterDimension.values(0,[1,3]),))
+    buffer=BufferDefinition(parameter.configuration.configuration_id,0)
+    # This fixture is from the identical synthetic feed, later dates and a
+    # separate terminal directory with the exact same indicator bytes.
+    start=300000 if shifted else 10000
+    path=native_time_bundle('new-reserved',start+np.arange(36)*3600,np.arange(36),snapshot=start+200000,
+                            source_id=settings['reference_source_id'])
+    manifest=json.loads((path/'manifest.json').read_text())
+    manifest['provenance']['terminal_id']=terminal_identity(terminal)
+    raw=canonical_json(manifest);(path/'manifest.json').write_bytes(raw);(path/'COMPLETE').write_text(digest(raw))
+    data=load_bundle(path)
+    ledger=ValidationStore(root/'research_locks.sqlite3')
+    reservation=ledger.reserve(data,path,int(data.bars.decision_timestamp.iloc[17]),int(data.bars.decision_timestamp.iloc[27]),
+        int(data.bars.decision_timestamp.iloc[-1]),declaration='Synthetic reserved fixture; archive must be checked before use')
+    extraction=ExtractionStore(root/'extractions.sqlite3',library.path)
+    identity=extraction.plan(parameter,terminal,data.manifest,(buffer,),['EURUSD'],['H1'],start,start+35*3600,warmup_rows=0,
+        buffer_declaration='Identical synthetic buffer profile; explicit new dates and terminal')
+    workflow=WorkflowStore(root/'workflows.sqlite3',extraction,BatchStore(root/'batches.sqlite3',ledger.path))
+    return ResearchStages(root/'research_stages.sqlite3',workflow,ledger),reservation,identity
+
+
+def test_recover_coarse_definition_with_new_reservation_and_exact_binary_rebind(archived_coarse,native_time_bundle,tmp_path,capsys):
+    from indicator_lab.cli import main
+    old,campaign,stage,key,old_reservation,recovered,attempts=archived_coarse
+    target,reservation,extraction=fresh_campaign_target(archived_coarse,native_time_bundle,tmp_path)
+    before=(recovered/'data'/'research_stages.sqlite3').read_bytes()
+    assert main(['workspace-backup','fresh-campaign',str(recovered),campaign,stage,'--reservation',reservation,
+        '--extraction',extraction,'--label','New synthetic campaign','--declaration','Fresh later synthetic data; old period consumed',
+        '--database',str(target.path),'--workflows',str(target.workflows.path),'--extractions',str(target.workflows.extractions.path),
+        '--batches',str(target.workflows.batches.path),'--library',str(target.workflows.extractions.library),
+        '--active-ledger',str(target.validation.path)])==0
+    result=json.loads(capsys.readouterr().out)
+    assert result['campaign_id']!=campaign and result['stage_id']!=stage
+    assert result['old_final_restored'] is False and result['old_attempts_reused'] is False
+    current=target.get(result['campaign_id']);assert current['validation_id']==reservation
+    assert target.stage(result['stage_id'])['state']=='ready'
+    assert old.validation.detail(old_reservation)['status']=='released'
+    assert target.validation.detail(reservation)['status']=='reserved'
+    assert len(target.workflows.trials(target.stage(result['stage_id'])['workflow_id']))==4
+    assert not attempts and not target.workflows.batches.recent()
+    assert all(row['job_id'] is None for row in target.workflows.extractions.jobs(extraction))
+    assert (recovered/'data'/'research_stages.sqlite3').read_bytes()==before
+    with target.validation.transaction() as db:
+        assert db.execute('SELECT COUNT(*) FROM exposure').fetchone()[0]>=1
+    with target.db() as db:
+        assert db.execute("SELECT COUNT(*) FROM events WHERE event='fresh_campaign_registered'").fetchone()[0]==1
+
+
+def test_recovery_rejects_relabelled_archived_period_after_protection_import(archived_coarse,native_time_bundle,tmp_path):
+    from indicator_lab.recover_campaign import register_fresh_campaign
+    _,campaign,stage,_,_,recovered,_=archived_coarse
+    target,reservation,extraction=fresh_campaign_target(archived_coarse,native_time_bundle,tmp_path,shifted=False)
+    with pytest.raises(ValueError,match='already exposed archived data'):
+        register_fresh_campaign(recovered,campaign,stage,target,reservation,extraction,label='Stale period',
+            declaration='Synthetic rejected reuse')
+    assert not target.recent() and not target.workflows.recent()
+    with target.validation.transaction() as db:assert db.execute('SELECT COUNT(*) FROM exposure').fetchone()[0]>=1
+
+
+def test_recovery_rejects_changed_parameter_family_and_old_reservation(archived_coarse,native_time_bundle,tmp_path):
+    from indicator_lab.recover_campaign import register_fresh_campaign
+    _,campaign,stage,_,old_reservation,recovered,_=archived_coarse
+    target,reservation,extraction=fresh_campaign_target(archived_coarse,native_time_bundle,tmp_path,changed=True)
+    with pytest.raises(ValueError,match='cannot be reopened'):
+        register_fresh_campaign(recovered,campaign,stage,target,old_reservation,extraction,label='Old final',declaration='Rejected')
+    with pytest.raises(ValueError,match='New extraction differs'):
+        register_fresh_campaign(recovered,campaign,stage,target,reservation,extraction,label='Changed family',declaration='Rejected')
+    assert not target.recent() and not target.workflows.recent()
