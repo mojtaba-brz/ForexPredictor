@@ -94,3 +94,53 @@ def test_prepared_workspace_rejects_replaced_ledger(indicator_catalog,native_tim
     previous=ledger.with_name('previous.sqlite3');ledger.rename(previous);shutil.copy2(previous,ledger)
     with pytest.raises(ValueError,match='ledger was replaced'):
         inspect_prepared_workspace(destination,active_ledger=ledger)
+
+
+def test_activation_pointer_cannot_replace_library_ledger_or_unrelated_file(indicator_catalog,native_time_bundle,tmp_path):
+    from indicator_lab.workspace_activation import ACTIVE_POINTER,activate_workspace
+    recovered,ledger,_,_,_=fixture(indicator_catalog,native_time_bundle,tmp_path)
+    destination=tmp_path/'prepared';prepare_workspace(recovered,destination,active_ledger=ledger,declaration=helper.DECLARATION)
+    home=ledger.parent/'library.sqlite3';LibraryStore(home).entries()
+    unrelated=ledger.parent/'notes.txt';unrelated.write_text('keep')
+    for target in (ledger,home,unrelated,destination/ACTIVE_POINTER):
+        original=target.read_bytes() if target.is_file() else None
+        with pytest.raises(ValueError,match='dedicated active workspace selection'):
+            activate_workspace(destination,target,active_ledger=ledger,home_library=home)
+        assert (target.read_bytes() if target.is_file() else None)==original
+
+
+def test_activation_selection_roundtrip_and_fail_closed_gui(indicator_catalog,native_time_bundle,tmp_path):
+    from PySide6.QtWidgets import QApplication
+    from indicator_lab.gui import MainWindow
+    from indicator_lab.workspace_activation import ACTIVE_POINTER,activate_workspace,load_active_workspace
+    recovered,ledger,source,reference,_=fixture(indicator_catalog,native_time_bundle,tmp_path)
+    destination=tmp_path/'prepared';prepare_workspace(recovered,destination,active_ledger=ledger,declaration=helper.DECLARATION)
+    home=ledger.parent/'library.sqlite3';LibraryStore(home).entries()
+    pointer=home.parent/ACTIVE_POINTER
+    assert load_active_workspace(pointer) is None
+    activate_workspace(destination,pointer,active_ledger=ledger,home_library=home)
+    info=load_active_workspace(pointer,home_library=home,active_ledger=ledger)
+    assert info['library']==str((destination/'library.sqlite3').resolve())
+    assert info['active_ledger']==str(ledger.resolve())
+    app=QApplication.instance() or QApplication([])
+    with pytest.raises(ValueError,match='shared protection ledger'):
+        MainWindow(library_database=destination/'library.sqlite3')
+    other=tmp_path/'other.sqlite3'
+    with ValidationStore(other).transaction():pass
+    with pytest.raises(ValueError,match='ledger differs'):
+        MainWindow(library_database=destination/'library.sqlite3',locks_path=other)
+    window=MainWindow(library_database=destination/'library.sqlite3',locks_path=ledger)
+    try:
+        assert window.locks_path==ledger and window.batch.store.locks==ledger
+        assert window.locked_validation.store.path==ledger
+        assert not (destination/LEDGER).exists()
+    finally:window.close();app.processEvents()
+    with pytest.raises(ValueError,match='different protection ledger'):
+        load_active_workspace(pointer,home_library=home,active_ledger=other)
+    dates=source.bars.decision_timestamp
+    with pytest.raises(ValueError,match='already exposed'):
+        ValidationStore(ledger).reserve(source,reference,int(dates.iloc[15]),int(dates.iloc[24]),int(dates.iloc[-1]),declaration='Attempt stale final')
+    pointer.write_text('invalid selection')
+    with pytest.raises(ValueError):
+        activate_workspace(destination,pointer,active_ledger=ledger,home_library=home)
+    assert pointer.read_text()=='invalid selection'
