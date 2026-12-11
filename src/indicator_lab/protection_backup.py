@@ -13,7 +13,7 @@ import sqlite3
 
 from .domain import canonical_json, digest
 from .validation import ValidationStore, now
-from .market_aliases import PREFIX,MAX_ALIASES,validate_alias,add_alias
+from .market_aliases import PREFIX,MAX_ALIASES,validate_alias,add_aliases
 
 COLUMNS = {
     'exposure': ('exposure_id','market_id','clock','start','stop','dataset_id','reason','created_at'),
@@ -125,7 +125,7 @@ def export_protection(ledger, destination, *, cancelled=lambda:False):
 def import_protection(ledger, source, *, declaration, cancelled=lambda:False):
     """Monotonic union of exposure intervals, including every archived reservation.
 
-    Never restores runnable plans or rewrites existing status, events or meta.
+    Never restores runnable plans or rewrites existing statuses or events.
     Original plan/event records remain in the archive for audit. Import into an
     existing workspace may invalidate an overlapping unopened plan; the
     normal open_final exposure guard will refuse it. No archive can establish
@@ -154,9 +154,7 @@ def import_protection(ledger, source, *, declaration, cancelled=lambda:False):
     store=ValidationStore(ledger)
     with store.transaction() as db:
         # Related-market protection is a monotonic union, never replaced by stale archives.
-        for name,raw in aliases:
-            if cancelled():raise RuntimeError('Protection import cancelled')
-            added_aliases+=int(add_alias(db,name,raw))
+        added_aliases=add_aliases(db,aliases,cancelled=cancelled)
         # Exact duplicates are idempotent. Local exposure IDs are never reused.
         for entry in entries:
             if cancelled():raise RuntimeError('Protection import cancelled')
