@@ -84,6 +84,9 @@ def parser() -> argparse.ArgumentParser:
     recovery.add_argument('--active-ledger',type=Path)
     recovery.add_argument('--new-workspace',action='store_true',help='No live workspace exists; recover using latest known archive only')
     workspace_import.add_argument('--declaration',required=True,help='Confirm latest exposure history and consumed archived reservations')
+    campaigns=workspace_actions.add_parser('list-campaigns',help='read archived campaign or stage metadata without restoring executable plans')
+    campaigns.add_argument('folder',type=Path);campaigns.add_argument('--search',default='')
+    campaigns.add_argument('--page',type=int,default=0);campaigns.add_argument('--campaign')
     recovered_list=workspace_actions.add_parser('list-discovery',help='list archived discovery plans without executing them')
     recovered_list.add_argument('folder',type=Path);recovered_list.add_argument('--offset',type=int,default=0)
     recovered_plan=workspace_actions.add_parser('reuse-discovery',help='register a new verified exploratory batch from recovered data')
@@ -158,6 +161,10 @@ def parser() -> argparse.ArgumentParser:
     plan=commands.add_parser('plan-parameters',help='validate/estimate a bounded parameter plan; never submit MT5 jobs')
     plan.add_argument('document',type=Path);plan.add_argument('--output',type=Path,required=True)
     plan.add_argument('--save-alias');plan.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
+    clock=commands.add_parser('assess-clock',help='assess declared historical UTC intervals; no native verification or manifest changes')
+    clock.add_argument('mapping',type=Path);clock.add_argument('timeline',type=Path)
+    clock.add_argument('--source-id',required=True);clock.add_argument('--clock-semantics',required=True)
+    clock.add_argument('--output',type=Path,required=True)
     return root
 
 
@@ -166,7 +173,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     logger = command_logger()
     try:
-        if args.command == "demo":
+        if args.command == 'assess-clock':
+            from .historical_clock import HistoricalClockMap
+            for file in (args.mapping,args.timeline):
+                if file.stat().st_size>32*1024**2:raise ValueError('Clock evidence exceeds input budget')
+            mapping=HistoricalClockMap.from_dict(json.loads(args.mapping.read_bytes()))
+            timestamps=json.loads(args.timeline.read_bytes())
+            if not isinstance(timestamps,list):raise ValueError('Timeline must be a JSON list of integer source timestamps')
+            result=mapping.assess(args.source_id,args.clock_semantics,timestamps)
+            with args.output.open('xb') as stream:stream.write(canonical_json(result))
+            print(json.dumps({'mapping_id':result['mapping_id'],'rows':len(result['rows']),'native_utc_verified':False}))
+        elif args.command == "demo":
             print(create_synthetic_bundle(args.destination))
         elif args.command == "analyze":
             dataset = open_research_bundle(args.bundle,reason='CLI analysis')
@@ -239,6 +256,9 @@ def main(argv: list[str] | None = None) -> int:
                 result=export_workspace(args.data_root,args.output,declaration=args.declaration,additional_bundles=args.include_bundle,active_ledger=args.active_ledger)
             elif args.workspace_action=='restore':
                 result=restore_workspace(args.source,args.destination,active_ledger=args.active_ledger,declaration=args.declaration)
+            elif args.workspace_action=='list-campaigns':
+                from .recovered_campaigns import archived_campaigns
+                result=archived_campaigns(args.folder,search=args.search,page=args.page,campaign=args.campaign)
             elif args.workspace_action=='list-discovery':
                 from .recovered_discovery import recovered_batches
                 result=recovered_batches(args.folder,offset=args.offset)
