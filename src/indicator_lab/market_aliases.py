@@ -43,8 +43,8 @@ def validate_alias(name,raw):
 
 
 def records(db):
-    result=db.execute("SELECT name,value FROM validation_meta WHERE name LIKE ? ORDER BY name LIMIT ?",
-                      (PREFIX+'%',MAX_ALIASES+1)).fetchall()
+    result=db.execute("SELECT name,value FROM validation_meta WHERE name GLOB ? ORDER BY name LIMIT ?",
+                      (PREFIX+'*',MAX_ALIASES+1)).fetchall()
     if len(result)>MAX_ALIASES:raise ValueError('Related-market protection exceeds ledger budget')
     for row in result:validate_alias(*row)
     return result
@@ -58,6 +58,8 @@ def add_alias(db,name,raw):
         return False
     if len(records(db))>=MAX_ALIASES:raise ValueError('Related-market protection exceeds ledger budget')
     db.execute('INSERT INTO validation_meta VALUES(?,?)',(name,raw))
+    # Older readers must reject this ledger rather than ignore protection.
+    db.execute('PRAGMA user_version=2')
     return True
 
 
