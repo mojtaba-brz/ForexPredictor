@@ -14,7 +14,7 @@ from indicator_lab.statistics import ReliabilitySpec,adjust_family,wilson_interv
 def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'):
     if design not in ('stationary','variance_break'):
         raise ValueError('Choose a predeclared null design')
-    if type(trials) is not int or not 1<=trials<=5000 or type(rows) is not int or not 200<=rows<=10000:
+    if type(trials) is not int or not 1<=trials<=5000 or type(rows) is not int or not 100<=rows<=10000:
         raise ValueError('Null study exceeds trial/row budget')
     if type(replicates) is not int or not 99<=replicates<=10000 or type(seed) is not int or not 0<=seed<=2**32-1-trials:
         raise ValueError('Invalid replicate or seed budget')
