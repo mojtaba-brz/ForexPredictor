@@ -206,7 +206,7 @@ def _referenced_bundles(root,protection,cancelled,additional_bundles=()):
     return references,identities,external,unresolved,external_signatures
 
 
-def export_workspace(root,destination,*,declaration,additional_bundles=(),cancelled=lambda:False,progress=lambda done,total:None):
+def export_workspace(root,destination,*,declaration,additional_bundles=(),active_ledger=None,cancelled=lambda:False,progress=lambda done,total:None):
     if not isinstance(declaration,str) or not declaration.strip():
         raise ValueError('Confirm all workspace writers have stopped before backing up')
     root=Path(root)
@@ -215,7 +215,20 @@ def export_workspace(root,destination,*,declaration,additional_bundles=(),cancel
     destination=Path(destination).resolve()
     if destination.is_relative_to(root):raise ValueError('Choose a backup outside the research data directory')
     files,before=_inventory(root)
-    if LEDGER not in files:raise ValueError('Research exposure ledger missing; do not create an empty replacement')
+    if active_ledger is None:
+        if LEDGER not in files:raise ValueError('Research exposure ledger missing; do not create an empty replacement')
+        ledger=files[LEDGER]
+    else:
+        from .validation import workspace_locks
+        ledger=workspace_locks(root,active_ledger).resolve(strict=True)
+        if not ledger.is_file():raise ValueError('Select the existing active exposure ledger')
+    def ledger_fingerprint():
+        result={}
+        for suffix in ('','-wal','-journal'):
+            path=Path(str(ledger)+suffix)
+            if path.exists():result[suffix]=_signature(_check_path(path))
+        return result
+    ledger_before=ledger_fingerprint()
     if sum(info[2] for info in before.values())>MAX_TOTAL:raise ValueError('Workspace exceeds archive byte budget')
     owned=False
     try:
@@ -225,7 +238,7 @@ def export_workspace(root,destination,*,declaration,additional_bundles=(),cancel
             protection=scratch/PROTECTION
             # Snapshot and export the original ledger for audit. Never place
             # its runnable validation plans in the restorable data directory.
-            _sqlite_snapshot(files[LEDGER],snapshot,cancelled)
+            _sqlite_snapshot(ledger,snapshot,cancelled)
             export_protection(snapshot,protection,cancelled=cancelled)
             snapshot.unlink()
             references,identities,external,unresolved,external_signatures=_referenced_bundles(root,protection,cancelled,additional_bundles)
@@ -259,7 +272,7 @@ def export_workspace(root,destination,*,declaration,additional_bundles=(),cancel
                             if _signature(_check_path(path))!=original:raise ValueError('Workspace file changed during backup')
                         total+=members[name]['size'];progress(index+1,len(sources))
                     _,after=_inventory(root)
-                    if before!=after or any(_signature(_check_path(file))!=signature for file,signature in external_signatures.items()):
+                    if before!=after or ledger_before!=ledger_fingerprint() or any(_signature(_check_path(file))!=signature for file,signature in external_signatures.items()):
                         raise ValueError('Workspace or referenced bundle changed during backup; stop all writers and retry')
                     manifest={'format':'indicator-lab-workspace','version':1,'original_data_root':str(root),
                               'declaration':declaration.strip(),'members':members,
