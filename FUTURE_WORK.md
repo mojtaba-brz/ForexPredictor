@@ -10,8 +10,10 @@
   verified family hash. Archived unfinished reservations are consumed, never
   made runnable. Eligible standalone discovery families can be re-registered
   from verified recovered sources in the current ledger without changing
-  the original registry or trial semantics. Remaining: full workspace
-  activation, native/campaign workflow relocation and broader historical
+  the original registry or trial semantics. Completed extraction families can
+  also be re-registered against a matching recovered feed and terminal, without
+  resuming old attempts. Remaining: full workspace activation, cross-terminal
+  and campaign workflow relocation and broader historical
   result navigation; full native/large-workspace acceptance.
   Unregistered external artifacts and unfinished native jobs are not captured
   automatically. Settings-only backups still exclude results and exposure.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - recovered extraction plans (2026-12-10)
+
+- Re-register completed extraction families against a verified recovered dataset
+  and matching terminal, preserving trial identities and exposure protections.
+  Archived attempts are never resumed automatically.
+
 ## Unreleased - automatic worker startup (2026-12-10)
 
 - Prepare the research worker when needed, then resume the requested action.
