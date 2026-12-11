@@ -13,6 +13,7 @@ import sqlite3
 
 from .domain import canonical_json, digest
 from .validation import ValidationStore, now
+from .market_aliases import PREFIX,MAX_ALIASES,validate_alias,add_alias
 
 COLUMNS = {
     'exposure': ('exposure_id','market_id','clock','start','stop','dataset_id','reason','created_at'),
@@ -71,9 +72,13 @@ def _validate(payload):
     for _,_,created,event,details in payload['validation_events']:
         if not isinstance(created,str) or not isinstance(event,str) or not isinstance(json.loads(details),dict):
             raise ValueError('Invalid archived validation event')
+    aliases=0
     for name,value in payload['validation_meta']:
         if not isinstance(name,str) or not isinstance(value,str):
             raise ValueError('Invalid archived metadata')
+        if name.startswith(PREFIX):
+            validate_alias(name,value);aliases+=1
+            if aliases>MAX_ALIASES:raise ValueError('Related-market protection exceeds archive budget')
 
 
 def export_protection(ledger, destination, *, cancelled=lambda:False):
@@ -85,7 +90,8 @@ def export_protection(ledger, destination, *, cancelled=lambda:False):
     db=sqlite3.connect(ledger.as_uri()+'?mode=ro',uri=True,timeout=10)
     try:
         db.execute('BEGIN')
-        if db.execute('PRAGMA user_version').fetchone()[0]!=1:
+        version=db.execute('PRAGMA user_version').fetchone()[0]
+        if version not in (1,2):
             raise ValueError('Unsupported or uninitialized research ledger')
         if db.execute('PRAGMA quick_check').fetchall()!=[('ok',)]:
             raise ValueError('Research ledger integrity check failed')
@@ -102,7 +108,8 @@ def export_protection(ledger, destination, *, cancelled=lambda:False):
     finally:
         db.close()
     checksum=digest(canonical_json(payload))
-    raw=canonical_json({'format':'indicator-lab-protection','version':1,'sha256':checksum,'ledger':payload})
+    archive_version=2 if any(name.startswith(PREFIX) for name,_ in payload['validation_meta']) else 1
+    raw=canonical_json({'format':'indicator-lab-protection','version':archive_version,'sha256':checksum,'ledger':payload})
     if len(raw)>MAX_BYTES:raise ValueError('Research ledger exceeds archive byte budget')
     if cancelled():raise RuntimeError('Protection archive cancelled')
     owned=False
@@ -131,9 +138,11 @@ def import_protection(ledger, source, *, declaration, cancelled=lambda:False):
     document=json.loads(raw)
     if (not isinstance(document,dict) or set(document)!= {'format','version','sha256','ledger'}
             or document['format']!='indicator-lab-protection' or type(document['version']) is not int
-            or document['version']!=1 or digest(canonical_json(document['ledger']))!=document['sha256']):
+            or document['version'] not in (1,2) or digest(canonical_json(document['ledger']))!=document['sha256']):
         raise ValueError('Protection archive checksum or format mismatch')
     payload=document['ledger'];_validate(payload)
+    aliases=[(name,raw) for name,raw in payload['validation_meta'] if name.startswith(PREFIX)]
+    if aliases and document['version']!=2:raise ValueError('Related-market records require protection archive version 2')
     entries=[tuple(row[1:]) for row in payload['exposure']]
     for row in payload['validation_plans']:
         key,market,clock,start,stop,status,created,raw_plan,*_=row
@@ -141,9 +150,13 @@ def import_protection(ledger, source, *, declaration, cancelled=lambda:False):
         entries.append((market,clock,start,stop,plan['source_dataset_id'],
                         'Archived final reservation conservatively consumed: '+key,created))
     if cancelled():raise RuntimeError('Protection import cancelled')
-    inserted=0
+    inserted=0;added_aliases=0
     store=ValidationStore(ledger)
     with store.transaction() as db:
+        # Related-market protection is a monotonic union, never replaced by stale archives.
+        for name,raw in aliases:
+            if cancelled():raise RuntimeError('Protection import cancelled')
+            added_aliases+=int(add_alias(db,name,raw))
         # Exact duplicates are idempotent. Local exposure IDs are never reused.
         for entry in entries:
             if cancelled():raise RuntimeError('Protection import cancelled')
@@ -153,7 +166,7 @@ def import_protection(ledger, source, *, declaration, cancelled=lambda:False):
                     AND dataset_id=? AND reason=? AND created_at=?)''',entry+entry)
             inserted+=cursor.rowcount
         store._event(db,None,'protection_archive_import',{'archive_sha256':document['sha256'],
-            'added_exposures':inserted,'archived_plans_consumed':len(payload['validation_plans']),
+            'added_exposures':inserted,'added_related_markets':added_aliases,'archived_plans_consumed':len(payload['validation_plans']),
             'declaration':declaration.strip(),'runnable_plans_restored':False})
-    return {'added_exposures':inserted,'archived_plans_consumed':len(payload['validation_plans']),
+    return {'added_exposures':inserted,'added_related_markets':added_aliases,'archived_plans_consumed':len(payload['validation_plans']),
             'runnable_plans_restored':False,'sha256':document['sha256']}
