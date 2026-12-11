@@ -16,7 +16,9 @@
   of new plan unrunnable, including through combined workflows. Standalone
   combined workflows can be re-registered with exact extraction and
   trial families when the original research engine and dependencies match;
-  campaign-owned workflows and old attempts are never resumed. Remaining:
+  campaign-owned workflows and old attempts are never resumed. A synthetic
+  Windows Qt interaction verified this GUI registration without starting jobs.
+  Remaining:
   full workspace activation (GUI comparison, walk-forward and probing now
   accept one explicit protection ledger and refuse to bypass a different
   existing local ledger), cross-terminal
@@ -34,7 +36,12 @@
 
 - Historical FX scenarios use point-in-time quotes and bounded MT5 retrieval.
   Verify native source-clock alignment before enabling MT5 ticks for existing
-  worker datasets; extend retrieval beyond the current one-year/100000-valuation cap.
+  worker datasets; the current five-year/200000-valuation budget still needs
+  native large-window performance and coverage verification.
+  Two native EURUSD_o H1 samples near March/October clock transitions matched
+  worker bars, Python bars and tick-derived OHLC exactly; FX correctly refused
+  their unverified UTC mapping. One live tick was roughly UTC+2, insufficient
+  to establish historical offsets (`artifacts/native-clock-worker-comparison.json`).
   Verify deferred, predeclared final-period quote retrieval on a genuinely
   fresh native holdout once source-clock alignment is established.
 
@@ -84,6 +91,9 @@
   explicit handling; do not flatten graphs or replace accepted constraints.
 - Complete guided workflow interactive acceptance and application-wide Windows
   screen/scaling checks, followed by native extraction/recovery acceptance.
+- Native Windows Qt Waddah guidance passed with the active protection ledger:
+  500 EURUSD_o H1 bars, three outputs and recorded exposure; human acceptance
+  and broader terminal cases remain open.
 - Reconcile older ledger entries with current implementations, investigate
   statistical warnings/undercoverage, then finish profitability and packaging.
 - The paired-t warning is independently reproduced: identical loss differences

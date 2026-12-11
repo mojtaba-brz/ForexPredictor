@@ -91,7 +91,13 @@ by storing the policy in metadata rather than adding a sparse interval column.
 ## Automatic known outputs (2026-12-10)
 
 Run the isolated native workflow with the normal research worker already active:
-`.venv\Scripts\python.exe scripts/validate_waddah_gui.py --output artifacts/waddah-guided-gui-NEW`.
+`.venv\Scripts\python.exe scripts/validate_waddah_gui.py --output artifacts/waddah-guided-gui-NEW --ledger data/research_locks.sqlite3`.
+
+On 2026-12-11 the native Windows Qt workflow passed again with the active
+protection ledger: 500 EURUSD_o H1 bars and three Waddah outputs were extracted;
+the dataset had two exposure records in that ledger and no separate ledger was
+created. Evidence is in `artifacts/waddah-shared-ledger-20261211/results.json`.
+This is automated acceptance, not human acceptance or profitability evidence.
 The output directory must be fresh. It uses actual Windows Qt clicks and the
 connected terminal, selects the exact installed repository Waddah path, and
 edits Fast_MA=10. It imports no schema/profile, does not submit orders and retains
