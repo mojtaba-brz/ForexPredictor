@@ -1,14 +1,14 @@
 """Read-only campaign history browser for recovered archives."""
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
-                               QPushButton,QListWidget,QListWidgetItem)
+                               QPushButton,QListWidget,QListWidgetItem,QCheckBox,QComboBox)
 from PySide6.QtCore import Qt
 from .recovered_campaigns import archived_campaigns
 
 
 class ArchivedCampaignDialog(QDialog):
-    def __init__(self,folder,parent=None):
+    def __init__(self,folder,parent=None,*,store=None):
         super().__init__(parent)
-        self.folder=folder;self.page=0;self.campaign=None;self.query=''
+        self.folder=folder;self.page=0;self.campaign=None;self.query='';self.store=store;self.registration=None
         self.setWindowTitle('Archived research campaigns');self.resize(700,470)
         layout=QVBoxLayout(self)
         note=QLabel('Read-only history. Stage states are historical; no archived campaign or final reservation can be run again.')
@@ -22,10 +22,12 @@ class ArchivedCampaignDialog(QDialog):
         self.next=QPushButton('Next');self.next.clicked.connect(lambda:self.move(1));row.addWidget(self.next)
         self.status=QLabel();self.status.setWordWrap(True);row.addWidget(self.status,1)
         close=QPushButton('Close');close.clicked.connect(self.reject);row.addWidget(close);layout.addLayout(row)
+        self.register=QPushButton('Register as new coarse campaign...');self.register.clicked.connect(self.choose_registration);layout.addWidget(self.register)
+        self.register.setVisible(store is not None);self.register.setEnabled(False);self.items.currentItemChanged.connect(self.selection_changed)
         self.refresh()
 
     def refresh(self):
-        self.items.clear();self.previous.setEnabled(False);self.next.setEnabled(False)
+        self.items.clear();self.previous.setEnabled(False);self.next.setEnabled(False);self.register.setEnabled(False)
         self.back.setEnabled(self.campaign is not None)
         try:
             packet=archived_campaigns(self.folder,search=self.query,page=self.page,campaign=self.campaign)
@@ -33,7 +35,7 @@ class ArchivedCampaignDialog(QDialog):
             for row in packet['rows']:
                 label=(f"{row['label']} | {row['created'][:19]} | {row['id'][:10]}" if self.campaign is None
                        else f"Stage {row['ordinal']} | {row['kind']} | {row['state']} | {row['cases']} cases")
-                item=QListWidgetItem(label);item.setData(Qt.ItemDataRole.UserRole,row['id']);self.items.addItem(item)
+                item=QListWidgetItem(label);item.setData(Qt.ItemDataRole.UserRole,row['id']);item.setData(Qt.ItemDataRole.UserRole+1,row.get('kind'));self.items.addItem(item)
             self.status.setText(f"{packet['total']} records | page {self.page+1}/{packet['pages']}")
             self.previous.setEnabled(self.page>0);self.next.setEnabled(self.page+1<packet['pages'])
         except (ValueError,OSError) as error:self.status.setText(str(error))
@@ -51,3 +53,52 @@ class ArchivedCampaignDialog(QDialog):
     def open_campaign(self,item):
         if self.campaign is None:
             self.campaign=item.data(Qt.ItemDataRole.UserRole);self.page=0;self.refresh()
+
+
+    def selection_changed(self,*_):
+        item=self.items.currentItem()
+        self.register.setEnabled(self.store is not None and self.campaign is not None and item is not None
+                                 and item.data(Qt.ItemDataRole.UserRole+1)=='coarse')
+
+    def choose_registration(self):
+        item=self.items.currentItem()
+        if not self.register.isEnabled() or item is None:return
+        dialog=FreshCampaignDialog(self.store,self)
+        if dialog.exec():
+            self.registration=(self.campaign,item.data(Qt.ItemDataRole.UserRole),dialog.reservation,
+                               dialog.extraction,dialog.label.text(),dialog.declaration.text())
+            self.accept()
+
+
+class FreshCampaignDialog(QDialog):
+    def __init__(self,store,parent=None):
+        super().__init__(parent);self.setWindowTitle('New campaign from archived coarse definition');self.resize(600,280)
+        self.reservation=None;self.extraction=None
+        layout=QVBoxLayout(self)
+        note=QLabel('Choose a newly reserved final period and a fresh extraction plan for the same feed, symbol and timeframe. '
+                    'Only a matching coarse definition is reused; prior attempts, refinements and finalists remain archived. '
+                    'No extraction or final evaluation starts automatically.')
+        note.setWordWrap(True);layout.addWidget(note)
+        self.label=QLineEdit();self.label.setMaxLength(160);self.label.setPlaceholderText('New campaign label');layout.addWidget(self.label)
+        self.reservations=QComboBox()
+        for row in store.validation.recent():
+            if row['status']=='reserved':self.reservations.addItem(row['plan_id'],row['plan_id'])
+        layout.addWidget(QLabel('New unopened reservation'));layout.addWidget(self.reservations)
+        self.extractions=QLineEdit();self.extractions.setMaxLength(32);self.extractions.setPlaceholderText('Full 32-character ID of fresh extraction plan')
+        layout.addWidget(QLabel('Fresh extraction plan ID'));layout.addWidget(self.extractions)
+        self.declaration=QLineEdit();self.declaration.setMaxLength(4096);self.declaration.setPlaceholderText('Declare new research question, prior exposure and fresh period');layout.addWidget(self.declaration)
+        self.confirm=QCheckBox('All other workspace writers stopped; no archived final is being reused.');layout.addWidget(self.confirm)
+        row=QHBoxLayout();row.addStretch();cancel=QPushButton('Cancel');cancel.clicked.connect(self.reject);row.addWidget(cancel)
+        self.register=QPushButton('Register only');self.register.clicked.connect(self.choose);row.addWidget(self.register);layout.addLayout(row)
+        for field in (self.label,self.extractions,self.declaration):field.textChanged.connect(self.controls)
+        self.reservations.currentIndexChanged.connect(self.controls);self.confirm.toggled.connect(self.controls);self.controls()
+
+    def controls(self,*_):
+        import re
+        self.register.setEnabled(bool(self.reservations.currentData() and self.label.text().strip()
+            and re.fullmatch('[a-f0-9]{32}',self.extractions.text().strip()) and self.declaration.text().strip()
+            and self.confirm.isChecked()))
+
+    def choose(self):
+        if not self.register.isEnabled():return
+        self.reservation=self.reservations.currentData();self.extraction=self.extractions.text().strip();self.accept()
