@@ -21,7 +21,7 @@ def sensitivity_policy():
         'study_commit':'9151a8efb00054b47790bccc95c490c145f95a45',
         'study_run':'48730979777',
         'study_url':'https://github.com/mojtaba-brz/ForexPredictor/actions/runs/48730979777',
-        'study':{'seed':780301,'rows':800,'horizons':[1,5],'hac_lags':[12,24],
+        'study':{'seed':780301,'rows':800,'horizons':[1,5],'hac_lags':[12,24],'confidence':.95,
                  'minimum_support':20,'minimum_blocks':5,'hac_correction':True,
                  'calibration_trials_per_design':100,'evaluation_trials_per_design':200,
                  'stationary':{'failures':2,'trials':200,'one_sided_upper_bound':0.03565466839723975},
@@ -53,7 +53,7 @@ def with_hac_sensitivity(result,*,cancelled=lambda:False):
         point,se=row['estimate'],row['standard_error']
         same_grid=(trial.timeline_n==study['rows'] and row['horizon'] in study['horizons']
                    and trial.hac_lags in study['hac_lags']
-                   and all(spec[key]==study[key] for key in ('minimum_support','minimum_blocks','hac_correction')))
+                   and all(spec[key]==study[key] for key in ('minimum_support','minimum_blocks','hac_correction','confidence')))
         low=high=None
         reason=None
         if pd.isna(row['low']) or pd.isna(row['high']) or pd.isna(point) or pd.isna(se) or not np.isfinite([point,se]).all() or se<=0:
@@ -67,7 +67,7 @@ def with_hac_sensitivity(result,*,cancelled=lambda:False):
                 lower,upper=BOUNDS.get(row['metric'],(None,None))
                 if lower is not None:low=max(low,lower)
                 if upper is not None:high=min(high,upper)
-        context='Study numeric settings match; data-generating assumptions unverified' if same_grid else 'Outside studied numeric settings; extrapolative sensitivity only'
+        context='Selected HAC grid settings match; data-generating assumptions unverified' if same_grid else 'Outside studied numeric settings; extrapolative sensitivity only'
         extra.append({**row,'method':METHOD,'low':low,'high':high,'confidence':np.nan,
                       'p_value':np.nan,'adjusted_p':np.nan,'reason':reason,
                       'sensitivity_critical':CRITICAL,'sensitivity_scope':context})
