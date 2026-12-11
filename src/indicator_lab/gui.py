@@ -305,7 +305,17 @@ class MainWindow(QMainWindow):
         folder=QFileDialog.getExistingDirectory(self,'Select recovered research folder')
         if not folder:return
         from .recovered_campaigns_gui import ArchivedCampaignDialog
-        ArchivedCampaignDialog(folder,self).exec()
+        page=self.research_stages
+        dialog=ArchivedCampaignDialog(folder,self,store=page.store);dialog.exec()
+        if dialog.registration is None:return
+        campaign,stage,reservation,extraction,label,declaration=dialog.registration
+        from .recover_campaign import register_fresh_campaign
+        self.tabs.setCurrentIndex(9);self.history_workspace.setCurrentWidget(page)
+        def completed(result):
+            page.created(result['campaign_id']);page.registered(result['stage_id'])
+            page.status.setText('New coarse campaign registered. Prior final remains consumed; review the new cases before Run.')
+        page.work(lambda worker:register_fresh_campaign(folder,campaign,stage,page.store,reservation,extraction,
+            label=label,declaration=declaration,cancelled=worker.isInterruptionRequested),completed)
 
     def reuse_recovered_batch(self):
         if self.workspace_busy():
