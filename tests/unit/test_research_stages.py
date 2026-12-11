@@ -343,3 +343,14 @@ def test_interrupted_coarse_family_cannot_execute_or_freeze(archived_coarse,nati
         target.freeze_final(new,[0],[1],uncertainty(),declaration='Must not freeze incomplete family')
     assert target.validation.detail(reservation)['status']=='reserved'
     assert not attempts and not target.workflows.batches.recent()
+
+
+def test_full_family_stage_map_requires_unique_ids(tmp_path):
+    from indicator_lab.recover_campaign import load_stage_map
+    path=tmp_path/'stage-map.json';stage='a'*32;extraction='b'*32
+    path.write_text(json.dumps({stage:extraction}))
+    assert load_stage_map(path)=={stage:extraction}
+    path.write_text('{"'+stage+'":"'+extraction+'","'+stage+'":"'+extraction+'"}')
+    with pytest.raises(ValueError,match='Duplicate'):load_stage_map(path)
+    path.write_text(json.dumps({stage:'invalid'}))
+    with pytest.raises(ValueError,match='exact campaign'):load_stage_map(path)
