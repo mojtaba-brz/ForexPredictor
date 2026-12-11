@@ -65,6 +65,11 @@ class ComparisonInferencePage(ReliabilityPage):
         target='close-to-close' if source['specification']['target']=='close' else 'future candle body'
         return f"Computed comparison {source['preview_id'][:12]} | {markets} | {target} | {metadata['specification']['confidence']:.0%} pointwise confidence | exploratory"
 
+    def plot_caption(self,metric):
+        if self.result is not None and 'hac_sensitivity' in self.result['metadata'] and self.plot_type.currentText()=='Interval comparison':
+            return 'Original approximate pointwise intervals; synthetic-cutoff sensitivity is not a CI'
+        return super().plot_caption(metric)
+
     def compute(self):
         if self.comparison is None or self.busy():return
         if not self.can_start():self.status.setText('Wait for the current comparison/import to finish.');return
