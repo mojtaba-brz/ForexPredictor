@@ -17,7 +17,9 @@
   combined workflows can be re-registered with exact extraction and
   trial families when the original research engine and dependencies match;
   campaign-owned workflows and old attempts are never resumed. Remaining:
-  full workspace activation, cross-terminal
+  full workspace activation (GUI comparison, walk-forward and probing now
+  accept one explicit protection ledger and refuse to bypass a different
+  existing local ledger), cross-terminal
   and campaign workflow relocation and broader historical
   result navigation; full native/large-workspace acceptance.
   Unregistered external artifacts and unfinished native jobs are not captured
@@ -27,6 +29,8 @@
   runtime after relocation. Packaged GUI worker preparation and automatic chart
   selection passed a live EURUSD_o,M5 readiness probe; verify other terminal
   cases and installation on a clean machine.
+  PR #30 source: `artifacts/portable-workflows-check.zip` passed isolated startup
+  and synthetic analysis both before and after ZIP extraction on this machine.
 
 - Historical FX scenarios use point-in-time quotes and bounded MT5 retrieval.
   Verify native source-clock alignment before enabling MT5 ticks for existing

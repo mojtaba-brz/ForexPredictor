@@ -60,8 +60,8 @@ class ComparisonLoadWorker(QThread):
 
 class ComparisonPage(QWidget):
     audit_changed=Signal()
-    def __init__(self,horizons,audit_path,parent=None):
-        super().__init__(parent);self.horizons=horizons;self.audit_path=Path(audit_path);self.dataset=None;self.signals=None;self.source_path=None
+    def __init__(self,horizons,audit_path,parent=None,*,locks_path=None):
+        super().__init__(parent);self.horizons=horizons;self.audit_path=Path(audit_path);self.locks_path=Path(locks_path) if locks_path is not None else self.audit_path.parent/'research_locks.sqlite3';self.dataset=None;self.signals=None;self.source_path=None
         self.selections=[];self.included={};self.references={};self.worker=None;self.result=None;self.revision=0;self.figure=None;self.dates_initialized=False
         outer=QVBoxLayout(self);self.context=QLabel('Open an extraction bundle to pin a buffer, computed feature or signal rules. Pinned selections survive loading another dataset.');self.context.setWordWrap(True);outer.addWidget(self.context)
         self.workspace=QTabWidget();setup=QWidget();layout=QVBoxLayout(setup);self.workspace.addTab(setup,'Selections & settings');outer.addWidget(self.workspace,1)
@@ -173,7 +173,7 @@ class ComparisonPage(QWidget):
         except Exception as error:self.status.setText(str(error))
 
     def add_selection(self,selection):
-        ValidationStore(self.audit_path.parent/'research_locks.sqlite3').observe(selection.dataset,'pin comparison input')
+        ValidationStore(self.locks_path).observe(selection.dataset,'pin comparison input')
         if selection.selection_id in {s.selection_id for s in self.selections}:raise ValueError('This exact selection is already pinned')
         if len(self.selections)>=16:raise ValueError('At most 16 pinned selections; remove a selection first')
         if not self.selections:
@@ -220,7 +220,7 @@ class ComparisonPage(QWidget):
 
     def load_external(self,path):
         if self.busy():return
-        self.worker=ComparisonLoadWorker(path,self,locks_path=self.audit_path.parent/'research_locks.sqlite3');self.worker.completed.connect(lambda data:self.external_loaded(data,path))
+        self.worker=ComparisonLoadWorker(path,self,locks_path=self.locks_path);self.worker.completed.connect(lambda data:self.external_loaded(data,path))
         self.worker.failed.connect(lambda text:self.status.setText('Could not load comparison input: '+text))
         self.worker.finished.connect(lambda:(self.run.setEnabled(True),self.cancel.setEnabled(False),self.add_bundle.setEnabled(True)))
         self.run.setEnabled(False);self.cancel.setEnabled(True);self.add_bundle.setEnabled(False);self.status.setText('Validating the independent extraction bundle...');self.worker.start()

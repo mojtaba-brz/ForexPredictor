@@ -175,3 +175,38 @@ def test_cli_analysis_and_buffer_preview_use_the_same_exposure_guard(bundle,nati
     app=QApplication.instance() or QApplication([]);worker=PreviewWorker(path,BufferDefinition(data.configuration_id,0),False)
     completed=[];errors=[];worker.completed.connect(completed.append);worker.failed.connect(errors.append);worker.run()
     assert not errors and len(completed[0][1])==24
+
+
+def test_gui_uses_explicit_shared_ledger_for_protected_inputs(bundle,tmp_path):
+    import pytest
+    from indicator_lab.gui import MainWindow
+    from indicator_lab.comparison_gui import ComparisonLoadWorker
+    from indicator_lab.validation import ValidationStore
+    app=QApplication.instance() or QApplication([])
+    workspace=tmp_path/'workspace';workspace.mkdir();ledger=tmp_path/'shared'/'research_locks.sqlite3'
+    data=load_bundle(bundle);store=ValidationStore(ledger)
+    store.reserve(data,bundle,int(data.bars.decision_timestamp.iloc[15]),int(data.bars.decision_timestamp.iloc[24]),
+        int(data.bars.decision_timestamp.iloc[-1]),declaration='Synthetic shared-ledger guard')
+    window=MainWindow(library_database=workspace/'library.sqlite3',locks_path=ledger)
+    try:
+        assert window.comparison.locks_path==ledger and window.walk_forward.locks_path==ledger
+        assert window.batch.store.locks==ledger and window.locked_validation.store.path==ledger
+        with pytest.raises(ValueError,match='Protected final'):
+            window.comparison.add_selection(ComparisonSelection(data,'Unsafe input',source_path=str(bundle)))
+        worker=ComparisonLoadWorker(bundle,locks_path=window.comparison.locks_path)
+        loaded=[];errors=[];worker.completed.connect(loaded.append);worker.failed.connect(errors.append);worker.run()
+        assert not errors and len(loaded[0].bars)==25
+        assert not (workspace/'research_locks.sqlite3').exists()
+    finally:window.close();app.processEvents()
+
+
+def test_gui_refuses_to_bypass_an_existing_workspace_ledger(tmp_path):
+    import pytest
+    from indicator_lab.gui import MainWindow
+    from indicator_lab.validation import ValidationStore
+    app=QApplication.instance() or QApplication([])
+    workspace=tmp_path/'workspace';workspace.mkdir()
+    with ValidationStore(workspace/'research_locks.sqlite3').transaction():pass
+    with pytest.raises(ValueError,match='different protection ledger'):
+        MainWindow(library_database=workspace/'library.sqlite3',locks_path=tmp_path/'shared.sqlite3')
+    app.processEvents()

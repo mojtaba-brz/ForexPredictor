@@ -62,8 +62,8 @@ class PreviewWorker(QThread):
 
 class BufferWizard(QDialog):
     bundle_ready=Signal(str)
-    def __init__(self,store,entry,dataset=None,parent=None):
-        super().__init__(parent);self.store=store;self.entry=entry;self.worker=None;self.preview_worker=None;self.report=None;self.report_path=None
+    def __init__(self,store,entry,dataset=None,parent=None,*,locks_path=None):
+        super().__init__(parent);self.store=store;self.locks_path=Path(locks_path) if locks_path is not None else store.path.parent/'research_locks.sqlite3';self.entry=entry;self.worker=None;self.preview_worker=None;self.report=None;self.report_path=None
         self.last_extraction=None
         self.known_buffers={};self.known_origin='';self.generated_alias=''
         self.preview_revision=0;self.pending_preview=None;self.guided=False;self.research_profile_id=None;self.locked_fields=()
@@ -195,7 +195,7 @@ class BufferWizard(QDialog):
             for row in range(self.table.rowCount()):self.table.item(row,1).setText('Unprobed in new run');self.table.item(row,7).setText('')
         self.observed_data=data
         options=dict(store=self.store,configuration=configuration,data_path=data,symbol=symbol,timeframe=timeframe,start=start,stop=stop,indices=indices,
-                     report_path=self.report_path,warmup_rows=self.warmup.value(),max_attempts=self.attempts.value(),timeout_per_job=self.timeout.value(),candidate_budget=self.budget.value())
+                     report_path=self.report_path,warmup_rows=self.warmup.value(),max_attempts=self.attempts.value(),timeout_per_job=self.timeout.value(),candidate_budget=self.budget.value(),locks_path=self.locks_path)
         self.status.setText(f"Planned {len(indices)} one-buffer jobs; nominal retry time {len(indices)*2*self.attempts.value()} seconds plus I/O/history. Each observation is bounded to {self.timeout.value()} seconds. Failed jobs are retained.")
         self.worker=ProbeWorker(options,self);self.worker.progress.connect(self.show_report);self.worker.completed.connect(self.show_report);self.connect_worker()
 
@@ -309,7 +309,7 @@ class BufferWizard(QDialog):
     def start_preview(self):
         if self.pending_preview is None or self.preview_worker and self.preview_worker.isRunning():return
         revision,path,definition,derived=self.pending_preview;self.pending_preview=None
-        self.preview_worker=PreviewWorker(path,definition,derived,self,locks_path=self.store.path.parent/'research_locks.sqlite3')
+        self.preview_worker=PreviewWorker(path,definition,derived,self,locks_path=self.locks_path)
         self.preview_worker.completed.connect(lambda value:self.show_preview(revision,value,derived))
         self.preview_worker.failed.connect(lambda message:self.status.setText(message) if revision==self.preview_revision else None)
         self.preview_worker.finished.connect(self.start_preview);self.preview_worker.start()

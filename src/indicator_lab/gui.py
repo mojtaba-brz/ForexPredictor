@@ -24,7 +24,7 @@ from .relationships_gui import RelationshipsPage
 from .horizons_gui import HorizonsPage,PreviewHistoryPage
 from .comparison_gui import ComparisonPage
 from .reliability_gui import ReliabilityPage
-from .validation import ValidationStore,open_research_bundle
+from .validation import ValidationStore,open_research_bundle,workspace_locks
 from .validation_gui import LockedValidationPage
 from .walk_forward_gui import WalkForwardPage
 from .profitability_gui import ProfitabilityPage
@@ -71,14 +71,14 @@ class LoadWorker(QThread):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, *, library_database=Path("data/library.sqlite3")):
+    def __init__(self, *, library_database=Path("data/library.sqlite3"),locks_path=None):
         super().__init__()
         configure_application_font()
         self.setWindowTitle("MT5 Indicator Research Lab")
         fit_initial_window(self,1280,840)
         self.worker = None
         self.workspace_root=Path(library_database).parent
-        self.locks_path=self.workspace_root/'research_locks.sqlite3'
+        self.locks_path=workspace_locks(self.workspace_root,locks_path)
         self.bundle_path = None
         self._loading_path = None
         outer = QWidget()
@@ -143,7 +143,7 @@ class MainWindow(QMainWindow):
         audit_path=Path(library_database).parent/'research_audit.sqlite3'
         self.horizon_research=HorizonsPage(self.horizons,audit_path,self)
         self.signals.preview_ready.connect(self.horizon_research.set_signals)
-        self.comparison=ComparisonPage(self.horizons,audit_path,self)
+        self.comparison=ComparisonPage(self.horizons,audit_path,self,locks_path=self.locks_path)
         self.signals.preview_ready.connect(self.comparison.set_signals)
         self.reliability=ReliabilityPage(self.horizons,audit_path,self)
         self.signals.preview_ready.connect(self.reliability.set_signals)
@@ -152,7 +152,7 @@ class MainWindow(QMainWindow):
         self.locked_validation.prefix_requested.connect(lambda path:self.load_path(Path(path)))
         self.reliability_workspace=QTabWidget();self.reliability_workspace.addTab(self.reliability,'Exploratory reliability')
         self.reliability_workspace.addTab(self.locked_validation,'Locked final validation')
-        self.walk_forward=WalkForwardPage(self.horizons,audit_path,self);self.signals.preview_ready.connect(self.walk_forward.set_signals)
+        self.walk_forward=WalkForwardPage(self.horizons,audit_path,self,locks_path=self.locks_path);self.signals.preview_ready.connect(self.walk_forward.set_signals)
         self.reliability_workspace.addTab(self.walk_forward,'Walk-forward')
         self.preview_history=PreviewHistoryPage(audit_path,self)
         self.horizon_research.audit_changed.connect(self.preview_history.refresh)

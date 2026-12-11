@@ -191,7 +191,7 @@ class LibraryPage(QWidget):
             item=self.tree.currentItem();key=item.data(0,Qt.UserRole) if item else None
             row=next((r for r in self.store().entries() if r['location_id']==key),None)
             if row is None:raise ValueError('Select an indicator file first')
-            dialog=BufferWizard(self.store(),row,getattr(self,'current_dataset',None),self)
+            dialog=BufferWizard(self.store(),row,getattr(self,'current_dataset',None),self,locks_path=getattr(self.window(),'locks_path',None))
             parent=self.window()
             if hasattr(parent,'load_path'):dialog.bundle_ready.connect(lambda path:parent.load_path(Path(path)))
             dialog.exec()

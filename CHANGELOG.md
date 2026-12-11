@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - shared workspace protection (2026-12-11)
+
+- Route GUI comparison, walk-forward and buffer probing through the selected
+  protection ledger; CLI probing uses the same configured ledger as analysis.
+
 ## Unreleased - recovered standalone workflows (2026-12-11)
 
 - Re-register a standalone extraction/discovery workflow from recovered data

@@ -85,7 +85,7 @@ def observe_request(root,job_id,timeout,*,cancelled=lambda:False,progress=lambda
 
 def probe_buffers(store,configuration:IndicatorConfiguration,data_path,symbol,timeframe,start,stop,indices,report_path,
                   *,warmup_rows=0,max_attempts=3,timeout_per_job=20,preview_rows=12,candidate_budget=16,
-                  cancelled=lambda:False,progress=lambda report:None):
+                  cancelled=lambda:False,progress=lambda report:None,locks_path=None):
     indices=tuple(indices)
     if (type(candidate_budget) is not int or not 1<=candidate_budget<=512 or not indices or len(indices)>candidate_budget
             or len(set(indices))!=len(indices) or any(type(i) is not int or not 0<=i<=511 for i in indices)):
@@ -125,8 +125,8 @@ def probe_buffers(store,configuration:IndicatorConfiguration,data_path,symbol,ti
     else:
         report={'schema_version':1,'plan_id':plan_id,'plan':plan,'state':'planned','entries':[],
                 'buffer_count':None,'semantics':'Per-index observations only; failure is not proof of no buffer'}
-    from .validation import ValidationStore,open_research_bundle
-    locks=store.path.parent/'research_locks.sqlite3'
+    from .validation import ValidationStore,open_research_bundle,workspace_locks
+    locks=workspace_locks(store.path.parent,locks_path)
     for cached in report['entries']:
         if cached['state']=='readable':ValidationStore(locks).observe(load_bundle(root/'jobs'/cached['job_id']),'resume cached probe report')
     def persist():
