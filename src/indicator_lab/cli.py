@@ -100,8 +100,9 @@ def parser() -> argparse.ArgumentParser:
     campaigns.add_argument('folder',type=Path);campaigns.add_argument('--search',default='')
     campaigns.add_argument('--page',type=int,default=0);campaigns.add_argument('--campaign')
     fresh=workspace_actions.add_parser('fresh-campaign',help='register a new coarse campaign from an archived definition and a fresh reservation')
-    fresh.add_argument('folder',type=Path);fresh.add_argument('campaign_id');fresh.add_argument('stage_id')
-    fresh.add_argument('--reservation',required=True);fresh.add_argument('--extraction',required=True)
+    fresh.add_argument('folder',type=Path);fresh.add_argument('campaign_id');fresh.add_argument('stage_id',nargs='?')
+    fresh.add_argument('--stage-map',type=Path,help='JSON object mapping every archived coarse stage ID to a fresh extraction ID')
+    fresh.add_argument('--reservation',required=True);fresh.add_argument('--extraction')
     fresh.add_argument('--label',required=True);fresh.add_argument('--declaration',required=True)
     fresh.add_argument('--database',type=Path,default=Path('data/research_stages.sqlite3'))
     fresh.add_argument('--workflows',type=Path,default=Path('data/workflows.sqlite3'))
@@ -312,13 +313,26 @@ def main(argv: list[str] | None = None) -> int:
                 from .extraction_batches import ExtractionStore
                 from .workflows import WorkflowStore
                 from .research_stages import ResearchStages
-                from .recover_campaign import register_fresh_campaign
+                from .recover_campaign import register_fresh_campaign,register_fresh_campaign_family
                 from .validation import workspace_locks
                 ledger=workspace_locks(args.database.parent,args.active_ledger)
                 store=ResearchStages(args.database,WorkflowStore(args.workflows,ExtractionStore(args.extractions,args.library),
                     BatchStore(args.batches,ledger)),ValidationStore(ledger))
-                result=register_fresh_campaign(args.folder,args.campaign_id,args.stage_id,store,args.reservation,args.extraction,
-                    label=args.label,declaration=args.declaration)
+                if args.stage_map is not None:
+                    if args.stage_id is not None or args.extraction is not None:raise ValueError('Use either a single stage/extraction or a complete --stage-map')
+                    with args.stage_map.open('rb') as stream:raw=stream.read(2*1024**2+1)
+                    if len(raw)>2*1024**2:raise ValueError('Stage map exceeds input budget')
+                    def unique_object(pairs):
+                        result=dict(pairs)
+                        if len(result)!=len(pairs):raise ValueError('Duplicate stage-map keys')
+                        return result
+                    mapping=json.loads(raw,object_pairs_hook=unique_object)
+                    result=register_fresh_campaign_family(args.folder,args.campaign_id,mapping,store,args.reservation,
+                        label=args.label,declaration=args.declaration)
+                else:
+                    if args.stage_id is None or args.extraction is None:raise ValueError('Supply stage ID and --extraction, or --stage-map')
+                    result=register_fresh_campaign(args.folder,args.campaign_id,args.stage_id,store,args.reservation,args.extraction,
+                        label=args.label,declaration=args.declaration)
             elif args.workspace_action=='list-discovery':
                 from .recovered_discovery import recovered_batches
                 result=recovered_batches(args.folder,offset=args.offset)
