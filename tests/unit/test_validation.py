@@ -177,3 +177,23 @@ def test_split_dates_must_not_silently_exceed_source_coverage(bundle,tmp_path):
     with pytest.raises(ValueError,match='declaration'):
         store.reserve(data,bundle,int(data.bars.decision_timestamp.iloc[15]),int(data.bars.decision_timestamp.iloc[24]),
             int(data.bars.decision_timestamp.iloc[-1]),declaration='')
+
+
+def test_clock_coordinates_cannot_bypass_protection_by_appearing_disjoint(bundle,tmp_path):
+    raw=load_bundle(bundle)
+    shifted=raw.bars.copy()
+    for name in ('bar_open_timestamp','decision_timestamp'):
+        shifted[name]+=10**7
+    other=Dataset(shifted,{**raw.manifest,'clock_semantics':'unverified shifted clock'},raw.diagnostics,'shifted-clock')
+    store=ValidationStore(tmp_path/'exposure.sqlite3');store.observe(other)
+    with pytest.raises(ValueError,match='another clock'):reserve(store,raw,bundle)
+    locked=ValidationStore(tmp_path/'locked.sqlite3');identity=reserve(locked,raw,bundle)
+    with pytest.raises(ValueError,match='another clock'):locked.observe(other)
+    with pytest.raises(ValueError,match='another clock'):locked.research_view(other)
+    with pytest.raises(ValueError,match='another clock'):reserve(locked,other,bundle)
+    spec=ReliabilitySpec(minimum_support=2,minimum_blocks=2,block_lengths=(2,),replicates=99)
+    freeze_family(locked,identity,[finalist(open_research_bundle(bundle,locked.path),bundle)],[1],spec)
+    # Simulate subsequently imported exposure under an incomparable clock.
+    with locked.transaction() as db:locked._expose(db,other,'newly discovered archived exposure')
+    with pytest.raises(ValueError,match='another clock'):locked.open_final(identity)
+    assert locked.detail(identity)['status']=='frozen'

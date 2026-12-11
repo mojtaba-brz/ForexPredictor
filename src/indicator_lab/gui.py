@@ -108,6 +108,7 @@ class MainWindow(QMainWindow):
         menu.addAction('Reuse recovered discovery plan...',self.reuse_recovered_batch)
         menu.addAction('Reuse recovered extraction plan...',self.reuse_recovered_extraction)
         menu.addAction('Reuse recovered workflow...',self.reuse_recovered_workflow)
+        menu.addAction('Browse archived campaigns...',self.browse_archived_campaigns)
         self.backup_button.setMenu(menu);header_layout.addWidget(self.backup_button)
         self.next_step=QPushButton('Set up MT5');primary(self.next_step);self.next_index=0
         self.next_step.clicked.connect(lambda:self.tabs.setCurrentIndex(self.next_index));header_layout.addWidget(self.next_step)
@@ -297,6 +298,14 @@ class MainWindow(QMainWindow):
         except (ValueError,OSError,RuntimeError) as error:
             QMessageBox.warning(self,'Cannot change workspace',str(error));return
         self.close()
+
+    def browse_archived_campaigns(self):
+        if self.workspace_busy():
+            self.statusBar().showMessage('Finish or cancel the current operation before browsing archives.');return
+        folder=QFileDialog.getExistingDirectory(self,'Select recovered research folder')
+        if not folder:return
+        from .recovered_campaigns_gui import ArchivedCampaignDialog
+        ArchivedCampaignDialog(folder,self).exec()
 
     def reuse_recovered_batch(self):
         if self.workspace_busy():

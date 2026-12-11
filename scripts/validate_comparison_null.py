@@ -11,7 +11,13 @@ from indicator_lab.comparison_inference import ContrastSample,analyse_contrasts
 from indicator_lab.statistics import ReliabilitySpec,adjust_family,wilson_interval
 
 
-def run(output,trials=100,rows=800,replicates=199,seed=52901):
+def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'):
+    if design not in ('stationary','variance_break'):
+        raise ValueError('Choose a predeclared null design')
+    if type(trials) is not int or not 1<=trials<=5000 or type(rows) is not int or not 100<=rows<=10000:
+        raise ValueError('Null study exceeds trial/row budget')
+    if type(replicates) is not int or not 99<=replicates<=10000 or type(seed) is not int or not 0<=seed<=2**32-1-trials:
+        raise ValueError('Invalid replicate or seed budget')
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
     plan={'schema_version':1,'trials':trials,'rows':rows,'replicates':replicates,'seed':seed,'burn_in':300,
         'horizons':[1,5],'cases':[{'hac_lags':12,'block_length':10},{'hac_lags':24,'block_length':20}],
@@ -23,12 +29,23 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901):
         'multiplicity':'All 8 HAC contrasts pooled per trial before estimation; report probability of any adjusted rejection under the complete null for BY/Holm/BH',
         'mc_intervals':'Pointwise Wilson 95% on independent simulation-trial event counts; sensitivity cases share trials; no simultaneous grid guarantee',
         'purpose':'Finite-sample diagnostic only; not a universal or exact nominal coverage acceptance test'}
+    if design!='stationary':
+        plan.update(design=design,variance_break={'position':'midpoint after burn-in',
+            'return_innovation_multiplier':3.0,'signal_innovation_multiplier':0.5},
+            nulls='Exogenous sign-symmetric exchangeable signal processes are independent of all price innovations. '
+                  'Conditional mask selection can change time weights under the variance break, so the conditional mean/up nulls are not asserted; '
+                  'paired accuracy and signed-return differences remain zero by exchangeability on their shared mask.',
+            multiplicity='Pool all four paired HAC contrasts per trial; conditional gap rates are excluded from null rejection reports.')
     (output/'plan.json').write_text(json.dumps(plan,indent=2),encoding='utf-8')
     rng=np.random.default_rng(seed);observations=[];family=[];started=time.perf_counter()
     for trial in range(trials):
         size=rows+plan['burn_in'];innovations=rng.normal(size=(size,3));values=np.zeros((size,3))
         innovations[:,2]=.3*innovations[:,1]+np.sqrt(1-.3**2)*innovations[:,2]
         innovations[:,0]*=.05
+        if design=='variance_break':
+            split=plan['burn_in']+rows//2
+            innovations[split:,0]*=3
+            innovations[split:,1:]*=.5
         for i in range(1,size):values[i]=np.array([.5,.6,.6])*values[i-1]+innovations[i]
         values=values[plan['burn_in']:];close=100*np.cumprod(1+values[:,0]/100)
         action_a=np.sign(values[:,1]);action_b=np.sign(values[:,2]);condition_a=np.abs(values[:,1])>.6;condition_b=np.abs(values[:,2])>.6
@@ -49,11 +66,16 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901):
                 block_lengths=(case['block_length'],),replicates=replicates,seed=seed+trial)
             result=analyse_contrasts(prepared,spec)
             for record in result['intervals'].to_dict('records'):
+                if design=='variance_break' and record['metric'] not in ('paired_accuracy_gap_pp','paired_signed_event_gap_pct'):
+                    continue
                 valid=pd.notna(record['low']) and pd.notna(record['high'])
                 observations.append({'trial':trial,**case,'horizon':record['horizon'],'metric':record['metric'],
                     'method':record['method'],'valid':valid,'rejects_zero':bool(valid and not record['low']<=0<=record['high'])})
             for method in ['fdr_by','holm','fdr_bh']:
-                adjusted,counts=adjust_family(result['summary'].raw_p.tolist(),method,.05)
+                summary=result['summary']
+                if design=='variance_break':
+                    summary=summary[summary.metric.isin(('paired_accuracy_gap_pp','paired_signed_event_gap_pct'))]
+                adjusted,counts=adjust_family(summary.raw_p.tolist(),method,.05)
                 family.append({'trial':trial,**case,'method':method,'planned_tests':counts['planned'],'valid_tests':counts['valid'],
                     'any_rejection':bool(np.any(adjusted<.05))})
         if (trial+1)%10==0:print(f'Completed {trial+1}/{trials} independent comparison-null trials',flush=True)
@@ -68,13 +90,13 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901):
         rejected=int(group.any_rejection.sum());lo,hi=wilson_interval(rejected,len(group))
         family_rates.append({**dict(zip(['hac_lags','block_length','method'],[value.item() if isinstance(value,np.generic) else value for value in keys])),'trials':len(group),
             'family_rejections':rejected,'family_rejection_rate':rejected/len(group),'mc95_low':lo,'mc95_high':hi,
-            'all_tests_valid_trials':int(group.valid_tests.eq(8).sum())})
+            'all_tests_valid_trials':int(group.valid_tests.eq(8 if design=='stationary' else 4).sum())})
     pd.DataFrame(rates).to_csv(output/'rates.csv',index=False,float_format='%.17g')
     pd.DataFrame(family_rates).to_csv(output/'family-rates.csv',index=False,float_format='%.17g')
     table.to_parquet(output/'trial-intervals.parquet',index=False);families.to_parquet(output/'trial-families.parquet',index=False)
     report={'execution_complete':True,'nominal_coverage_validated':False,'plan':plan,'elapsed_seconds':round(time.perf_counter()-started,3),
         'libraries':result['metadata']['libraries'],'rates':rates,'family_rates':family_rates,
-        'interpretation':'Restricted stationary AR design only. Rates have Monte Carlo error. No exact nominal coverage, general market validity or independent final evaluation is established.'}
+        'interpretation':f'Restricted {design} AR design only. Rates have Monte Carlo error. No exact nominal coverage, general market validity or independent final evaluation is established.'}
     (output/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(pd.DataFrame(rates).to_string(index=False),flush=True);print(pd.DataFrame(family_rates).to_string(index=False),flush=True)
     return report
@@ -83,4 +105,5 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,required=True);parser.add_argument('--trials',type=int,default=100)
     parser.add_argument('--rows',type=int,default=800);parser.add_argument('--replicates',type=int,default=199);parser.add_argument('--seed',type=int,default=52901)
-    args=parser.parse_args();run(args.output,args.trials,args.rows,args.replicates,args.seed)
+    parser.add_argument('--design',choices=('stationary','variance_break'),default='stationary')
+    args=parser.parse_args();run(args.output,args.trials,args.rows,args.replicates,args.seed,args.design)
