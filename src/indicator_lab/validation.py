@@ -55,7 +55,7 @@ class ValidationStore:
         db=sqlite3.connect(self.path,timeout=10);db.row_factory=sqlite3.Row
         try:
             version=db.execute('PRAGMA user_version').fetchone()[0]
-            if version not in (0,1):raise ValueError('Unsupported validation-store schema')
+            if version not in (0,1,2):raise ValueError('Unsupported validation-store schema')
             if version==0:
                 db.executescript('''
                     CREATE TABLE IF NOT EXISTS exposure (
