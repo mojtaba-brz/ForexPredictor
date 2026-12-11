@@ -38,3 +38,26 @@ def test_literal_search_and_exact_identity_relocation(history):
     assert campaign_history(history, "not found", page=2)["rows"] == []
     with pytest.raises(ValueError):
         campaign_history(history, page=-1)
+
+
+def test_archived_stage_cases_are_bounded_and_scoped(tmp_path, monkeypatch):
+    from indicator_lab import recovered_campaigns
+    monkeypatch.setattr(recovered_campaigns, "recovered_source_choices", lambda *a, **k: [])
+    store = ResearchStages(tmp_path / "data" / "research_stages.sqlite3", None, None)
+    with store.db() as db:
+        db.execute("INSERT INTO campaigns VALUES(?,?,?,?,?)",
+                   ("campaign", "Archived", "2026-12-10", "reservation", "{}"))
+        db.execute("INSERT INTO stages VALUES(?,?,?,?,?,?,?,?)",
+                   ("stage", "campaign", 1, "coarse", "workflow", "completed", "{}", None))
+        db.executemany("INSERT INTO cases VALUES(?,?,?,?)",
+                       [("campaign", i, "stage", i) for i in range(205)])
+    packets = [recovered_campaigns.archived_campaigns(
+        tmp_path, campaign="campaign", stage="stage", page=i) for i in range(3)]
+    assert [len(p["rows"]) for p in packets] == [100, 100, 5]
+    assert all(p["archived"] and not p["runnable"] for p in packets)
+    assert [r["ordinal"] for p in packets for r in p["rows"]] == list(range(205))
+    assert packets[0]["rows"][0] == {"ordinal": 0, "local_ordinal": 0}
+    with pytest.raises(ValueError):
+        recovered_campaigns.archived_campaigns(tmp_path, campaign="other", stage="stage")
+    with pytest.raises(ValueError):
+        recovered_campaigns.archived_campaigns(tmp_path, stage="stage")
