@@ -278,3 +278,23 @@ def test_recovery_rejects_changed_parameter_family_and_old_reservation(archived_
     with pytest.raises(ValueError,match='New extraction differs'):
         register_fresh_campaign(recovered,campaign,stage,target,reservation,extraction,label='Changed family',declaration='Rejected')
     assert not target.recent() and not target.workflows.recent()
+
+
+def test_fresh_campaign_dialog_requires_explicit_declaration_and_confirmation(archived_coarse,native_time_bundle,tmp_path):
+    from PySide6.QtWidgets import QApplication,QDialog
+    from indicator_lab.recovered_campaigns_gui import FreshCampaignDialog
+    target,reservation,extraction=fresh_campaign_target(archived_coarse,native_time_bundle,tmp_path)
+    app=QApplication.instance() or QApplication([])
+    dialog=FreshCampaignDialog(target)
+    try:
+        assert dialog.reservations.currentData()==reservation and not dialog.register.isEnabled()
+        dialog.label.setText('New campaign')
+        dialog.extractions.setText(extraction)
+        dialog.declaration.setText('Fresh synthetic cohort; archived final consumed')
+        assert not dialog.register.isEnabled()
+        dialog.confirm.setChecked(True);assert dialog.register.isEnabled()
+        dialog.choose()
+        assert dialog.result()==QDialog.DialogCode.Accepted
+        assert dialog.reservation==reservation and dialog.extraction==extraction
+        assert not target.recent() and not target.workflows.recent()
+    finally:dialog.close();app.processEvents()
