@@ -226,7 +226,7 @@ def _register_family(folder,campaign_id,pairs,store,reservation_id,*,label,decla
         if db.execute('SELECT 1 FROM campaigns WHERE validation_id=?',(reservation_id,)).fetchone():
             raise ValueError('Choose a reservation not already assigned to a campaign')
     prepared=[]
-    total_jobs=0
+    total_jobs=0;total_bytes=0
     for archived_stage,extraction in pairs:
         _,stage_context,request,old_workflow,stage_plan=_archived_stage(folder,campaign_id,archived_stage)
         if stage_context!=context or stage_plan!=old_plan:raise ValueError('Archived stages do not belong to one reservation')
@@ -234,8 +234,11 @@ def _register_family(folder,campaign_id,pairs,store,reservation_id,*,label,decla
         count=request['estimated_jobs']
         if type(count) is not int or count<1:raise ValueError('Invalid archived stage job count')
         total_jobs+=count
-        prepared.append({'archived_stage_id':archived_stage,'extraction_id':extraction,
-            'family_sha256':family_sha,'options':old_workflow['options'],'estimated_jobs':count})
+        item={'archived_stage_id':archived_stage,'extraction_id':extraction,
+              'family_sha256':family_sha,'options':old_workflow['options'],'estimated_jobs':count}
+        total_bytes+=len(canonical_json(item))
+        if total_bytes>MAX_PLAN_BYTES or total_jobs>10000:raise ValueError('Recovered family exceeds registration budget')
+        prepared.append(item)
     budget=context['budget']
     if type(budget) is not int or not 1<=budget<=10000 or not 1<=total_jobs<=budget:
         raise ValueError('Archived campaign budget is invalid')
@@ -274,8 +277,9 @@ def _register_family(folder,campaign_id,pairs,store,reservation_id,*,label,decla
         stages.append(stage)
         with store.db() as db:store.event(db,new,stage,'fresh_campaign_registered',canonical_json(audit).decode())
     with store.db() as db:
-        actual=db.execute('SELECT id,state FROM stages WHERE campaign=? ORDER BY ordinal',(new,)).fetchall()
-        if [row['id'] for row in actual]!=stages or any(row['state']!='ready' for row in actual):
+        actual=db.execute('SELECT s.id,s.state,(SELECT COUNT(*) FROM cases c WHERE c.stage_id=s.id) AS cases FROM stages s WHERE s.campaign=? ORDER BY s.ordinal',(new,)).fetchall()
+        if ([row['id'] for row in actual]!=stages or any(row['state']!='ready' for row in actual)
+                or [row['cases'] for row in actual]!=[item['estimated_jobs'] for item in prepared]):
             raise ValueError('Recovered family registration differs from the declared stage set')
         store.event(db,new,None,'recovery_family_registered',digest(canonical_json(intent)))
     return {'campaign_id':new,'stage_id':stages[0],'stage_ids':stages,'complete_coarse_family':require_all,
