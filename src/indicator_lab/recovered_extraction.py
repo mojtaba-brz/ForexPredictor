@@ -66,7 +66,9 @@ def register_recovered_extraction(folder,plan_id,store,reference_path,*,active_l
         spec=json.loads(job['spec'])
         if not isinstance(spec,dict) or digest(canonical_json(spec))!=job['task_id'] or spec.get('engine')!='parameter-extraction.v1':raise ValueError('Archived extraction trial identity mismatch')
         old.append(canonical_json(spec))
-    plan=ParameterPlan.from_dict(settings['parameter_plan'])
+    from .graph_family import GraphFamily
+    document=settings['parameter_plan']
+    plan=GraphFamily.from_dict(document) if document.get('kind')=='source_graph_family' else ParameterPlan.from_dict(document)
     buffers=tuple(BufferDefinition(**{**item,'sentinels':tuple(item['sentinels'])}) for item in settings['buffers'])
     if cancelled():raise RuntimeError('Extraction recovery cancelled')
     archived_ledger=folder/'data'/LEDGER;_check_path(archived_ledger)
