@@ -8,7 +8,7 @@ from .recovered_campaigns import archived_campaigns
 class ArchivedCampaignDialog(QDialog):
     def __init__(self,folder,parent=None,*,store=None):
         super().__init__(parent)
-        self.folder=folder;self.page=0;self.campaign=None;self.query='';self.store=store;self.registration=None
+        self.folder=folder;self.page=0;self.campaign=None;self.stage=None;self.query='';self.store=store;self.registration=None
         self.setWindowTitle('Archived research campaigns');self.resize(700,470)
         layout=QVBoxLayout(self)
         note=QLabel('Read-only history. Stage states are historical; no archived campaign or final reservation can be run again.')
@@ -16,7 +16,7 @@ class ArchivedCampaignDialog(QDialog):
         row=QHBoxLayout();self.search=QLineEdit();self.search.setMaxLength(160)
         self.search.setPlaceholderText('Find campaign by name or ID');row.addWidget(self.search,1)
         find=QPushButton('Find');find.clicked.connect(self.find);row.addWidget(find);self.search.returnPressed.connect(self.find)
-        self.back=QPushButton('Back to campaigns');self.back.clicked.connect(self.back_to_campaigns);row.addWidget(self.back);layout.addLayout(row)
+        self.back=QPushButton('Back to campaigns');self.back.clicked.connect(self.go_back);row.addWidget(self.back);layout.addLayout(row)
         self.items=QListWidget();self.items.itemDoubleClicked.connect(self.open_campaign);layout.addWidget(self.items,1)
         row=QHBoxLayout();self.previous=QPushButton('Previous');self.previous.clicked.connect(lambda:self.move(-1));row.addWidget(self.previous)
         self.next=QPushButton('Next');self.next.clicked.connect(lambda:self.move(1));row.addWidget(self.next)
@@ -31,16 +31,20 @@ class ArchivedCampaignDialog(QDialog):
     def refresh(self):
         self.items.clear();self.previous.setEnabled(False);self.next.setEnabled(False);self.register.setEnabled(False)
         self.back.setEnabled(self.campaign is not None)
+        self.back.setText('Back to stages' if self.stage is not None else 'Back to campaigns')
         self.family.setEnabled(False)
         try:
-            packet=archived_campaigns(self.folder,search=self.query,page=self.page,campaign=self.campaign)
+            packet=archived_campaigns(self.folder,search=self.query,page=self.page,campaign=self.campaign,stage=self.stage)
             self.page=packet['page']
             for row in packet['rows']:
+                if self.stage is not None:
+                    self.items.addItem(f"Case {row['ordinal']} | workflow trial {row['local_ordinal']}")
+                    continue
                 label=(f"{row['label']} | {row['created'][:19]} | {row['id'][:10]}" if self.campaign is None
                        else f"Stage {row['ordinal']} | {row['kind']} | {row['state']} | {row['cases']} cases")
                 item=QListWidgetItem(label);item.setData(Qt.ItemDataRole.UserRole,row['id']);item.setData(Qt.ItemDataRole.UserRole+1,row.get('kind'));self.items.addItem(item)
             self.status.setText(f"{packet['total']} records | page {self.page+1}/{packet['pages']}")
-            self.family.setEnabled(self.store is not None and self.campaign is not None and packet['total']>0)
+            self.family.setEnabled(self.store is not None and self.campaign is not None and self.stage is None and packet['total']>0)
             self.previous.setEnabled(self.page>0);self.next.setEnabled(self.page+1<packet['pages'])
         except (ValueError,OSError) as error:self.status.setText(str(error))
         except Exception as error:self.status.setText('Unable to read archived registry: '+str(error))
@@ -52,16 +56,23 @@ class ArchivedCampaignDialog(QDialog):
         self.query=self.search.text();self.back_to_campaigns()
 
     def back_to_campaigns(self):
-        self.campaign=None;self.page=0;self.refresh()
+        self.campaign=None;self.stage=None;self.page=0;self.refresh()
+
+    def go_back(self):
+        if self.stage is not None:
+            self.stage=None;self.page=0;self.refresh()
+        else:self.back_to_campaigns()
 
     def open_campaign(self,item):
         if self.campaign is None:
             self.campaign=item.data(Qt.ItemDataRole.UserRole);self.page=0;self.refresh()
+        elif self.stage is None:
+            self.stage=item.data(Qt.ItemDataRole.UserRole);self.page=0;self.refresh()
 
 
     def selection_changed(self,*_):
         item=self.items.currentItem()
-        self.register.setEnabled(self.store is not None and self.campaign is not None and item is not None
+        self.register.setEnabled(self.store is not None and self.campaign is not None and self.stage is None and item is not None
                                  and item.data(Qt.ItemDataRole.UserRole+1)=='coarse')
 
     def choose_registration(self):
