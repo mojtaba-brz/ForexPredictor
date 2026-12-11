@@ -47,6 +47,8 @@
   grids, benchmarks and uncertainty; the synthetic null experiment shows excess
   rejection in some cases and requires further investigation. Frozen OOS,
   historical FX conversion, persistent results and packaging remain outstanding.
+  An independent 300-trial comparison-null run reproduced h5 mean-gap block
+  interval exclusions of 25/300 for each tested block length; calibration remains open.
 
 - PR #12 merged as bc6b7a9 after fresh strict CI. The next policy slice implements
   horizon-close/SL/TP/gap/ambiguity, reversal/independent policies, notional/risk

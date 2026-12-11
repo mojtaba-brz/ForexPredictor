@@ -41,7 +41,8 @@ class ComparisonInferencePage(ReliabilityPage):
         self.run.setText('Calculate comparison uncertainty')
         self.context.setText('Compare selections first. Uncertainty uses the last completed comparison and its exact scope/conditions.')
         self.notes.setText('Conditional means may use different event dates; their masks are resampled jointly. Paired t applies only to simultaneous forecasts. '
-            'Signed event returns are predictive effects; they do not include fills or trading costs. No independent-groups test is substituted.')
+            'Signed event returns are predictive effects; they do not include fills or trading costs. No independent-groups test is substituted. '
+            'Synthetic checks found that some 95% intervals excluded the true value more often than 5%; actual coverage is not guaranteed.')
 
     def set_comparison(self,comparison):
         self.comparison=comparison;self.revision+=1;self.run.setEnabled(not self.busy())

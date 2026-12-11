@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - comparison interval calibration (2026-12-11)
+
+- Record an independent synthetic null check and show its coverage limitation
+  beside comparison uncertainty results.
+
 ## Unreleased - shared workspace protection (2026-12-11)
 
 - Route GUI comparison, walk-forward and buffer probing through the selected

@@ -781,6 +781,13 @@ Nominal 95% block intervals excluded zero 12/100 and 11/100 times for h=5 mean g
 pointwise Monte Carlo intervals and all method/family rates remain in the report.
 This is a finite-sample warning, not validated nominal coverage.
 
+An independent run with seed 98123, 300 trials, 800 rows and 199 replicates
+(`artifacts/comparison-null-independent-300`) excluded zero in 25/300 h5 mean-gap
+intervals for each block length 10 and 20 (pointwise Wilson 95% interval
+5.71%–12.01%). Outcomes share trials across settings; these intervals are not
+simultaneous. Reproduce with `python scripts/validate_comparison_null.py --output <new-folder> --trials 300 --rows 800 --replicates 199 --seed 98123`. This
+confirms a calibration warning in this synthetic design, not general validity.
+
 Reproduce the full suite with `.venv\Scripts\python.exe -X faulthandler -m pytest -q`.
 Locked holdout, frozen multi-run families, walk-forward, power/MDE and broader
 uncertainty integration are still required before Phase 4 is complete.
