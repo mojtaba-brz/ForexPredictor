@@ -58,7 +58,7 @@ class WorkflowStore:
     def plan(self,extraction_id,horizons,*,budget=100,discovery_fraction=.6,targets=('close',),neutral_modes=('three_way',),rules=(),execution=None,discovery_end=None,workflow_id=None,owner_context=None):
         with BatchStore(self.path,self.path).runner_lock():
             return self._plan(extraction_id,horizons,budget=budget,discovery_fraction=discovery_fraction,targets=targets,neutral_modes=neutral_modes,rules=rules,execution=execution,discovery_end=discovery_end,workflow_id=workflow_id,owner_context=owner_context)
-    def _plan(self,extraction_id,horizons,*,budget,discovery_fraction,targets,neutral_modes,rules,execution,discovery_end,workflow_id,owner_context):
+    def _plan(self,extraction_id,horizons,*,budget,discovery_fraction,targets,neutral_modes,rules,execution,discovery_end,workflow_id,owner_context,_pending_verification=False):
         workflow=workflow_id or uuid.uuid4().hex
         if not isinstance(workflow,str) or not re.fullmatch('[a-f0-9]{32}',workflow):raise ValueError('Invalid workflow registration ID')
         discovery_id=digest(canonical_json({'workflow':workflow,'stage':'discovery'}))[:32]
@@ -110,7 +110,7 @@ class WorkflowStore:
             request['registered_trial_bytes']=registered_bytes;request['trial_byte_limit']=MAX_PLAN_BYTES
             with self.db() as db:
                 db.executemany('INSERT INTO trials VALUES(?,?,?,?)',trials)
-                db.execute("UPDATE workflows SET status='ready',request=? WHERE id=?",(canonical_json(request).decode(),workflow));self.event(db,workflow,'planned',f'{len(jobs)} extractions; {count} discovery jobs')
+                db.execute('UPDATE workflows SET status=?,request=? WHERE id=?',('recovering' if _pending_verification else 'ready',canonical_json(request).decode(),workflow));self.event(db,workflow,'planned',f'{len(jobs)} extractions; {count} discovery jobs')
             return workflow
         except Exception as error:
             with self.db() as db:db.execute("UPDATE workflows SET status='rejected',error=? WHERE id=?",(str(error),workflow));self.event(db,workflow,'planning_rejected',str(error))
@@ -123,7 +123,7 @@ class WorkflowStore:
     def run(self,workflow,*,cancelled=lambda:False,progress=lambda done,total:None,owner_context=None,input_validator=None):
         with BatchStore(self.path,self.path).runner_lock():
             row=self.get(workflow)
-            if row['status'] in ('rejected','planning'):raise ValueError('Choose an accepted workflow plan')
+            if row['status'] not in ('ready','running','paused','waiting','needs_attention','completed'):raise ValueError('Choose an accepted workflow plan')
             request=json.loads(row['request']);options=request['options']
             if request.get('owner_context')!=owner_context:raise ValueError('Run this owned workflow through its Research stages coordinator')
             try:

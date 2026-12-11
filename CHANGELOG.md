@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - recovered standalone workflows (2026-12-11)
+
+- Re-register a standalone extraction/discovery workflow from recovered data
+  after verifying its extraction, full trial family, engine and dependencies.
+  Archived attempts and campaign workflows remain closed.
+
 ## Unreleased - recovery interruption safety (2026-12-11)
 
 - Keep recovered discovery plans unrunnable until their original trial family

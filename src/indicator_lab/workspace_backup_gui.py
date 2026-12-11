@@ -181,8 +181,8 @@ class RecoveredExtractionDialog(QDialog):
     def __init__(self,folder,parent=None):
         super().__init__(parent);self.folder=Path(folder);self.plan_id=None;self.reference=None;self.offset=0;self.total=0
         self.setWindowTitle('Reuse recovered extraction plan');self.resize(570,250);layout=QVBoxLayout(self)
-        note=QLabel('Register a new extraction with the original settings and same terminal/feed. Old attempts are never resumed. Archived exposure protections merge into the current workspace, and archived holdouts remain consumed. Review the new plan before running it.')
-        note.setWordWrap(True);layout.addWidget(note)
+        self.note=QLabel('Register a new extraction with the original settings and same terminal/feed. Old attempts are never resumed. Archived exposure protections merge into the current workspace, and archived holdouts remain consumed. Review the new plan before running it.')
+        self.note.setWordWrap(True);layout.addWidget(self.note)
         self.choices=QComboBox();layout.addWidget(self.choices)
         row=QHBoxLayout();self.previous=QPushButton('Previous');self.next=QPushButton('Next');self.page=QLabel()
         row.addWidget(self.previous);row.addWidget(self.next);row.addWidget(self.page,1);layout.addLayout(row)
@@ -220,3 +220,22 @@ class RecoveredExtractionDialog(QDialog):
 
     def choose(self):
         if self.register.isEnabled():self.plan_id=self.choices.currentData();self.reference=self.references.currentData();self.accept()
+
+
+class RecoveredWorkflowDialog(RecoveredExtractionDialog):
+    def __init__(self,folder,parent=None):
+        super().__init__(folder,parent)
+        self.setWindowTitle('Reuse recovered workflow')
+        self.note.setText('Register a new standalone workflow and extraction with their original settings and same terminal/feed. Old attempts are never resumed; archived exposure protections merge into the current workspace. Campaign workflows cannot be reopened. Review the new plan before running it.')
+        self.confirm.setText('Other workspace writers are stopped; register a new workflow without resuming old attempts.')
+        self.register.setText('Register new workflow')
+
+    def load_page(self,offset):
+        from .recovered_workflow import recovered_workflows
+        self.choices.clear()
+        try:
+            packet=recovered_workflows(self.folder,offset=offset);self.offset=offset;self.total=packet['total']
+            for row in packet['rows']:self.choices.addItem(row['created'][:19]+' | '+row['status'],row['id'])
+            self.page.setText(f'{min(self.total,self.offset+1)}–{min(self.total,self.offset+100)} of {self.total}')
+        except Exception as error:self.total=0;self.status.setText('Cannot read recovered workflows: '+str(error))
+        self.previous.setEnabled(self.offset>0 and self.total>0);self.next.setEnabled(self.offset+100<self.total);self.update_controls()

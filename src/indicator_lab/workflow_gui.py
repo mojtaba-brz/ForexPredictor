@@ -51,7 +51,7 @@ class WorkflowPage(QWidget):
 
     def controls(self):
         for field in self.inputs:field.setEnabled(not self.busy())
-        self.run_button.setEnabled(not self.busy() and self.workflow_id is not None and not getattr(self,'owned',False) and getattr(self,'selected_status',None) not in ('planning','rejected'))
+        self.run_button.setEnabled(not self.busy() and self.workflow_id is not None and not getattr(self,'owned',False) and getattr(self,'selected_status',None) in ('ready','running','paused','waiting','needs_attention','completed'))
         self.pause.setEnabled(self.busy());self.open_results.setEnabled(not self.busy() and self.discovery_count>0)
 
     def elapsed_update(self):

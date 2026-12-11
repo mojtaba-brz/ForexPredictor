@@ -96,6 +96,13 @@ def parser() -> argparse.ArgumentParser:
     recovered_extraction.add_argument('folder',type=Path);recovered_extraction.add_argument('plan_id');recovered_extraction.add_argument('--reference',type=Path,required=True)
     recovered_extraction.add_argument('--database',type=Path,default=Path('data/extractions.sqlite3'));recovered_extraction.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
     recovered_extraction.add_argument('--active-ledger',type=Path,required=True);recovered_extraction.add_argument('--declaration',required=True)
+    recovered_workflows=workspace_actions.add_parser('list-workflows',help='list archived workflows')
+    recovered_workflows.add_argument('folder',type=Path);recovered_workflows.add_argument('--offset',type=int,default=0)
+    recovered_workflow=workspace_actions.add_parser('reuse-workflow',help='register a new standalone workflow without starting it')
+    recovered_workflow.add_argument('folder',type=Path);recovered_workflow.add_argument('workflow_id');recovered_workflow.add_argument('--reference',type=Path,required=True)
+    recovered_workflow.add_argument('--database',type=Path,default=Path('data/workflows.sqlite3'));recovered_workflow.add_argument('--extractions',type=Path,default=Path('data/extractions.sqlite3'))
+    recovered_workflow.add_argument('--batches',type=Path,default=Path('data/batches.sqlite3'));recovered_workflow.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
+    recovered_workflow.add_argument('--active-ledger',type=Path,required=True);recovered_workflow.add_argument('--declaration',required=True)
     profile_import = config_commands.add_parser("from-profile")
     profile_import.add_argument("location_id")
     profile_import.add_argument("profile", type=Path)
@@ -243,11 +250,21 @@ def main(argv: list[str] | None = None) -> int:
             elif args.workspace_action=='list-extractions':
                 from .recovered_extraction import recovered_extractions
                 result=recovered_extractions(args.folder,offset=args.offset)
-            else:
+            elif args.workspace_action=='reuse-extraction':
                 from .extraction_batches import ExtractionStore
                 from .recovered_extraction import register_recovered_extraction
                 result={'plan_id':register_recovered_extraction(args.folder,args.plan_id,ExtractionStore(args.database,args.library),args.reference,
                     active_ledger=args.active_ledger,declaration=args.declaration),'old_attempts_reused':False}
+            elif args.workspace_action=='list-workflows':
+                from .recovered_workflow import recovered_workflows
+                result=recovered_workflows(args.folder,offset=args.offset)
+            else:
+                from .batch import BatchStore
+                from .extraction_batches import ExtractionStore
+                from .workflows import WorkflowStore
+                from .recovered_workflow import recover_workflow
+                store=WorkflowStore(args.database,ExtractionStore(args.extractions,args.library),BatchStore(args.batches,args.active_ledger))
+                result={'workflow_id':recover_workflow(args.folder,args.workflow_id,store,args.reference,declaration=args.declaration),'old_attempts_reused':False}
             print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'probe-buffers':
             from .probing import probe_buffers
