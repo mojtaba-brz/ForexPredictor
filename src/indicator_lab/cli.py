@@ -177,6 +177,9 @@ def parser() -> argparse.ArgumentParser:
     clock.add_argument('mapping',type=Path);clock.add_argument('timeline',type=Path)
     clock.add_argument('--source-id',required=True);clock.add_argument('--clock-semantics',required=True)
     clock.add_argument('--output',type=Path,required=True)
+    mapped=commands.add_parser('map-fx',help='prepare exact-valuation FX quotes from declared clocks and supplied ticks; exploratory only')
+    mapped.add_argument('bundle',type=Path);mapped.add_argument('evidence',type=Path)
+    mapped.add_argument('--output',type=Path,required=True,help='new JSON evidence and quote receipt')
     return root
 
 
@@ -185,7 +188,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     logger = command_logger()
     try:
-        if args.command == 'assess-clock':
+        if args.command == 'map-fx':
+            from .mapped_fx import load_mapped_fx
+            if args.output.exists() or args.output.is_symlink():raise ValueError('Choose a new mapped FX receipt file')
+            dataset=open_research_bundle(args.bundle,reason='CLI mapped FX valuation scenario')
+            quotes,receipt,document=load_mapped_fx(args.evidence,dataset)
+            with args.output.open('xb') as stream:stream.write(canonical_json({'receipt':receipt,'document':document}))
+            print(json.dumps({'receipt_id':receipt['receipt_id'],'quote_id':quotes.quote_id,
+                              'native_utc_verified':False,'deferred_final_source':False}))
+        elif args.command == 'assess-clock':
             from .historical_clock import HistoricalClockMap
             for file in (args.mapping,args.timeline):
                 if file.stat().st_size>32*1024**2:raise ValueError('Clock evidence exceeds input budget')
