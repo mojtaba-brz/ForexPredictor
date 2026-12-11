@@ -99,6 +99,16 @@ def parser() -> argparse.ArgumentParser:
     campaigns=workspace_actions.add_parser('list-campaigns',help='read archived campaign or stage metadata without restoring executable plans')
     campaigns.add_argument('folder',type=Path);campaigns.add_argument('--search',default='')
     campaigns.add_argument('--page',type=int,default=0);campaigns.add_argument('--campaign')
+    fresh=workspace_actions.add_parser('fresh-campaign',help='register a new coarse campaign from an archived definition and a fresh reservation')
+    fresh.add_argument('folder',type=Path);fresh.add_argument('campaign_id');fresh.add_argument('stage_id')
+    fresh.add_argument('--reservation',required=True);fresh.add_argument('--extraction',required=True)
+    fresh.add_argument('--label',required=True);fresh.add_argument('--declaration',required=True)
+    fresh.add_argument('--database',type=Path,default=Path('data/research_stages.sqlite3'))
+    fresh.add_argument('--workflows',type=Path,default=Path('data/workflows.sqlite3'))
+    fresh.add_argument('--extractions',type=Path,default=Path('data/extractions.sqlite3'))
+    fresh.add_argument('--batches',type=Path,default=Path('data/batches.sqlite3'))
+    fresh.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
+    fresh.add_argument('--active-ledger',type=Path,required=True)
     recovered_list=workspace_actions.add_parser('list-discovery',help='list archived discovery plans without executing them')
     recovered_list.add_argument('folder',type=Path);recovered_list.add_argument('--offset',type=int,default=0)
     recovered_plan=workspace_actions.add_parser('reuse-discovery',help='register a new verified exploratory batch from recovered data')
@@ -297,6 +307,18 @@ def main(argv: list[str] | None = None) -> int:
             elif args.workspace_action=='list-campaigns':
                 from .recovered_campaigns import archived_campaigns
                 result=archived_campaigns(args.folder,search=args.search,page=args.page,campaign=args.campaign)
+            elif args.workspace_action=='fresh-campaign':
+                from .batch import BatchStore
+                from .extraction_batches import ExtractionStore
+                from .workflows import WorkflowStore
+                from .research_stages import ResearchStages
+                from .recover_campaign import register_fresh_campaign
+                from .validation import workspace_locks
+                ledger=workspace_locks(args.database.parent,args.active_ledger)
+                store=ResearchStages(args.database,WorkflowStore(args.workflows,ExtractionStore(args.extractions,args.library),
+                    BatchStore(args.batches,ledger)),ValidationStore(ledger))
+                result=register_fresh_campaign(args.folder,args.campaign_id,args.stage_id,store,args.reservation,args.extraction,
+                    label=args.label,declaration=args.declaration)
             elif args.workspace_action=='list-discovery':
                 from .recovered_discovery import recovered_batches
                 result=recovered_batches(args.folder,offset=args.offset)
