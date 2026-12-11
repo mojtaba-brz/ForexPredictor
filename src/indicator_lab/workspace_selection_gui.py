@@ -124,7 +124,7 @@ class WorkspaceSelectionDialog(QDialog):
                                       self.home, self.ledger, self.confirm.text(), self)
         self.worker.completed.connect(self.completed)
         self.worker.failed.connect(lambda error: self.status.setText("Selection failed: " + error))
-        self.worker.finished.connect(self.finished)
+        self.worker.finished.connect(self.worker_finished)
         self.cancel.setText("Cancel")
         self.status.setText("Verifying workspace and preserving exposure history...")
         self.update_controls()
@@ -133,7 +133,7 @@ class WorkspaceSelectionDialog(QDialog):
     def completed(self, result):
         self.result_info = result
 
-    def finished(self):
+    def worker_finished(self):
         worker, self.worker = self.worker, None
         worker.deleteLater()
         self.cancel.setText("Close")
