@@ -102,3 +102,67 @@ def test_cli_roundtrip_requires_explicit_declaration(bundle,tmp_path):
     assert main(['protection-backup','--ledger',str(source.path),'export',str(archive)])==0
     assert main(['protection-backup','--ledger',str(target),'import',str(archive),'--declaration',DECLARATION])==0
     with pytest.raises(ValueError,match='already exposed'):reserve(ValidationStore(target),data,bundle)
+
+
+def test_related_market_archive_roundtrip_and_stale_import_are_monotonic(bundle,tmp_path):
+    from indicator_lab.validation import market
+    from indicator_lab.storage import Dataset
+    raw=load_bundle(bundle)
+    first=market(raw);second={**first,'source_id':'second-feed'};third={**first,'source_id':'third-feed'}
+    source=ValidationStore(tmp_path/'source.sqlite3');source.observe(raw)
+    stale=tmp_path/'stale.json';export_protection(source.path,stale)
+    source.declare_related_market(first,second,declaration='Related feed, historical coordinate equivalence unknown')
+    latest=tmp_path/'latest.json';export_protection(source.path,latest)
+    assert json.loads(latest.read_bytes())['version']==2
+    target=ValidationStore(tmp_path/'target.sqlite3')
+    target.declare_related_market(second,third,declaration='Related renamed feed')
+    result=import_protection(target.path,latest,declaration=DECLARATION)
+    assert result['added_related_markets']==1
+    assert import_protection(target.path,latest,declaration=DECLARATION)['added_related_markets']==0
+    import_protection(target.path,stale,declaration=DECLARATION)
+    assert len(target.related_market_declarations())==2
+    with target.transaction() as db:assert db.execute('PRAGMA user_version').fetchone()[0]==2
+    data=Dataset(raw.bars.copy(),{**raw.manifest,'source_id':third['source_id']},raw.diagnostics,'third-feed-dataset')
+    with pytest.raises(ValueError,match='Related market has prior exposure'):reserve(target,data,bundle)
+    # An archive containing aliases must not masquerade as an older format.
+    doc=json.loads(latest.read_bytes());doc['version']=1
+    invalid=tmp_path/'downgraded.json';invalid.write_bytes(canonical_json(doc))
+    empty=tmp_path/'empty.sqlite3'
+    with pytest.raises(ValueError,match='version 2'):import_protection(empty,invalid,declaration=DECLARATION)
+    assert not empty.exists()
+
+
+def test_related_market_cli(bundle,tmp_path,capsys):
+    from indicator_lab.cli import main
+    from indicator_lab.validation import market
+    data=load_bundle(bundle);left=market(data)
+    store=ValidationStore(tmp_path/'locks.sqlite3');store.observe(data)
+    command=['protection-backup','--ledger',str(store.path)]
+    assert main(command+['declare-related','--left-source',left['source_id'],'--left-symbol',left['symbol'],
+        '--right-source','another-feed','--right-symbol',left['symbol'],'--synthetic',
+        '--declaration','Known related synthetic feed; unknown clock mapping'])==0
+    assert json.loads(capsys.readouterr().out)['added'] is True
+    assert main(command+['related-markets'])==0
+    assert len(json.loads(capsys.readouterr().out)['related_markets'])==1
+
+
+def test_related_market_dialog_requires_confirmation_and_retains_record(bundle,tmp_path):
+    from PySide6.QtWidgets import QApplication
+    from indicator_lab.market_alias_gui import RelatedMarketDialog
+    from indicator_lab.validation import market
+    app=QApplication.instance() or QApplication([])
+    data=load_bundle(bundle);left=market(data)
+    store=ValidationStore(tmp_path/'related.sqlite3');store.observe(data)
+    dialog=RelatedMarketDialog(store,current_market=left)
+    try:
+        assert dialog.left_source.text()==left['source_id']
+        assert dialog.synthetic.isChecked()==left['synthetic']
+        dialog.right_source.setText('alternate-feed');dialog.right_symbol.setText(left['symbol'])
+        dialog.declaration.setText('Related feed; unverified historical clock')
+        assert not dialog.register.isEnabled()
+        dialog.confirm.setChecked(True);assert dialog.register.isEnabled()
+        dialog.register.click()
+        assert len(store.related_market_declarations())==1
+        assert 'alternate-feed' in dialog.history.toPlainText()
+        assert not dialog.register.isEnabled()
+    finally:dialog.close();app.processEvents()

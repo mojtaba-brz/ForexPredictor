@@ -109,6 +109,7 @@ class MainWindow(QMainWindow):
         menu.addAction('Reuse recovered extraction plan...',self.reuse_recovered_extraction)
         menu.addAction('Reuse recovered workflow...',self.reuse_recovered_workflow)
         menu.addAction('Browse archived campaigns...',self.browse_archived_campaigns)
+        menu.addAction('Related-market exposure protection...',self.open_related_markets)
         self.backup_button.setMenu(menu);header_layout.addWidget(self.backup_button)
         self.next_step=QPushButton('Set up MT5');primary(self.next_step);self.next_index=0
         self.next_step.clicked.connect(lambda:self.tabs.setCurrentIndex(self.next_index));header_layout.addWidget(self.next_step)
@@ -267,6 +268,15 @@ class MainWindow(QMainWindow):
         return (any(page.busy() for page in pages) or self.library.is_scanning()
                 or any(worker and worker.isRunning() for worker in
                        (self.worker,self.relationships.worker,self.research.worker,self.signals.worker)))
+
+    def open_related_markets(self):
+        if self.workspace_busy():
+            self.statusBar().showMessage('Finish or cancel research before changing exposure protection.');return
+        from .market_alias_gui import RelatedMarketDialog
+        from .validation import market
+        dataset=getattr(self.library,'current_dataset',None)
+        RelatedMarketDialog(ValidationStore(self.locks_path),self,
+            current_market=market(dataset) if dataset is not None else None).exec()
 
     def open_workspace_backup(self,restore):
         if self.workspace_busy():

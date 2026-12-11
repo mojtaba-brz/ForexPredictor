@@ -71,6 +71,12 @@ def parser() -> argparse.ArgumentParser:
     protection_import=protection_actions.add_parser('import');protection_import.add_argument('source',type=Path)
     protection_import.add_argument('--declaration',required=True,
         help='Confirm latest known exposure history and that all archived reservations become consumed, not runnable')
+    aliases=protection_actions.add_parser('declare-related',help='permanently protect two related feed/symbol identities; no clock equivalence claim')
+    aliases.add_argument('--left-source',required=True);aliases.add_argument('--left-symbol',required=True)
+    aliases.add_argument('--right-source',required=True);aliases.add_argument('--right-symbol',required=True)
+    aliases.add_argument('--synthetic',action='store_true',help='both markets are synthetic fixtures')
+    aliases.add_argument('--declaration',required=True)
+    protection_actions.add_parser('related-markets',help='list monotonic related-market protection declarations')
     workspace=commands.add_parser('workspace-backup',help='archive and restore retained research data into a new inactive directory')
     workspace_actions=workspace.add_subparsers(dest='workspace_action',required=True)
     workspace_export=workspace_actions.add_parser('export')
@@ -304,8 +310,15 @@ def main(argv: list[str] | None = None) -> int:
             from .protection_backup import export_protection,import_protection
             from .validation import default_locks
             ledger=args.ledger or default_locks()
-            result=(export_protection(ledger,args.output) if args.protection_action=='export' else
-                    import_protection(ledger,args.source,declaration=args.declaration))
+            if args.protection_action=='declare-related':
+                left={'source_id':args.left_source,'symbol':args.left_symbol,'synthetic':args.synthetic}
+                right={'source_id':args.right_source,'symbol':args.right_symbol,'synthetic':args.synthetic}
+                result=ValidationStore(ledger).declare_related_market(left,right,declaration=args.declaration)
+            elif args.protection_action=='related-markets':
+                result={'related_markets':ValidationStore(ledger).related_market_declarations()}
+            else:
+                result=(export_protection(ledger,args.output) if args.protection_action=='export' else
+                        import_protection(ledger,args.source,declaration=args.declaration))
             print(json.dumps(result,indent=2,ensure_ascii=False))
         elif args.command == 'workspace-backup':
             from .workspace_backup import export_workspace,restore_workspace
