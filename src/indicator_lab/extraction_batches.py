@@ -9,6 +9,7 @@ from .probing import observe_request,verify_configuration_location
 from .library import LibraryStore
 from .configurations import ConfiguredExtractionRequest,IndicatorConfiguration,BufferDefinition
 from .input_metadata import ParameterPlan
+from .graph_family import GraphFamily
 from .domain import canonical_json,digest
 from .storage import load_bundle
 
@@ -42,10 +43,11 @@ class ExtractionStore:
             'snapshot_policy':'Explicit retained exact-request snapshot reuse, not current broker freshness; feed identity is bound to the reference source'}
         with self.db() as db:db.execute('INSERT INTO plans VALUES(?,?,?,?,NULL)',(plan_id,now(),'planning',canonical_json(settings).decode()))
         try:
-            if not isinstance(parameter_plan,ParameterPlan) or type(budget) is not int or not 1<=budget<=10000:raise ValueError('Declare a valid parameter plan and 1-10000 extraction budget')
+            if not isinstance(parameter_plan,(ParameterPlan,GraphFamily)) or type(budget) is not int or not 1<=budget<=10000:raise ValueError('Declare a valid parameter plan and 1-10000 extraction budget')
             if type(reuse_snapshots) is not bool or not isinstance(buffer_declaration,str) or not buffer_declaration.strip():raise ValueError('Explicitly declare invariant buffer roles/shift/availability across the chosen parameters')
             if terminal_identity(data_path)!=settings['reference_terminal_id']:raise ValueError('Reference belongs to another terminal')
             if not symbols or not timeframes or any(not isinstance(b,BufferDefinition) or b.configuration_id!=parameter_plan.configuration.configuration_id for b in buffers):raise ValueError('Choose symbols/timeframes and the base configuration buffer profile')
+            if isinstance(parameter_plan,GraphFamily):parameter_plan.verify_reference(reference)
             estimate=parameter_plan.estimate()['planned_configurations']*len(symbols)*len(timeframes)
             if estimate>budget:raise ValueError(f'Cartesian extraction count {estimate} exceeds budget {budget}')
             rows=[];registered_bytes=0;store=LibraryStore(self.library)
