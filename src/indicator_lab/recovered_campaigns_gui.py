@@ -1,6 +1,6 @@
 """Read-only campaign history browser for recovered archives."""
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
-                               QPushButton,QListWidget,QListWidgetItem,QCheckBox,QComboBox)
+                               QPushButton,QListWidget,QListWidgetItem,QCheckBox,QComboBox,QFileDialog,QMessageBox)
 from PySide6.QtCore import Qt
 from .recovered_campaigns import archived_campaigns
 
@@ -24,11 +24,14 @@ class ArchivedCampaignDialog(QDialog):
         close=QPushButton('Close');close.clicked.connect(self.reject);row.addWidget(close);layout.addLayout(row)
         self.register=QPushButton('Register as new coarse campaign...');self.register.clicked.connect(self.choose_registration);layout.addWidget(self.register)
         self.register.setVisible(store is not None);self.register.setEnabled(False);self.items.currentItemChanged.connect(self.selection_changed)
+        self.family=QPushButton('Register complete coarse family from stage map...');self.family.clicked.connect(self.choose_family);layout.addWidget(self.family)
+        self.family.setVisible(store is not None);self.family.setEnabled(False)
         self.refresh()
 
     def refresh(self):
         self.items.clear();self.previous.setEnabled(False);self.next.setEnabled(False);self.register.setEnabled(False)
         self.back.setEnabled(self.campaign is not None)
+        self.family.setEnabled(False)
         try:
             packet=archived_campaigns(self.folder,search=self.query,page=self.page,campaign=self.campaign)
             self.page=packet['page']
@@ -37,6 +40,7 @@ class ArchivedCampaignDialog(QDialog):
                        else f"Stage {row['ordinal']} | {row['kind']} | {row['state']} | {row['cases']} cases")
                 item=QListWidgetItem(label);item.setData(Qt.ItemDataRole.UserRole,row['id']);item.setData(Qt.ItemDataRole.UserRole+1,row.get('kind'));self.items.addItem(item)
             self.status.setText(f"{packet['total']} records | page {self.page+1}/{packet['pages']}")
+            self.family.setEnabled(self.store is not None and self.campaign is not None and packet['total']>0)
             self.previous.setEnabled(self.page>0);self.next.setEnabled(self.page+1<packet['pages'])
         except (ValueError,OSError) as error:self.status.setText(str(error))
         except Exception as error:self.status.setText('Unable to read archived registry: '+str(error))
@@ -70,10 +74,25 @@ class ArchivedCampaignDialog(QDialog):
             self.accept()
 
 
+    def choose_family(self):
+        if not self.family.isEnabled():return
+        path,_=QFileDialog.getOpenFileName(self,'Select JSON mapping of all archived coarse stage IDs to fresh extraction IDs',filter='JSON (*.json)')
+        if not path:return
+        try:
+            from .recover_campaign import load_stage_map
+            mapping=load_stage_map(path)
+        except (ValueError,OSError) as error:
+            QMessageBox.warning(self,'Invalid stage map',str(error));return
+        dialog=FreshCampaignDialog(self.store,self,stage_map=mapping)
+        if dialog.exec():
+            self.registration=(self.campaign,mapping,dialog.reservation,None,dialog.label.text(),dialog.declaration.text())
+            self.accept()
+
+
 class FreshCampaignDialog(QDialog):
-    def __init__(self,store,parent=None):
+    def __init__(self,store,parent=None,*,stage_map=None):
         super().__init__(parent);self.setWindowTitle('New campaign from archived coarse definition');self.resize(600,280)
-        self.reservation=None;self.extraction=None
+        self.reservation=None;self.extraction=None;self.stage_map=stage_map
         layout=QVBoxLayout(self)
         note=QLabel('Choose a newly reserved final period and a fresh extraction plan for the same feed, symbol and timeframe. '
                     'Only a matching coarse definition is reused; prior attempts, refinements and finalists remain archived. '
@@ -85,7 +104,10 @@ class FreshCampaignDialog(QDialog):
             if row['status']=='reserved':self.reservations.addItem(row['plan_id'],row['plan_id'])
         layout.addWidget(QLabel('New unopened reservation'));layout.addWidget(self.reservations)
         self.extractions=QLineEdit();self.extractions.setMaxLength(32);self.extractions.setPlaceholderText('Full 32-character ID of fresh extraction plan')
-        layout.addWidget(QLabel('Fresh extraction plan ID'));layout.addWidget(self.extractions)
+        extraction_label=QLabel('Fresh extraction plan ID');layout.addWidget(extraction_label);layout.addWidget(self.extractions)
+        if stage_map is not None:
+            extraction_label.setText(f'{len(stage_map)} mapped coarse stages; all mappings will be verified before registration.')
+            self.extractions.hide()
         self.declaration=QLineEdit();self.declaration.setMaxLength(4096);self.declaration.setPlaceholderText('Declare new research question, prior exposure and fresh period');layout.addWidget(self.declaration)
         self.confirm=QCheckBox('All other workspace writers stopped; no archived final is being reused.');layout.addWidget(self.confirm)
         row=QHBoxLayout();row.addStretch();cancel=QPushButton('Cancel');cancel.clicked.connect(self.reject);row.addWidget(cancel)
@@ -96,7 +118,7 @@ class FreshCampaignDialog(QDialog):
     def controls(self,*_):
         import re
         self.register.setEnabled(bool(self.reservations.currentData() and self.label.text().strip()
-            and re.fullmatch('[a-f0-9]{32}',self.extractions.text().strip()) and self.declaration.text().strip()
+            and (self.stage_map is not None or re.fullmatch('[a-f0-9]{32}',self.extractions.text().strip())) and self.declaration.text().strip()
             and self.confirm.isChecked()))
 
     def choose(self):

@@ -169,6 +169,7 @@ def archived_coarse(stage_setup,tmp_path):
     from indicator_lab.workspace_backup import LEDGER,export_workspace,restore_workspace
     store,campaign,key,attempts,_=stage_setup
     stage=store.register_stage(campaign,key,'coarse',options(),declaration='Predeclared synthetic archived search')
+    store.register_stage(campaign,key,'coarse',{'horizons':[2]},declaration='Second predeclared synthetic coarse stage')
     reservation=store.get(campaign)['validation_id']
     store.validation.release(reservation,declaration='Permanently consumed original final; no restoration')
     original=tmp_path/'archive-original';original.mkdir()
@@ -298,3 +299,58 @@ def test_fresh_campaign_dialog_requires_explicit_declaration_and_confirmation(ar
         assert dialog.reservation==reservation and dialog.extraction==extraction
         assert not target.recent() and not target.workflows.recent()
     finally:dialog.close();app.processEvents()
+
+
+def test_full_coarse_recovery_preserves_order_and_all_predeclared_cases(archived_coarse,native_time_bundle,tmp_path):
+    from indicator_lab.recover_campaign import register_fresh_campaign_family
+    old,campaign,first,_,_,recovered,attempts=archived_coarse
+    second=old.stages(campaign)[1]['id']
+    target,reservation,extraction=fresh_campaign_target(archived_coarse,native_time_bundle,tmp_path)
+    with pytest.raises(ValueError,match='Map every archived coarse stage'):
+        register_fresh_campaign_family(recovered,campaign,{first:extraction},target,reservation,label='Incomplete',declaration='Synthetic')
+    assert not target.recent()
+    result=register_fresh_campaign_family(recovered,campaign,{second:extraction,first:extraction},target,reservation,
+        label='Full new family',declaration='Fresh synthetic period; archived final consumed')
+    assert result['complete_coarse_family'] is True and len(result['stage_ids'])==2
+    stages=target.stages(result['campaign_id'])
+    assert [row['id'] for row in stages]==result['stage_ids']
+    assert [json.loads(row['request'])['options']['horizons'] for row in stages]==[[1,3],[2]]
+    assert [json.loads(row['request'])['estimated_jobs'] for row in stages]==[4,2]
+    target._plan(result['campaign_id'])
+    with target.db() as db:
+        assert db.execute('SELECT COUNT(*) FROM cases').fetchone()[0]==6
+    assert not attempts and not target.workflows.batches.recent()
+
+
+def test_interrupted_coarse_family_cannot_execute_or_freeze(archived_coarse,native_time_bundle,tmp_path,monkeypatch):
+    from indicator_lab.recover_campaign import register_fresh_campaign_family
+    old,campaign,first,_,_,recovered,attempts=archived_coarse
+    second=old.stages(campaign)[1]['id']
+    target,reservation,extraction=fresh_campaign_target(archived_coarse,native_time_bundle,tmp_path)
+    register=target.register_stage
+    def interrupt(*args,**kwargs):
+        if target.recent() and target.stages(target.recent()[0]['id']):
+            raise RuntimeError('Synthetic interrupted second registration')
+        return register(*args,**kwargs)
+    monkeypatch.setattr(target,'register_stage',interrupt)
+    with pytest.raises(RuntimeError,match='interrupted second'):
+        register_fresh_campaign_family(recovered,campaign,{first:extraction,second:extraction},target,reservation,
+            label='Interrupted full family',declaration='Synthetic')
+    new=target.recent()[0]['id'];stage=target.stages(new)[0]['id']
+    with pytest.raises(ValueError,match='registration is incomplete'):target.run_stage(stage)
+    with pytest.raises(ValueError,match='registration is incomplete'):target.run_pending(new)
+    with pytest.raises(ValueError,match='registration is incomplete'):
+        target.freeze_final(new,[0],[1],uncertainty(),declaration='Must not freeze incomplete family')
+    assert target.validation.detail(reservation)['status']=='reserved'
+    assert not attempts and not target.workflows.batches.recent()
+
+
+def test_full_family_stage_map_requires_unique_ids(tmp_path):
+    from indicator_lab.recover_campaign import load_stage_map
+    path=tmp_path/'stage-map.json';stage='a'*32;extraction='b'*32
+    path.write_text(json.dumps({stage:extraction}))
+    assert load_stage_map(path)=={stage:extraction}
+    path.write_text('{"'+stage+'":"'+extraction+'","'+stage+'":"'+extraction+'"}')
+    with pytest.raises(ValueError,match='Duplicate'):load_stage_map(path)
+    path.write_text(json.dumps({stage:'invalid'}))
+    with pytest.raises(ValueError,match='exact campaign'):load_stage_map(path)
