@@ -144,3 +144,62 @@ def test_activation_selection_roundtrip_and_fail_closed_gui(indicator_catalog,na
     with pytest.raises(ValueError):
         activate_workspace(destination,pointer,active_ledger=ledger,home_library=home)
     assert pointer.read_text()=='invalid selection'
+
+
+def test_desktop_startup_selection_and_return_home(indicator_catalog,native_time_bundle,tmp_path,capsys):
+    from indicator_lab.cli import main
+    from indicator_lab.workspace_activation import ACTIVE_POINTER,startup_workspace,return_to_home
+    recovered,ledger,source,reference,_=fixture(indicator_catalog,native_time_bundle,tmp_path)
+    home=ledger.parent/'library.sqlite3';LibraryStore(home).entries()
+    destination=tmp_path/'prepared'
+    assert main(['workspace-backup','prepare',str(recovered),str(destination),
+                 '--active-ledger',str(ledger),'--declaration',helper.DECLARATION])==0
+    capsys.readouterr()
+    assert startup_workspace(home)['selected'] is False
+    options=['--home-library',str(home),'--active-ledger',str(ledger)]
+    assert main(['workspace-backup','activate',str(destination),*options,
+                 '--declaration',helper.DECLARATION])==0
+    capsys.readouterr()
+    assert main(['workspace-backup','selected',*options])==0
+    selected=json.loads(capsys.readouterr().out)
+    assert selected['selected'] is True and selected['library']==str(destination/'library.sqlite3')
+    assert startup_workspace(home)['active_ledger']==str(ledger)
+    pointer=home.parent/ACTIVE_POINTER
+    archive=tmp_path/'home-backup.zip'
+    export_workspace(home.parent,archive,active_ledger=ledger,declaration=helper.DECLARATION)
+    import zipfile
+    with zipfile.ZipFile(archive) as saved:assert 'data/'+ACTIVE_POINTER not in saved.namelist()
+    assert main(['workspace-backup','return-home',*options,'--declaration',helper.DECLARATION])==0
+    capsys.readouterr()
+    assert not pointer.exists() and startup_workspace(home)['library']==str(home)
+    assert return_to_home(home,active_ledger=ledger)['selected'] is False
+    dates=source.bars.decision_timestamp
+    with pytest.raises(ValueError,match='already exposed'):
+        ValidationStore(ledger).reserve(source,reference,int(dates.iloc[15]),int(dates.iloc[24]),int(dates.iloc[-1]),declaration='Attempt stale final')
+    pointer.write_text('broken')
+    with pytest.raises(ValueError):startup_workspace(home)
+    assert pointer.read_text()=='broken'
+
+
+def test_workspace_dialog_selects_only_after_confirmed_background_operation(indicator_catalog,native_time_bundle,tmp_path):
+    import time
+    from PySide6.QtWidgets import QApplication,QDialog
+    from indicator_lab.workspace_activation import startup_workspace
+    from indicator_lab.workspace_selection_gui import WorkspaceSelectionDialog
+    recovered,ledger,_,_,_=fixture(indicator_catalog,native_time_bundle,tmp_path)
+    home=ledger.parent/'library.sqlite3';LibraryStore(home).entries()
+    destination=tmp_path/'prepared'
+    app=QApplication.instance() or QApplication([])
+    dialog=WorkspaceSelectionDialog(home,ledger)
+    try:
+        dialog.source.setText(str(recovered));dialog.destination.setText(str(destination))
+        assert not dialog.start.isEnabled()
+        dialog.confirm.setChecked(True);assert dialog.start.isEnabled()
+        dialog.start.click()
+        deadline=time.monotonic()+15
+        while dialog.worker is not None and time.monotonic()<deadline:
+            app.processEvents();time.sleep(.01)
+        assert dialog.worker is None and dialog.result()==QDialog.DialogCode.Accepted,dialog.status.text()
+        assert startup_workspace(home)['library']==str(destination/'library.sqlite3')
+        assert not (destination/'batches.sqlite3').exists() and not (destination/LEDGER).exists()
+    finally:dialog.close();app.processEvents()
