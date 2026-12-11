@@ -13,7 +13,10 @@
   the original registry or trial semantics. Completed extraction families can
   also be re-registered against a matching recovered feed and terminal, without
   resuming old attempts. Interrupted recovery verification leaves both kinds
-  of new plan unrunnable, including through combined workflows. Remaining:
+  of new plan unrunnable, including through combined workflows. Standalone
+  combined workflows can be re-registered with exact extraction and
+  trial families when the original research engine and dependencies match;
+  campaign-owned workflows and old attempts are never resumed. Remaining:
   full workspace activation, cross-terminal
   and campaign workflow relocation and broader historical
   result navigation; full native/large-workspace acceptance.
