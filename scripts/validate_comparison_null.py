@@ -35,7 +35,7 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'
             nulls='Exogenous sign-symmetric exchangeable signal processes are independent of all price innovations. '
                   'Conditional mask selection can change time weights under the variance break, so the conditional mean/up nulls are not asserted; '
                   'paired accuracy and signed-return differences remain zero by exchangeability on their shared mask.',
-            multiplicity='Pool all four paired HAC contrasts per trial; conditional gap rates are descriptive, not null rejection rates.')
+            multiplicity='Pool all four paired HAC contrasts per trial; conditional gap rates are excluded from null rejection reports.')
     (output/'plan.json').write_text(json.dumps(plan,indent=2),encoding='utf-8')
     rng=np.random.default_rng(seed);observations=[];family=[];started=time.perf_counter()
     for trial in range(trials):
@@ -66,7 +66,7 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'
                 block_lengths=(case['block_length'],),replicates=replicates,seed=seed+trial)
             result=analyse_contrasts(prepared,spec)
             for record in result['intervals'].to_dict('records'):
-                if design=='variance_break' and record['metric'] not in ('paired_accuracy_gap_pp','paired_signed_return_gap_pct'):
+                if design=='variance_break' and record['metric'] not in ('paired_accuracy_gap_pp','paired_signed_event_gap_pct'):
                     continue
                 valid=pd.notna(record['low']) and pd.notna(record['high'])
                 observations.append({'trial':trial,**case,'horizon':record['horizon'],'metric':record['metric'],
@@ -74,7 +74,7 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'
             for method in ['fdr_by','holm','fdr_bh']:
                 summary=result['summary']
                 if design=='variance_break':
-                    summary=summary[summary.metric.isin(('paired_accuracy_gap_pp','paired_signed_return_gap_pct'))]
+                    summary=summary[summary.metric.isin(('paired_accuracy_gap_pp','paired_signed_event_gap_pct'))]
                 adjusted,counts=adjust_family(summary.raw_p.tolist(),method,.05)
                 family.append({'trial':trial,**case,'method':method,'planned_tests':counts['planned'],'valid_tests':counts['valid'],
                     'any_rejection':bool(np.any(adjusted<.05))})
