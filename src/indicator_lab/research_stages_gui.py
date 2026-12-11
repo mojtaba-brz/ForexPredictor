@@ -122,7 +122,7 @@ class ResearchStagesPage(QWidget):
         self.reservations.setCurrentIndex(max(0,self.reservations.findData(previous)))
         previous=self.extractions.currentData() or self.flows.extractions.plan_id;self.extractions.clear()
         for row in self.flows.extractions.store.recent():
-            if row['status'] not in ('planning','rejected'):self.extractions.addItem(row['id'][:12]+' | '+row['status'],row['id'])
+            if row['status'] in ('ready','running','paused','waiting','completed'):self.extractions.addItem(row['id'][:12]+' | '+row['status'],row['id'])
         self.extractions.setCurrentIndex(max(0,self.extractions.findData(previous)));self.select_campaign();self.controls()
     def select_campaign(self,*_):
         self.campaign_id=self.saved.currentData();changed=self.campaign_id!=self.viewed;self.final_state=None;self.tunable=False

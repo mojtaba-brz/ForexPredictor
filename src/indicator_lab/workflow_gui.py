@@ -93,7 +93,7 @@ class WorkflowPage(QWidget):
         previous=self.extraction_plans.currentData() or self.extractions.plan_id
         self.extraction_plans.clear()
         for row in self.extractions.store.recent():
-            if row['status'] not in ('rejected','planning'):self.extraction_plans.addItem(row['created'][:19]+' | '+row['id'][:10]+' | '+row['status'],row['id'])
+            if row['status'] in ('ready','running','paused','waiting','completed'):self.extraction_plans.addItem(row['created'][:19]+' | '+row['id'][:10]+' | '+row['status'],row['id'])
         self.extraction_plans.setCurrentIndex(max(0,self.extraction_plans.findData(previous)))
         try:
             options=self.batch.discovery_options()

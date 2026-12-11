@@ -12,7 +12,9 @@
   from verified recovered sources in the current ledger without changing
   the original registry or trial semantics. Completed extraction families can
   also be re-registered against a matching recovered feed and terminal, without
-  resuming old attempts. Remaining: full workspace activation, cross-terminal
+  resuming old attempts. Interrupted recovery verification leaves both kinds
+  of new plan unrunnable, including through combined workflows. Remaining:
+  full workspace activation, cross-terminal
   and campaign workflow relocation and broader historical
   result navigation; full native/large-workspace acceptance.
   Unregistered external artifacts and unfinished native jobs are not captured

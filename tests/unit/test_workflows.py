@@ -61,6 +61,13 @@ def test_preflight_budget_rules_and_runner_lock_do_not_submit(workflow_setup):
     assert all(j['job_id'] is None for j in workflows.extractions.jobs(key))
 
 
+def test_unverified_recovered_extraction_cannot_enter_workflow(workflow_setup):
+    workflows,key,attempts,_=workflow_setup
+    with workflows.extractions.db() as db:db.execute("UPDATE plans SET status='recovering' WHERE id=?",(key,))
+    with pytest.raises(ValueError,match='accepted extraction'):workflows.plan(key,[1])
+    assert not attempts and not workflows.batches.recent()
+
+
 def test_failed_extractions_are_never_silently_removed(workflow_setup):
     workflows,key,attempts,_=workflow_setup;workflow=workflows.plan(key,[1,3])
     with workflows.extractions.db() as db:db.execute("UPDATE jobs SET status='failed',error='Declared fixture failure' WHERE plan=? AND ordinal=0",(key,))
