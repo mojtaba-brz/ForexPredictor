@@ -22,10 +22,13 @@ from indicator_lab.storage import load_bundle
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
+    parser.add_argument('--ledger',type=Path,required=True,help='Existing active exposure ledger for native research')
+    args=parser.parse_args()
+    if not args.ledger.is_file():parser.error('--ledger must name the existing active exposure ledger')
+    args.output.mkdir(parents=True,exist_ok=False)
     app=QApplication([])
     if app.platformName()!='windows':raise RuntimeError('Native Windows Qt required')
-    window=MainWindow(library_database=args.output/'library.sqlite3');window.show()
+    window=MainWindow(library_database=args.output/'library.sqlite3',locks_path=args.ledger);window.show()
     page=window.data_page;started=time.monotonic()
     result={'human_acceptance':False,'platform':app.platformName(),'passed':False,'stages':[]}
     timer=QTimer();stage={'editor':False,'probe':False,'preview':False,'saved':False};errors=[]

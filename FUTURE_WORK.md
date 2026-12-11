@@ -91,6 +91,9 @@
   explicit handling; do not flatten graphs or replace accepted constraints.
 - Complete guided workflow interactive acceptance and application-wide Windows
   screen/scaling checks, followed by native extraction/recovery acceptance.
+- Native Windows Qt Waddah guidance passed with the active protection ledger:
+  500 EURUSD_o H1 bars, three outputs and recorded exposure; human acceptance
+  and broader terminal cases remain open.
 - Reconcile older ledger entries with current implementations, investigate
   statistical warnings/undercoverage, then finish profitability and packaging.
 - The paired-t warning is independently reproduced: identical loss differences
