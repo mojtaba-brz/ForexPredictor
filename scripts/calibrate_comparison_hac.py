@@ -130,8 +130,12 @@ def run(output, *, calibration_trials=200, evaluation_trials=200, rows=800, repl
                           'The two 97.5% one-sided binomial limits are Bonferroni-adjusted across the two predeclared designs. '
                           'No fitted-market calibration, market holdout or production inference change is implied.'}
     (output/'report.json').write_bytes(canonical_json(report))
+    members=['plan.json','frozen-cutoff.json','report.json']
+    for design in DESIGNS:
+        for phase in ('calibration','evaluation'):
+            members.append(f'{design}-{phase}/trial-intervals.parquet')
     (output/'COMPLETE').write_bytes(canonical_json({'members':{name:digest((output/name).read_bytes())
-        for name in ('plan.json','frozen-cutoff.json','report.json')}}))
+        for name in members}}))
     return report
 
 
