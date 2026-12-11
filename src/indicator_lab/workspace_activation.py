@@ -12,6 +12,7 @@ from .validation import workspace_locks
 from .workspace_backup import LEDGER,MARKER,_check_path,_is_sha256,_sqlite_snapshot,recovered_source_choices
 
 ACTIVATION='WORKSPACE_PREPARED.json'
+ACTIVE_POINTER='ACTIVE_WORKSPACE.json'
 
 
 def _file_id(path):
@@ -86,6 +87,19 @@ def inspect_prepared_workspace(destination,*,active_ledger=None):
             'archive_manifest_sha256':record['archive_manifest_sha256'],'declaration':record['declaration']}
 
 
+def _selection_path(pointer,home):
+    # The pointer is a dedicated file beside the original workspace library.
+    # Never let a caller target the ledger, library, archive or unrelated file.
+    pointer=Path(pointer)
+    if pointer.name!=ACTIVE_POINTER or pointer.parent.resolve(strict=True)!=home.parent:
+        raise ValueError('Use the dedicated active workspace selection beside the original library')
+    if pointer.is_symlink():raise ValueError('Active workspace selection must not be a link')
+    if pointer.exists():
+        _check_path(pointer)
+        if not pointer.is_file():raise ValueError('Invalid active workspace selection')
+    return home.parent/ACTIVE_POINTER
+
+
 def activate_workspace(destination,pointer,*,active_ledger,home_library,cancelled=lambda:False):
     """Use a prepared workspace while retaining exactly one canonical ledger."""
     info=inspect_prepared_workspace(destination,active_ledger=active_ledger)
@@ -93,6 +107,10 @@ def activate_workspace(destination,pointer,*,active_ledger,home_library,cancelle
     if not home.is_file():raise ValueError('Original workspace settings are unavailable')
     workspace_locks(home.parent,info['active_ledger'])
     ledger=Path(info['active_ledger']);ledger_id=_file_id(ledger)
+    pointer=_selection_path(pointer,home)
+    if pointer.exists():
+        if pointer.samefile(ledger) or pointer.samefile(home):raise ValueError('Active workspace selection aliases a protected file')
+        load_active_workspace(pointer,home_library=home,active_ledger=ledger)
     archived=Path(info['recovered_archive'])/'data'/LEDGER;_check_path(archived)
     with tempfile.TemporaryDirectory() as work:
         protection=Path(work)/'protection.json'
@@ -100,7 +118,12 @@ def activate_workspace(destination,pointer,*,active_ledger,home_library,cancelle
         import_protection(ledger,protection,declaration=info['declaration'],cancelled=cancelled)
     if cancelled():raise RuntimeError('Workspace activation cancelled')
     if _file_id(ledger)!=ledger_id:raise ValueError('The active protection ledger was replaced during activation')
-    pointer=Path(pointer);pointer.parent.mkdir(parents=True,exist_ok=True)
+    # Recheck the selection path before publication; an interrupted import
+    # retains exposure but cannot create a usable new selection.
+    pointer=_selection_path(pointer,home)
+    if pointer.exists():
+        if pointer.samefile(ledger) or pointer.samefile(home):raise ValueError('Active workspace selection aliases a protected file')
+        load_active_workspace(pointer,home_library=home,active_ledger=ledger)
     record={'format':'indicator-lab-active-workspace','version':1,'workspace':info['path'],
             'active_ledger':info['active_ledger'],'ledger_file_id':ledger_id,'home_library':str(home),
             'archive_manifest_sha256':info['archive_manifest_sha256']}
@@ -108,9 +131,10 @@ def activate_workspace(destination,pointer,*,active_ledger,home_library,cancelle
     return {**info,'home_library':str(home)}
 
 
-def load_active_workspace(pointer):
+def load_active_workspace(pointer,*,home_library=None,active_ledger=None):
     """Validate the saved selection; never fall back to a new or different ledger."""
     pointer=Path(pointer)
+    if pointer.is_symlink():raise ValueError('Active workspace selection must not be a link')
     if not pointer.exists():return None
     _check_path(pointer)
     if pointer.stat().st_size>65536:raise ValueError('Invalid active workspace selection')
@@ -121,11 +145,16 @@ def load_active_workspace(pointer):
             or not isinstance(record['ledger_file_id'],list) or len(record['ledger_file_id'])!=2
             or any(type(value) is not int for value in record['ledger_file_id'])):
         raise ValueError('Invalid active workspace selection')
+    if home_library is not None and Path(home_library).resolve(strict=True)!=Path(record['home_library']).resolve(strict=True):
+        raise ValueError('Active workspace selection belongs to a different original library')
+    if active_ledger is not None and Path(active_ledger).resolve(strict=True)!=Path(record['active_ledger']).resolve(strict=True):
+        raise ValueError('Active workspace selection belongs to a different protection ledger')
     info=inspect_prepared_workspace(record['workspace'],active_ledger=record['active_ledger'])
     ledger=Path(info['active_ledger'])
     if _file_id(ledger)!=record['ledger_file_id'] or info['archive_manifest_sha256']!=record['archive_manifest_sha256']:
         raise ValueError('Active workspace ledger or archive identity changed')
     home=Path(record['home_library']).resolve(strict=True);_check_path(home)
     if not home.is_file():raise ValueError('Original workspace settings are unavailable')
+    _selection_path(pointer,home)
     workspace_locks(home.parent,ledger)
     return {**info,'home_library':str(home)}
