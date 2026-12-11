@@ -49,17 +49,22 @@ class ResearchStages:
         with self.db() as db:row=db.execute('SELECT * FROM stages WHERE id=?',(stage,)).fetchone()
         if row is None:raise ValueError('Unknown research stage')
         return dict(row)
-    def _plan(self,campaign,*,reserved=True):
+    def _plan(self,campaign,*,reserved=True,_recovering=False):
         record=self.get(campaign);request=json.loads(record['request']);entry=self.validation.detail(record['validation_id'])
         if str(self.validation.path.resolve())!=request['ledger'] or str(self.workflows.path.resolve())!=request['workflows']:raise ValueError('Research registry or protection ledger changed')
         if digest(canonical_json(entry['plan']))!=request['plan_sha256']:raise ValueError('Reserved research plan changed')
         self.validation.link_research(record['validation_id'],campaign,self.path)
+        if request.get('recovery_intent') is not None and not _recovering:
+            with self.db() as db:
+                complete=db.execute("SELECT 1 FROM events WHERE campaign=? AND event='recovery_family_registered' AND detail=?",
+                    (campaign,digest(canonical_json(request['recovery_intent'])))).fetchone()
+            if complete is None:raise ValueError('Recovered campaign registration is incomplete; execution and final freeze are blocked')
         if reserved and entry['status']!='reserved':raise ValueError('Research stages require the reserved final period; frozen/consumed families cannot be tuned')
         if reserved:
             with self.db() as db:
                 if db.execute('SELECT 1 FROM finals WHERE campaign=?',(campaign,)).fetchone():raise ValueError('Finalist freeze intent already prevents further tuning')
         return record,entry['plan']
-    def create(self,validation_id,label,declaration,*,budget=1000):
+    def create(self,validation_id,label,declaration,*,budget=1000,_recovery_intent=None):
         label=note(label);declaration=note(declaration)
         if len(label)>160 or type(budget) is not int or not 1<=budget<=10000:raise ValueError('Use a bounded label and 1-10000 total research-job budget')
         if self.validation.path.resolve()!=self.workflows.batches.locks.resolve():raise ValueError('Use the same final-protection ledger throughout the campaign')
@@ -67,6 +72,8 @@ class ResearchStages:
         if entry['status']!='reserved':raise ValueError('Reserve an unopened final period before creating research stages')
         request={'schema_version':1,'plan_sha256':digest(canonical_json(entry['plan'])),'ledger':str(self.validation.path.resolve()),'workflows':str(self.workflows.path.resolve()),'budget':budget,'declaration':declaration,
             'scope':'One native feed/symbol/timeframe/source-clock cohort. Discovery only until explicit freeze; selection does not eliminate multiplicity. No cross-campaign correction claim.'}
+        if _recovery_intent is not None:
+            request['recovery_intent']=json.loads(canonical_json(_recovery_intent))
         campaign=digest(canonical_json({'reservation':validation_id,'registry':str(self.path.resolve())}))[:32]
         with self.db() as db:
             old=db.execute('SELECT * FROM campaigns WHERE id=?',(campaign,)).fetchone()
@@ -104,9 +111,9 @@ class ResearchStages:
         columns=['bar_open_timestamp','decision_timestamp','open','high','low','close'];grid=source.bars.loc[source.bars.decision_timestamp.le(plan['split']['research_end']),columns].reset_index(drop=True)
         actual=data.bars.loc[data.bars.decision_timestamp.between(int(grid.decision_timestamp.iloc[0]),plan['split']['research_end']),columns].reset_index(drop=True)
         if not actual.equals(grid):raise ValueError('Stage does not cover the reserved native OHLC grid exactly')
-    def register_stage(self,campaign,extraction_id,kind,options,*,selected_parents=(),declaration,exclusion_reason='Not selected for this refinement'):
+    def register_stage(self,campaign,extraction_id,kind,options,*,selected_parents=(),declaration,exclusion_reason='Not selected for this refinement',_recovering=False):
         with BatchStore(self.path,self.path).runner_lock():
-            record,plan=self._plan(campaign);declaration=note(declaration);exclusion_reason=note(exclusion_reason)
+            record,plan=self._plan(campaign,_recovering=_recovering);declaration=note(declaration);exclusion_reason=note(exclusion_reason)
             with self.db() as db:
                 if db.execute('SELECT 1 FROM finals WHERE campaign=?',(campaign,)).fetchone():raise ValueError('Finalist freeze intent already prevents further tuning')
             prior=self.stages(campaign)
