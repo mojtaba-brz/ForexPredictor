@@ -313,20 +313,14 @@ def main(argv: list[str] | None = None) -> int:
                 from .extraction_batches import ExtractionStore
                 from .workflows import WorkflowStore
                 from .research_stages import ResearchStages
-                from .recover_campaign import register_fresh_campaign,register_fresh_campaign_family
+                from .recover_campaign import register_fresh_campaign,register_fresh_campaign_family,load_stage_map
                 from .validation import workspace_locks
                 ledger=workspace_locks(args.database.parent,args.active_ledger)
                 store=ResearchStages(args.database,WorkflowStore(args.workflows,ExtractionStore(args.extractions,args.library),
                     BatchStore(args.batches,ledger)),ValidationStore(ledger))
                 if args.stage_map is not None:
                     if args.stage_id is not None or args.extraction is not None:raise ValueError('Use either a single stage/extraction or a complete --stage-map')
-                    with args.stage_map.open('rb') as stream:raw=stream.read(2*1024**2+1)
-                    if len(raw)>2*1024**2:raise ValueError('Stage map exceeds input budget')
-                    def unique_object(pairs):
-                        result=dict(pairs)
-                        if len(result)!=len(pairs):raise ValueError('Duplicate stage-map keys')
-                        return result
-                    mapping=json.loads(raw,object_pairs_hook=unique_object)
+                    mapping=load_stage_map(args.stage_map)
                     result=register_fresh_campaign_family(args.folder,args.campaign_id,mapping,store,args.reservation,
                         label=args.label,declaration=args.declaration)
                 else:
