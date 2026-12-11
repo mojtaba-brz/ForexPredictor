@@ -47,7 +47,7 @@ class ExtractionPage(QWidget):
     def busy(self):return self.worker is not None and self.worker.isRunning()
     def controls(self):
         for field in self.inputs:field.setEnabled(not self.busy())
-        self.run_button.setEnabled(not self.busy() and self.plan_id is not None and getattr(self,'plan_status',None)!='rejected');self.pause.setEnabled(self.busy());self.send.setEnabled(not self.busy() and any(self.job_pager.packet['counts'].get(s,0) for s in ('completed','cached')))
+        self.run_button.setEnabled(not self.busy() and self.plan_id is not None and getattr(self,'plan_status',None) in ('ready','running','paused','waiting','completed'));self.pause.setEnabled(self.busy());self.send.setEnabled(not self.busy() and any(self.job_pager.packet['counts'].get(s,0) for s in ('completed','cached')))
         for field in [self.start,self.stop]:field.setEnabled(not self.busy() and self.reference is not None)
     def cancel_work(self):
         if self.busy():self.worker.requestInterruption();self.status.setText('Stopping observation at the next bounded checkpoint; the original MT5 job remains retained.')

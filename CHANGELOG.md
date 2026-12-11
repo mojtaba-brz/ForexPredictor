@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - recovery interruption safety (2026-12-11)
+
+- Keep recovered discovery plans unrunnable until their original trial family
+  has been verified; exclude unverified extractions from combined workflows.
+
 ## Unreleased - recovered extraction plans (2026-12-10)
 
 - Re-register completed extraction families against a verified recovered dataset

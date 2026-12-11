@@ -41,9 +41,9 @@ def recovered_batches(folder,*,limit=100,offset=0):
         db.row_factory=sqlite3.Row
         if db.execute('PRAGMA user_version').fetchone()[0]!=1:
             raise ValueError('Unsupported recovered discovery registry')
-        total=db.execute("SELECT COUNT(*) FROM batches WHERE status NOT IN ('planning','rejected')").fetchone()[0]
+        total=db.execute("SELECT COUNT(*) FROM batches WHERE status IN ('ready','running','paused','completed')").fetchone()[0]
         rows=[dict(row) for row in db.execute(
-            """SELECT id,created,status FROM batches WHERE status NOT IN ('planning','rejected')
+            """SELECT id,created,status FROM batches WHERE status IN ('ready','running','paused','completed')
                ORDER BY created DESC,rowid DESC LIMIT ? OFFSET ?""",(limit,offset))]
     return {'rows':rows,'total':total}
 
@@ -91,7 +91,7 @@ def register_recovered_discovery(folder,batch_id,store,*,declaration,cancelled=l
         if db.execute('PRAGMA user_version').fetchone()[0]!=1:
             raise ValueError('Unsupported recovered discovery registry')
         row=db.execute('SELECT * FROM batches WHERE id=?',(batch_id,)).fetchone()
-        if row is None or row['status'] in ('planning','rejected'):
+        if row is None or row['status'] not in ('ready','running','paused','completed'):
             raise ValueError('Choose an accepted archived discovery batch')
         if len(row['request'].encode())>MAX_PLAN_BYTES:raise ValueError('Recovered request exceeds budget')
         request=json.loads(row['request'])
@@ -127,12 +127,13 @@ def register_recovered_discovery(folder,batch_id,store,*,declaration,cancelled=l
     # Hold the same runner lock over registration and family verification.
     # No worker may execute a new batch whose scope is not identical.
     with store.runner_lock():
-        identity=store._plan(recovered,batch_id=None,**options)
+        identity=store._plan(recovered,batch_id=None,_pending_verification=True,**options)
         try:
             new_family,_=_family(store.jobs(identity),cancelled=cancelled)
             if new_family!=old_family:
                 raise ValueError('Recovered discovery scope or trial semantics changed; register a new plan explicitly')
             with store.db() as db:
+                db.execute("UPDATE batches SET status='ready' WHERE id=? AND status='recovering'",(identity,))
                 store.event(db,identity,None,'recovered_discovery_registered',
                     canonical_json({'archived_batch_id':batch_id,'archive_root':str(folder),
                         'original_family_sha256':digest(canonical_json(sorted((k.decode(),v) for k,v in old_family.items()))),

@@ -48,7 +48,7 @@ class WorkflowStore:
     def extraction_identity(self,plan):
         with self.extractions.db() as db:
             row=db.execute('SELECT * FROM plans WHERE id=?',(plan,)).fetchone()
-            if row is None or row['status'] in ('planning','rejected'):raise ValueError('Choose an accepted extraction plan')
+            if row is None or row['status'] not in ('ready','running','paused','waiting','completed'):raise ValueError('Choose an accepted extraction plan')
         jobs=self.extractions.jobs(plan)
         if not jobs:raise ValueError('Extraction plan has no registered requests')
         identity=digest(canonical_json({'request':json.loads(row['request']),'jobs':[

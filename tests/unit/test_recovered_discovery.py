@@ -114,3 +114,35 @@ def test_recovery_cancellation_and_cli(bundle,tmp_path):
     assert main(['workspace-backup','reuse-discovery',str(target),old,'--database',str(active.path),
                  '--active-ledger',str(active.locks),'--declaration',DECLARATION])==0
     assert len(active.recent())==1 and active.recent()[0]['status']=='ready'
+
+
+def test_interrupted_recovery_never_runs_or_rearchives(bundle,tmp_path):
+    source,batch,archive=fixture_workspace(bundle,tmp_path)
+    with source.db() as db:db.execute("UPDATE batches SET status='recovering' WHERE id=?",(batch,))
+    with pytest.raises(ValueError,match='accepted batch'):source.run(batch)
+    # A recovered but unverified batch is not eligible for later recovery.
+    second=tmp_path/'interrupted.zip'
+    export_workspace(source.path.parent,second,declaration=DECLARATION)
+    active=active_workspace(tmp_path);target=tmp_path/'recovered'
+    restore_workspace(second,target,active_ledger=active.locks,declaration=DECLARATION)
+    assert recovered_batches(target)['total']==0
+    with pytest.raises(ValueError,match='accepted archived'):register_recovered_discovery(target,batch,active,declaration=DECLARATION)
+
+
+def test_process_death_during_verification_leaves_batch_unrunnable(bundle,tmp_path):
+    import subprocess,sys
+    _,old,archive=fixture_workspace(bundle,tmp_path)
+    active=active_workspace(tmp_path);target=tmp_path/'recovered'
+    restore_workspace(archive,target,active_ledger=active.locks,declaration=DECLARATION)
+    script='''import os,sys
+from indicator_lab.batch import BatchStore
+from indicator_lab.recovered_discovery import register_recovered_discovery
+store=BatchStore(sys.argv[1],sys.argv[2])
+store.jobs=lambda *_:os._exit(17)
+register_recovered_discovery(sys.argv[3],sys.argv[4],store,declaration='interrupted recovery test')
+'''
+    result=subprocess.run([sys.executable,'-c',script,str(active.path),str(active.locks),str(target),old],timeout=30)
+    assert result.returncode==17
+    interrupted=active.recent()[0]
+    assert interrupted['status']=='recovering'
+    with pytest.raises(ValueError,match='accepted batch'):active.run(interrupted['id'])

@@ -71,7 +71,7 @@ class BatchPage(QWidget):
         for field in self.inputs:field.setEnabled(not self.busy())
         self.history_prev.setEnabled(not self.busy() and self.history_page>0)
         self.history_next.setEnabled(not self.busy() and self.history_page+1<self.history_pages)
-        self.run_button.setEnabled(not self.busy() and self.batch_id is not None and getattr(self,'selected_status',None)!='rejected');self.pause.setEnabled(self.busy())
+        self.run_button.setEnabled(not self.busy() and self.batch_id is not None and getattr(self,'selected_status',None) in ('ready','running','paused','completed'));self.pause.setEnabled(self.busy())
     def start(self,operation,completed,*,refresh_on_finish=True):
         if self.busy():return
         self.worker=BatchWorker(operation,self);self.worker.completed.connect(completed);self.worker.failed.connect(lambda text:self.status.setText('Batch: '+text));self.worker.finished.connect(self.refresh if refresh_on_finish else self.update_controls)

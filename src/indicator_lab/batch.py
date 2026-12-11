@@ -70,7 +70,7 @@ class BatchStore:
         # recovery idempotent. The OS lock proves an interrupted planner stopped.
         with self.runner_lock():
             return self._plan(paths,horizons,budget=budget,discovery_fraction=discovery_fraction,targets=targets,neutral_modes=neutral_modes,rules=rules,batch_id=batch_id,execution=execution,discovery_end=discovery_end)
-    def _plan(self,paths,horizons,*,budget,discovery_fraction,targets,neutral_modes,rules,batch_id,execution,discovery_end):
+    def _plan(self,paths,horizons,*,budget,discovery_fraction,targets,neutral_modes,rules,batch_id,execution,discovery_end,_pending_verification=False):
         batch=batch_id if batch_id is not None else uuid.uuid4().hex
         if not isinstance(batch,str) or not re.fullmatch('[a-f0-9]{32}',batch):raise ValueError('Batch registration ID must be 32 lowercase hex characters')
         request={'paths':[str(Path(p).resolve()) for p in paths],'horizons':list(horizons),'budget':budget,'discovery_fraction':discovery_fraction,'targets':list(targets),'neutral_modes':list(neutral_modes),'rules':list(rules)}
@@ -126,7 +126,7 @@ class BatchStore:
                     if registered_bytes>MAX_PLAN_BYTES:raise ValueError('Serialized batch jobs exceed the 32 MiB registration budget; narrow the family explicitly')
                     jobs.append((batch,len(jobs),key,encoded_job.decode(),'planned',None,None,None))
             with self.db() as db:
-                db.executemany('INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)',jobs);db.execute('UPDATE batches SET status=? WHERE id=?',('ready',batch));self.event(db,batch,None,'planned',json.dumps({'jobs':len(jobs),'registered_job_bytes':registered_bytes,'byte_limit':MAX_PLAN_BYTES}))
+                db.executemany('INSERT INTO jobs VALUES(?,?,?,?,?,?,?,?)',jobs);db.execute('UPDATE batches SET status=? WHERE id=?',('recovering' if _pending_verification else 'ready',batch));self.event(db,batch,None,'planned',json.dumps({'jobs':len(jobs),'registered_job_bytes':registered_bytes,'byte_limit':MAX_PLAN_BYTES}))
             return batch
         except Exception as error:
             with self.db() as db:db.execute('UPDATE batches SET status=?,error=? WHERE id=?',('rejected',str(error),batch));self.event(db,batch,None,'planning_rejected',str(error))
@@ -166,7 +166,7 @@ class BatchStore:
             guard_previous_workers(self)
             with self.db() as db:
                 row=db.execute('SELECT * FROM batches WHERE id=?',(batch,)).fetchone()
-                if row is None or row['status']=='rejected':raise ValueError('Choose an accepted batch plan')
+                if row is None or row['status'] not in ('ready','running','paused','completed'):raise ValueError('Choose an accepted batch plan')
                 # Acquiring the OS lock proves no previous runner still owns work.
                 for interrupted in db.execute("SELECT ordinal FROM jobs WHERE batch=? AND status='running'",(batch,)).fetchall():self.event(db,batch,interrupted['ordinal'],'recovered_after_runner_release')
                 db.execute("UPDATE jobs SET status='planned' WHERE batch=? AND status='running'",(batch,));db.execute("UPDATE batches SET status='running',error=NULL WHERE id=?",(batch,));self.event(db,batch,None,'run_or_resume')
