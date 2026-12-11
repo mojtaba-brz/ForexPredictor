@@ -232,3 +232,53 @@ def test_cancelled_execution_attempt_remains_registered(tmp_path):
         registered_execution(data,signals,specification(),path,cancelled=lambda:True)
     attempts=ResearchAudit(path).recent()
     assert len(attempts)==1 and attempts[0]['status']=='cancelled' and attempts[0]['planned']==1
+
+
+def test_declared_clock_fx_executes_exact_utc_valuations_and_retains_evidence(tmp_path):
+    from copy import deepcopy
+    from indicator_lab.mapped_fx import mapped_fx_quotes,retain_mapped_evidence
+    from indicator_lab.historical_clock import ClockInterval,HistoricalClockMap
+    from indicator_lab.domain import canonical_json
+    from indicator_lab.fx_rates import FXQuotes
+    data,signals=scenario([1,0,0],opens=[99.,100.,110.])
+    data.manifest.update(source_id='traded-feed',clock_semantics='source clock',provenance={'utc_mapping_verified':False})
+    def interval(start,end,offset):
+        return ClockInterval(start,end,offset,((start,start-offset),(end-1,end-1-offset)),'Synthetic independent anchors')
+    trade=HistoricalClockMap('traded-feed','source clock',[interval(100000,180000,3600),interval(183600,359201,7200)])
+    quote=HistoricalClockMap('quote-feed','quote UTC fixture',[interval(90000,360000,0)])
+    timeline=[100000,186400,272800,359200]
+    targets=[trade.to_utc(t) for t in timeline]
+    document={'version':1,'traded_clock':trade.as_dict(),'quote_clock':quote.as_dict(),
+        'quote_source_id':'quote-feed','quote_clock_semantics':'quote UTC fixture',
+        'base_currency':'EUR','quote_currency':'USD','max_age_seconds':0,
+        'declaration':'Synthetic supplied tick and clock scenario; not native validation',
+        'ticks':[{'time':t-1,'bid':b,'ask':b+.05} for t,b in zip(targets,(1.,1.1,1.2,1.3))]}
+    # A tick later in the same valuation second must not be used at its start.
+    document['ticks'].insert(1,{'time':targets[0],'bid':9.,'ask':9.1})
+    before=data.bars.copy();fx,receipt=mapped_fx_quotes(document,data)
+    pd.testing.assert_frame_equal(data.bars,before)
+    assert data.manifest['provenance']['utc_mapping_verified'] is False
+    assert receipt['native_utc_verified'] is False and receipt['deferred_final_source'] is False
+    assert fx.timestamps==tuple(timeline) and fx.max_age_seconds==0
+    assert fx.rate(timeline[0],'EUR','USD',1)==1.
+    with pytest.raises(ValueError,match='recent'):fx.rate(timeline[0]+1,'EUR','USD',1)
+    assert all(row['age_seconds']==0 for row in receipt['selected'])
+    from json import loads
+    path=retain_mapped_evidence(tmp_path/'evidence',receipt,document)
+    assert retain_mapped_evidence(tmp_path/'evidence',receipt,document)==path
+    saved=loads(path.read_text())
+    assert FXQuotes.from_dict(saved['receipt']['quotes'])==fx
+    assert saved['document']==document
+    contract=ContractAssumptions('TEST',.1,10.,'EUR','USD',.1,100.,.1,'Explicit mapped scenario')
+    result=simulate_execution(data,signals,ExecutionSpec(contract,CostAssumptions.gross_only(),lots=1.,fx_quotes=fx))
+    assert result['trades'].iloc[0].net_pnl==pytest.approx(120.)
+    assert result['metadata']['fx_quote_id']==fx.quote_id
+    changed=deepcopy(document);changed['ticks'][-1]['time']-=1
+    with pytest.raises(ValueError,match='sufficiently recent'):mapped_fx_quotes(changed,data)
+    future=deepcopy(document);future['ticks'].append({'time':targets[-1],'bid':5.,'ask':5.1})
+    with pytest.raises(ValueError,match='beyond the visible'):mapped_fx_quotes(future,data)
+    wrong=deepcopy(document);wrong['traded_clock']['source_id']='wrong-feed'
+    with pytest.raises(ValueError,match='different source'):mapped_fx_quotes(wrong,data)
+    with pytest.raises(RuntimeError,match='cancelled'):mapped_fx_quotes(document,data,cancelled=lambda:True)
+    path.write_text('tampered')
+    with pytest.raises(ValueError,match='differs'):retain_mapped_evidence(tmp_path/'evidence',receipt,document)

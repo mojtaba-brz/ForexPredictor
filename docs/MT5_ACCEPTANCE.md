@@ -32,6 +32,22 @@ do not change an existing immutable manifest or flip its UTC flag simply to
 enable FX. If mapping differs or is ambiguous, keep native historical FX
 disabled until a separately reviewed, evidence-backed mapping is available.
 
+An exploratory alternative is **Profitability → Import declared-clock FX
+scenario**, or `python -m indicator_lab map-fx BUNDLE EVIDENCE.json --output RECEIPT.json`.
+The version-1 JSON evidence has these exact fields: `version` (1),
+`traded_clock` and `quote_clock` (each with `source_id`, `clock_semantics`,
+and `intervals`: ordered start/end-exclusive/offset_seconds/anchors/evidence
+records; anchors are ordered [source, UTC] integer-second pairs bounding each
+interval), `quote_source_id`, `quote_clock_semantics`, `base_currency`,
+`quote_currency`, `max_age_seconds`, `declaration`, and `ticks` (ordered
+time/bid/ask records). Supply only ticks within the visible research timeline.
+UTC age is checked at each actual valuation; the retained source-clock quote
+table is restricted to those exact timestamps. GUI imports retain the original
+document and receipt in `mapped_fx_evidence`; CLI receipts include both.
+This is explicitly an operator-declared scenario, not independently verified
+MT5 history. It cannot provide a deferred frozen-final source and does not
+change any immutable dataset or original protection coordinates.
+
 After establishing mapping, verify deferred FX retrieval on genuinely fresh
 reserved native data (only after the one-time final opening), and benchmark
 the larger window on the local Windows terminal. Run

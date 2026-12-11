@@ -77,6 +77,23 @@ class FXWorker(QThread):
         except Exception as error:self.failed.emit(str(error))
 
 
+class MappedFXWorker(QThread):
+    completed=Signal(object);failed=Signal(str)
+    def __init__(self,path,dataset,currencies,evidence_folder,parent=None):
+        super().__init__(parent);self.values=(path,dataset,currencies,evidence_folder);self.source=None
+    def run(self):
+        from .mapped_fx import load_mapped_fx,retain_mapped_evidence
+        path,dataset,currencies,folder=self.values
+        try:
+            quotes,receipt,document=load_mapped_fx(path,dataset,cancelled=self.isInterruptionRequested)
+            if {quotes.base_currency,quotes.quote_currency}!=set(currencies):
+                raise ValueError('Mapped FX currencies do not match the execution scenario')
+            if self.isInterruptionRequested():raise RuntimeError('Mapped FX cancelled')
+            retained=retain_mapped_evidence(folder,receipt,document)
+            self.completed.emit((quotes,str(retained)))
+        except Exception as error:self.failed.emit(str(error))
+
+
 class ProfitResearchWorker(QThread):
     completed=Signal(object);failed=Signal(str);progress=Signal(int,int);audit_changed=Signal()
     def __init__(self,base,plan,path,parent=None):super().__init__(parent);self.values=(base,plan,path)
@@ -104,6 +121,8 @@ class ProfitabilityPage(QWidget):
         self.contract_button=QPushButton('Load contract details from connected MT5');self.contract_button.clicked.connect(self.load_contract);layout.addWidget(self.contract_button)
         self.fx_button=QPushButton('Load historical currency conversion from MT5');self.fx_button.clicked.connect(self.load_fx);layout.addWidget(self.fx_button)
         self.fx_button.setToolTip('Requires verified UTC alignment. Uses available bid/ask quotes with a one-day maximum age; unknown intrabar exits use the quote available at the bar open.')
+        self.mapped_fx_button=QPushButton('Import declared-clock FX scenario...');self.mapped_fx_button.clicked.connect(self.import_mapped_fx);layout.addWidget(self.mapped_fx_button)
+        self.mapped_fx_button.setToolTip('Use independently declared clock maps and supplied historical ticks for exploratory scenarios only. No native UTC verification or frozen final source.')
         self.fx_symbol=QLineEdit();self.fx_symbol.setPlaceholderText('FX symbol (optional; automatic when unique)');layout.addWidget(self.fx_symbol)
         self.fx_symbol.textChanged.connect(self.changed);self.fx_symbol.textChanged.connect(self.clear_fx)
         self.clear_fx_button=QPushButton('Use constant currency conversion instead');self.clear_fx_button.clicked.connect(self.clear_fx);layout.addWidget(self.clear_fx_button)
@@ -195,7 +214,7 @@ class ProfitabilityPage(QWidget):
         self.revision+=1
         if self.result is not None:self.status.setText('Setup changed. The displayed simulation retains its original assumptions; run again to update.')
     def clear_fx(self,*_):
-        had_quotes=self.fx_quotes is not None;self.fx_quotes=None;self.fx_source=None
+        had_quotes=self.fx_quotes is not None;self.fx_quotes=None;self.fx_source=None;self.revision+=1
         if had_quotes:self.status.setText('Historical FX cleared. Enter an explicit constant conversion rate if currencies differ.')
     def set_dataset(self,dataset,*_):
         self.dataset=dataset;self.signals=None;self.fx_quotes=None;self.fx_source=None;self.revision+=1;self.cancel_work();self.run.setEnabled(False)
@@ -233,6 +252,24 @@ class ProfitabilityPage(QWidget):
         self.fx_worker.failed.connect(lambda text:self.status.setText('Historical FX unavailable: '+text))
         self.fx_worker.finished.connect(lambda:(self.fx_button.setEnabled(True),self.run.setEnabled(self.signals is not None)))
         self.fx_button.setEnabled(False);self.run.setEnabled(False);self.status.setText('Loading historical FX quotes...');self.fx_worker.start()
+    def import_mapped_fx(self):
+        if self.dataset is None or self.busy():return
+        source=self.fields['profit_currency'].text().strip();target=self.fields['account_currency'].text().strip()
+        if not source or not target or source==target:
+            self.status.setText('Choose different profit and account currencies first.');return
+        path,_=QFileDialog.getOpenFileName(self,'Select declared-clock FX evidence',filter='JSON evidence (*.json)')
+        if not path:return
+        revision=self.revision
+        self.fx_worker=MappedFXWorker(Path(path),self.dataset,(source,target),self.audit_path.parent/'mapped_fx_evidence',self)
+        def apply(value):
+            if revision!=self.revision:
+                self.status.setText('Setup changed; mapped FX evidence retained but quotes not applied.');return
+            self.fx_quotes,retained=value;self.fx_source=None
+            self.status.setText('Declared-clock FX scenario loaded. Exploratory only; no native UTC or final-validation claim. Evidence: '+retained)
+        self.fx_worker.completed.connect(apply)
+        self.fx_worker.failed.connect(lambda error:self.status.setText('Mapped FX unavailable: '+error))
+        self.fx_worker.finished.connect(lambda:(self.mapped_fx_button.setEnabled(True),self.run.setEnabled(self.signals is not None)))
+        self.mapped_fx_button.setEnabled(False);self.run.setEnabled(False);self.status.setText('Checking clock evidence and causal quote coverage...');self.fx_worker.start()
     def apply_fx(self,value):
         self.fx_quotes=value;self.fx_source=self.fx_worker.source;self.status.setText('Historical FX loaded. Quotes are used only when available at each valuation time.')
     def apply_swap_scenario(self):
