@@ -184,6 +184,15 @@ def parser() -> argparse.ArgumentParser:
     plan=commands.add_parser('plan-parameters',help='validate/estimate a bounded parameter plan; never submit MT5 jobs')
     plan.add_argument('document',type=Path);plan.add_argument('--output',type=Path,required=True)
     plan.add_argument('--save-alias');plan.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
+    graphs=commands.add_parser('plan-graph-extraction',help='register explicit source graph variants; no native jobs start')
+    graphs.add_argument('document',type=Path);graphs.add_argument('--reference',type=Path,required=True)
+    graphs.add_argument('--terminal-data',type=Path,required=True)
+    graphs.add_argument('--database',type=Path,default=Path('data/extractions.sqlite3'))
+    graphs.add_argument('--library',type=Path,default=Path('data/library.sqlite3'))
+    graphs.add_argument('--start',type=int,required=True);graphs.add_argument('--stop',type=int,required=True)
+    graphs.add_argument('--symbols',nargs='+');graphs.add_argument('--timeframes',nargs='+',choices=TIMEFRAMES)
+    graphs.add_argument('--warmup',type=int,default=100);graphs.add_argument('--budget',type=int,default=100)
+    graphs.add_argument('--buffer-declaration',required=True)
     clock=commands.add_parser('assess-clock',help='assess declared historical UTC intervals; no native verification or manifest changes')
     clock.add_argument('mapping',type=Path);clock.add_argument('timeline',type=Path)
     clock.add_argument('--source-id',required=True);clock.add_argument('--clock-semantics',required=True)
@@ -199,7 +208,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     logger = command_logger()
     try:
-        if args.command == 'map-fx':
+        if args.command == 'plan-graph-extraction':
+            from .graph_family import load_graph_family
+            from .extraction_batches import ExtractionStore
+            from .configurations import BufferDefinition
+            family=load_graph_family(args.document)
+            reference=load_bundle(args.reference,native_only=True).manifest
+            family.verify_reference(reference)
+            buffers=tuple(BufferDefinition(**{**row,'configuration_id':family.configuration.configuration_id,
+                'sentinels':tuple(row['sentinels'])}) for row in reference['indicator']['buffers'])
+            store=ExtractionStore(args.database,args.library)
+            identity=store.plan(family,args.terminal_data,reference,buffers,args.symbols or [reference['symbol']],
+                args.timeframes or [reference['timeframe']],args.start,args.stop,warmup_rows=args.warmup,
+                budget=args.budget,buffer_declaration=args.buffer_declaration)
+            print(json.dumps({'plan_id':identity,'native_jobs_started':False}))
+        elif args.command == 'map-fx':
             from .mapped_fx import load_mapped_fx
             if args.output.exists() or args.output.is_symlink():raise ValueError('Choose a new mapped FX receipt file')
             dataset=open_research_bundle(args.bundle,reason='CLI mapped FX valuation scenario')
