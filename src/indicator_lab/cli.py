@@ -84,6 +84,18 @@ def parser() -> argparse.ArgumentParser:
     recovery.add_argument('--active-ledger',type=Path)
     recovery.add_argument('--new-workspace',action='store_true',help='No live workspace exists; recover using latest known archive only')
     workspace_import.add_argument('--declaration',required=True,help='Confirm latest exposure history and consumed archived reservations')
+    prepare=workspace_actions.add_parser('prepare',help='create a new workspace from recovered indicator settings')
+    prepare.add_argument('folder',type=Path);prepare.add_argument('destination',type=Path)
+    prepare.add_argument('--active-ledger',type=Path,required=True);prepare.add_argument('--declaration',required=True)
+    activate=workspace_actions.add_parser('activate',help='select a prepared workspace for next desktop launch')
+    activate.add_argument('folder',type=Path)
+    home=workspace_actions.add_parser('return-home',help='return to the original workspace on next desktop launch')
+    selected=workspace_actions.add_parser('selected',help='inspect the next desktop workspace selection')
+    for action in (activate,home,selected):
+        action.add_argument('--home-library',type=Path,default=Path('data/library.sqlite3'))
+        action.add_argument('--active-ledger',type=Path)
+    for action in (activate,home):
+        action.add_argument('--declaration',required=True,help='Confirm all other workspace writers are stopped')
     campaigns=workspace_actions.add_parser('list-campaigns',help='read archived campaign or stage metadata without restoring executable plans')
     campaigns.add_argument('folder',type=Path);campaigns.add_argument('--search',default='')
     campaigns.add_argument('--page',type=int,default=0);campaigns.add_argument('--campaign')
@@ -256,6 +268,21 @@ def main(argv: list[str] | None = None) -> int:
                 result=export_workspace(args.data_root,args.output,declaration=args.declaration,additional_bundles=args.include_bundle,active_ledger=args.active_ledger)
             elif args.workspace_action=='restore':
                 result=restore_workspace(args.source,args.destination,active_ledger=args.active_ledger,declaration=args.declaration)
+            elif args.workspace_action=='prepare':
+                from .workspace_activation import prepare_workspace
+                result=prepare_workspace(args.folder,args.destination,active_ledger=args.active_ledger,declaration=args.declaration)
+            elif args.workspace_action in ('activate','return-home','selected'):
+                from .workspace_activation import ACTIVE_POINTER,activate_workspace,return_to_home,startup_workspace
+                from .validation import workspace_locks
+                ledger=workspace_locks(args.home_library.parent,args.active_ledger)
+                if args.workspace_action=='selected':
+                    result=startup_workspace(args.home_library,active_ledger=ledger)
+                else:
+                    if not args.declaration.strip():raise ValueError('Confirm all other workspace writers are stopped')
+                    if args.workspace_action=='activate':
+                        result=activate_workspace(args.folder,args.home_library.parent/ACTIVE_POINTER,
+                            active_ledger=ledger,home_library=args.home_library)
+                    else:result=return_to_home(args.home_library,active_ledger=ledger)
             elif args.workspace_action=='list-campaigns':
                 from .recovered_campaigns import archived_campaigns
                 result=archived_campaigns(args.folder,search=args.search,page=args.page,campaign=args.campaign)

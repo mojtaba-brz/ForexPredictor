@@ -158,3 +158,32 @@ def load_active_workspace(pointer,*,home_library=None,active_ledger=None):
     _selection_path(pointer,home)
     workspace_locks(home.parent,ledger)
     return {**info,'home_library':str(home)}
+
+
+def startup_workspace(home_library=Path('data/library.sqlite3'),*,active_ledger=None):
+    """Resolve the desktop selection without creating a fallback ledger.
+
+    A missing selection is normal for an original/new installation. A present
+    but invalid selection is an error, never a request to start a new workspace.
+    """
+    home=Path(home_library).resolve()
+    ledger=workspace_locks(home.parent,active_ledger).resolve()
+    pointer=home.parent/ACTIVE_POINTER
+    selected=load_active_workspace(pointer,home_library=home,active_ledger=ledger)
+    if selected is not None:return {**selected,'selected':True}
+    return {'path':str(home.parent),'library':str(home),'home_library':str(home),
+            'active_ledger':str(ledger),'selected':False}
+
+
+def return_to_home(home_library,*,active_ledger):
+    """Clear a verified selection only when the original ledger stays canonical."""
+    home=Path(home_library).resolve(strict=True)
+    pointer=_selection_path(home.parent/ACTIVE_POINTER,home)
+    # A missing environment override must not later create a parallel ledger.
+    canonical=home.parent/LEDGER
+    ledger=Path(active_ledger).resolve(strict=True)
+    if not canonical.is_file() or canonical.resolve(strict=True)!=ledger:
+        raise ValueError('Returning home requires the original workspace protection ledger')
+    info=load_active_workspace(pointer,home_library=home,active_ledger=ledger)
+    if info is not None:pointer.unlink()
+    return startup_workspace(home,active_ledger=ledger)

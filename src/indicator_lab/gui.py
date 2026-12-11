@@ -10,7 +10,7 @@ import pandas as pd
 from PySide6.QtCore import QThread, Signal, Qt, QSize
 from PySide6.QtGui import QFont, QFontDatabase, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
-                              QListWidget, QMainWindow, QMenu, QPushButton, QSplitter, QTabWidget, QComboBox,
+                              QListWidget, QMainWindow, QMenu, QMessageBox, QPushButton, QSplitter, QTabWidget, QComboBox,
                               QTableWidget, QTableWidgetItem, QTextEdit, QVBoxLayout, QWidget, QFrame, QScrollArea)
 
 from .ui import CollapsibleSection, WorkspaceSurface, apply_theme, primary,indicator_label,output_label,fit_initial_window
@@ -71,7 +71,7 @@ class LoadWorker(QThread):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, *, library_database=Path("data/library.sqlite3"),locks_path=None):
+    def __init__(self, *, library_database=Path("data/library.sqlite3"),locks_path=None,home_library=None):
         super().__init__()
         configure_application_font()
         self.setWindowTitle("MT5 Indicator Research Lab")
@@ -87,6 +87,8 @@ class MainWindow(QMainWindow):
             if Path(library_database).resolve()!=Path(prepared['library']):
                 raise ValueError('Select the verified prepared indicator settings')
         self.locks_path=workspace_locks(self.workspace_root,locks_path)
+        self.home_library=Path(home_library) if home_library is not None else (None if marker.exists() else Path(library_database))
+        if marker.exists():self.setWindowTitle('MT5 Indicator Research Lab — recovered workspace')
         self.bundle_path = None
         self._loading_path = None
         outer = QWidget()
@@ -99,6 +101,10 @@ class MainWindow(QMainWindow):
         self.backup_button=QPushButton('Backups');menu=QMenu(self.backup_button)
         menu.addAction('Back up research data...',lambda:self.open_workspace_backup(False))
         menu.addAction('Restore research archive...',lambda:self.open_workspace_backup(True))
+        if self.home_library is not None:
+            menu.addAction('Activate recovered workspace...',self.open_workspace_activation)
+            if self.home_library.parent.resolve()!=self.workspace_root.resolve():
+                menu.addAction('Return to original workspace...',self.return_to_original_workspace)
         menu.addAction('Reuse recovered discovery plan...',self.reuse_recovered_batch)
         menu.addAction('Reuse recovered extraction plan...',self.reuse_recovered_extraction)
         menu.addAction('Reuse recovered workflow...',self.reuse_recovered_workflow)
@@ -272,6 +278,26 @@ class MainWindow(QMainWindow):
         dialog.exec()
         if dialog.selected_source:
             self.load_path(Path(dialog.selected_source['path']),expected_dataset_id=dialog.selected_source['dataset_id'])
+
+    def open_workspace_activation(self):
+        if self.workspace_busy():
+            self.statusBar().showMessage('Finish or cancel research before changing workspace.');return
+        from .workspace_selection_gui import WorkspaceSelectionDialog
+        dialog=WorkspaceSelectionDialog(self.home_library,self.locks_path,self)
+        if dialog.exec() and dialog.result_info:
+            QMessageBox.information(self,'Workspace selected','The recovered workspace will open the next time you start IndicatorLab. The original workspace and its protection ledger remain intact.')
+            self.close()
+
+    def return_to_original_workspace(self):
+        if self.workspace_busy():
+            self.statusBar().showMessage('Finish or cancel research before changing workspace.');return
+        if QMessageBox.question(self,'Return to original workspace','Confirm that other workspace writers are stopped. Return to the original workspace on next launch? The protection ledger and all research data are retained.')!=QMessageBox.StandardButton.Yes:return
+        try:
+            from .workspace_activation import return_to_home
+            return_to_home(self.home_library,active_ledger=self.locks_path)
+        except (ValueError,OSError,RuntimeError) as error:
+            QMessageBox.warning(self,'Cannot change workspace',str(error));return
+        self.close()
 
     def browse_archived_campaigns(self):
         if self.workspace_busy():
@@ -525,7 +551,11 @@ class MainWindow(QMainWindow):
 
 def launch(bundle: Path | None = None) -> int:
     app = QApplication.instance() or QApplication(sys.argv[:1])
-    window = MainWindow()
+    from .workspace_activation import startup_workspace
+    from .validation import default_locks
+    selected=startup_workspace(active_ledger=default_locks())
+    window=MainWindow(library_database=Path(selected['library']),locks_path=Path(selected['active_ledger']),
+                      home_library=Path(selected['home_library']))
     available=window.screen().availableGeometry()
     if window.width()>available.width() or window.height()>available.height():window.showMaximized()
     else:window.show()

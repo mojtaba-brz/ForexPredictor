@@ -26,6 +26,7 @@ CHUNK = 1024**2
 LEDGER = 'research_locks.sqlite3'
 PROTECTION = 'protection.json'
 MARKER = 'WORKSPACE_RESTORED.json'
+LOCAL_MARKERS = frozenset((MARKER.casefold(),'workspace_prepared.json','active_workspace.json'))
 MANIFEST = 'manifest.json'
 
 
@@ -71,8 +72,8 @@ def _inventory(root):
                 raise ValueError('Non-regular workspace file')
             relative=path.relative_to(root).as_posix()
             _safe_name(relative)
-            if relative.casefold()==MARKER.casefold():
-                # This marker is local to the last restore, not research data.
+            if relative.casefold() in LOCAL_MARKERS:
+                # Local restore/activation selectors are not transferable research data.
                 continue
             if name.endswith(('-shm','-wal','-journal','.runner')):
                 # SQLite sidecars are included by the database snapshot; runner
@@ -222,6 +223,10 @@ def export_workspace(root,destination,*,declaration,additional_bundles=(),active
         from .validation import workspace_locks
         ledger=workspace_locks(root,active_ledger).resolve(strict=True)
         if not ledger.is_file():raise ValueError('Select the existing active exposure ledger')
+    prepared=root/'WORKSPACE_PREPARED.json'
+    if prepared.exists() or prepared.is_symlink():
+        from .workspace_activation import inspect_prepared_workspace
+        inspect_prepared_workspace(root,active_ledger=ledger)
     def ledger_fingerprint():
         result={}
         for suffix in ('','-wal','-journal'):
@@ -321,7 +326,7 @@ def _manifest(archive):
         if name!=PROTECTION:
             if not name.startswith('data/'):raise ValueError('Unexpected workspace member')
             relative=name[5:];_safe_name(relative)
-            if relative.casefold() in (LEDGER.casefold(),MARKER.casefold(),PROTECTION.casefold()):
+            if relative.casefold() in LOCAL_MARKERS or relative.casefold() in (LEDGER.casefold(),PROTECTION.casefold()):
                 raise ValueError('Archive cannot activate an old exposure ledger or marker')
         if (not isinstance(info,dict) or set(info)!= {'size','sha256'}
                 or type(info['size']) is not int or info['size']!=archive.getinfo(name).file_size
