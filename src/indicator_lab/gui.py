@@ -78,6 +78,14 @@ class MainWindow(QMainWindow):
         fit_initial_window(self,1280,840)
         self.worker = None
         self.workspace_root=Path(library_database).parent
+        from .workspace_activation import ACTIVATION,inspect_prepared_workspace
+        marker=self.workspace_root/ACTIVATION
+        if marker.exists() or marker.is_symlink():
+            if locks_path is None:
+                raise ValueError('A prepared workspace requires the existing shared protection ledger')
+            prepared=inspect_prepared_workspace(self.workspace_root,active_ledger=locks_path)
+            if Path(library_database).resolve()!=Path(prepared['library']):
+                raise ValueError('Select the verified prepared indicator settings')
         self.locks_path=workspace_locks(self.workspace_root,locks_path)
         self.bundle_path = None
         self._loading_path = None
