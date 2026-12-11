@@ -169,3 +169,57 @@ def test_null_study_serializes_numpy_group_keys_and_retains_every_trial(tmp_path
     assert scores.shape==(2,) and not np.isnan(scores).any()
     assert {'estimate','standard_error'}.issubset(recorded.columns)
     assert all(row['planned_trials']==row['valid_trials']+row['unavailable_trials']==2 for row in report['rates'])
+
+
+def test_fixed_hac_sensitivity_preserves_primary_family_and_uses_original_errors():
+    from indicator_lab.hac_sensitivity import with_hac_sensitivity,sensitivity_policy,METHOD,HAC,CRITICAL
+    from indicator_lab.statistics import BOUNDS
+    samples=[sample(),sample(5)]
+    spec=ReliabilitySpec(minimum_support=10,minimum_blocks=3,hac_lags=12,block_lengths=(10,),replicates=99)
+    base=analyse_contrasts(samples,spec)
+    result=with_hac_sensitivity(base)
+    assert 'hac_sensitivity' not in base['metadata']
+    pd.testing.assert_frame_equal(result['summary'][base['summary'].columns],base['summary'])
+    pd.testing.assert_frame_equal(result['intervals'].iloc[:len(base['intervals'])][base['intervals'].columns],
+                                  base['intervals'],check_dtype=False)
+    assert result['metadata']['family']==base['metadata']['family']
+    assert result['metadata']['preview_id']!=base['metadata']['preview_id']
+    assert result['metadata']['hac_sensitivity']['original_preview_id']==base['metadata']['preview_id']
+    assert result['metadata']['hac_sensitivity']['primary_inference_changed'] is False
+    assert result['metadata']['hac_sensitivity']['nominal_coverage_validated'] is False
+    assert result['metadata']['hac_sensitivity']['study_run']==sensitivity_policy()['study_run']
+    original=base['intervals'].loc[lambda x:x.method.eq(HAC)].set_index('trial_id')
+    extra=result['intervals'].loc[lambda x:x.method.eq(METHOD)]
+    assert len(extra)==len(original)==len(base['summary'])
+    assert extra[['confidence','p_value','adjusted_p']].isna().all().all()
+    assert extra.sensitivity_scope.str.startswith('Outside studied').all()
+    assert extra.low.notna().any()
+    for row in extra.itertuples():
+        prior=original.loc[row.trial_id]
+        if pd.isna(prior.low):assert pd.isna(row.low) and pd.isna(row.high);continue
+        lo,hi=prior.estimate-CRITICAL*prior.standard_error,prior.estimate+CRITICAL*prior.standard_error
+        minimum,maximum=BOUNDS.get(row.metric,(None,None))
+        if minimum is not None:lo=max(lo,minimum)
+        if maximum is not None:hi=min(hi,maximum)
+        assert [row.low,row.high]==pytest.approx([lo,hi])
+        assert row.low<=prior.low+1e-12 and row.high>=prior.high-1e-12
+    again=with_hac_sensitivity(base)
+    assert again['metadata']==result['metadata']
+    pd.testing.assert_frame_equal(again['intervals'],result['intervals'])
+    with pytest.raises(ValueError,match='unmodified'):with_hac_sensitivity(result)
+    with pytest.raises(RuntimeError,match='cancelled'):with_hac_sensitivity(base,cancelled=lambda:True)
+
+
+def test_fixed_hac_sensitivity_does_not_rescue_unavailable_intervals():
+    from indicator_lab.hac_sensitivity import with_hac_sensitivity,METHOD
+    s=sample();frame=s.frame
+    for key in ['base','paired_prediction','paired_event']:frame[key]=False
+    base=analyse_contrasts([ContrastSample.from_frame(frame,s.definition)],
+        ReliabilitySpec(minimum_support=10,minimum_blocks=3,block_lengths=(10,),replicates=99))
+    result=with_hac_sensitivity(base)
+    extra=result['intervals'].loc[lambda x:x.method.eq(METHOD)]
+    assert len(extra)==len(METRICS)
+    assert extra[['low','high','p_value','adjusted_p']].isna().all().all()
+    assert extra.reason.str.startswith('Original HAC unavailable').all()
+    assert result['metadata']['hac_sensitivity']['available']==0
+    assert result['summary'].trial_status.eq('empty').all()
