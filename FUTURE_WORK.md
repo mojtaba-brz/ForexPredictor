@@ -16,7 +16,9 @@
   of new plan unrunnable, including through combined workflows. Standalone
   combined workflows can be re-registered with exact extraction and
   trial families when the original research engine and dependencies match;
-  campaign-owned workflows and old attempts are never resumed. Remaining:
+  campaign-owned workflows and old attempts are never resumed. A synthetic
+  Windows Qt interaction verified this GUI registration without starting jobs.
+  Remaining:
   full workspace activation (GUI comparison, walk-forward and probing now
   accept one explicit protection ledger and refuse to bypass a different
   existing local ledger), cross-terminal

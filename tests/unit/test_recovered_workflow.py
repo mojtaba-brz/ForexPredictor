@@ -95,3 +95,31 @@ def test_gui_and_cli_register_complete_new_workflow(indicator_catalog,native_tim
         '--batches',str(active.batches.path),'--active-ledger',str(active.batches.locks),'--declaration',helper.DECLARATION])==0
     result=json.loads(capsys.readouterr().out)
     assert result['old_attempts_reused'] is False and active.get(result['workflow_id'])['status']=='ready'
+
+
+def test_main_window_recovers_workflow_without_running_it(indicator_catalog,native_time_bundle,tmp_path,monkeypatch):
+    import time
+    from PySide6.QtCore import QTimer,Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication,QFileDialog
+    from indicator_lab.gui import MainWindow
+    from indicator_lab.workspace_backup_gui import RecoveredWorkflowDialog
+    app=QApplication.instance() or QApplication([])
+    _,_,active,_,recovered=setup(indicator_catalog,native_time_bundle,tmp_path)
+    window=MainWindow(library_database=active.extractions.library,locks_path=active.batches.locks)
+    monkeypatch.setattr(QFileDialog,'getExistingDirectory',lambda *_:str(recovered))
+    def confirm():
+        dialog=app.activeModalWidget();assert isinstance(dialog,RecoveredWorkflowDialog)
+        QTest.mouseClick(dialog.confirm,Qt.MouseButton.LeftButton)
+        QTest.mouseClick(dialog.register,Qt.MouseButton.LeftButton)
+    try:
+        window.show();app.processEvents();QTimer.singleShot(0,confirm)
+        window.reuse_recovered_workflow()
+        deadline=time.monotonic()+15
+        while window.workflows.busy() and time.monotonic()<deadline:app.processEvents();time.sleep(.01)
+        assert window.workflows.worker.wait(1000);app.processEvents()
+        result=window.workflows.store.recent()
+        assert len(result)==1 and result[0]['status']=='ready'
+        assert all(job['status']=='planned' and job['job_id'] is None for job in window.extractions.store.jobs(json.loads(result[0]['request'])['extraction_id']))
+        assert not window.batch.store.recent()
+    finally:window.close();app.processEvents()
