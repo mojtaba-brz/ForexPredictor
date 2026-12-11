@@ -197,3 +197,61 @@ def test_clock_coordinates_cannot_bypass_protection_by_appearing_disjoint(bundle
     with locked.transaction() as db:locked._expose(db,other,'newly discovered archived exposure')
     with pytest.raises(ValueError,match='another clock'):locked.open_final(identity)
     assert locked.detail(identity)['status']=='frozen'
+
+
+def related_clone(data,source,*,shift=0):
+    frame=data.bars.copy()
+    for column in ('bar_open_timestamp','decision_timestamp'):
+        frame[column]+=shift
+    return Dataset(frame,{**data.manifest,'source_id':source},data.diagnostics,'alias-'+source)
+
+
+def test_transitive_feed_aliases_block_freshness_even_with_disjoint_coordinates(bundle,tmp_path):
+    from indicator_lab.validation import market
+    raw=load_bundle(bundle)
+    second=related_clone(raw,'second-feed',shift=10**7)
+    third=related_clone(raw,'third-feed',shift=2*10**7)
+    store=ValidationStore(tmp_path/'related.sqlite3')
+    store.observe(raw,'Previously inspected source')
+    assert store.declare_related_market(market(raw),market(second),declaration='Same underlying feed; clock equivalence unknown')['added']
+    assert store.declare_related_market(market(second),market(third),declaration='Related renamed feed')['added']
+    assert not store.declare_related_market(market(second),market(raw),declaration='Same underlying feed; clock equivalence unknown')['added']
+    assert len(store.related_market_declarations())==2
+    with store.transaction() as db:assert db.execute('PRAGMA user_version').fetchone()[0]==2
+    with pytest.raises(ValueError,match='Related market has prior exposure'):reserve(store,third,bundle)
+    assert not store.recent()
+    # Exploration is still allowed where no final protection conflicts.
+    assert store.research_view(second).dataset_id==second.dataset_id
+    unrelated=related_clone(raw,'unrelated-feed',shift=3*10**7)
+    assert reserve(store,unrelated,bundle)
+
+
+def test_new_alias_invalidates_existing_frozen_plan_without_reopening(bundle,tmp_path):
+    from indicator_lab.validation import market
+    raw=load_bundle(bundle);other=related_clone(raw,'alternate-feed',shift=10**7)
+    store=ValidationStore(tmp_path/'related.sqlite3')
+    identity=reserve(store,raw,bundle)
+    spec=ReliabilitySpec(minimum_support=2,minimum_blocks=2,block_lengths=(2,),replicates=99)
+    freeze_family(store,identity,[finalist(open_research_bundle(bundle,store.path),bundle)],[1],spec)
+    store.observe(other,'Previously observed alternate feed')
+    store.declare_related_market(market(raw),market(other),declaration='Discovered alias; conservative protection')
+    with pytest.raises(ValueError,match='Related market has a protected final'):
+        store.research_view(other)
+    with pytest.raises(ValueError,match='Related market has a protected final'):
+        store.observe(other)
+    with pytest.raises(ValueError,match='Related market has prior exposure'):
+        store.open_final(identity)
+    assert store.detail(identity)['status']=='frozen'
+    store.release(identity,declaration='Permanently consume the invalidated reservation')
+    with pytest.raises(ValueError,match='Related market has prior exposure'):
+        reserve(store,other,bundle)
+
+
+def test_related_market_validation_rejects_mixed_native_and_synthetic(bundle,tmp_path):
+    from indicator_lab.validation import market
+    raw=load_bundle(bundle);left=market(raw);right={**left,'source_id':'other'}
+    store=ValidationStore(tmp_path/'alias.sqlite3')
+    with pytest.raises(ValueError,match='different market'):store.declare_related_market(left,left,declaration='Invalid')
+    with pytest.raises(ValueError,match='synthetic and native'):store.declare_related_market(left,{**right,'synthetic':not left['synthetic']},declaration='Invalid')
+    with pytest.raises(ValueError,match='declaration required'):store.declare_related_market(left,right,declaration=' ')
+    assert store.related_market_declarations()==[]
