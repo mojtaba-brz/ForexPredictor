@@ -144,3 +144,25 @@ def test_related_market_cli(bundle,tmp_path,capsys):
     assert json.loads(capsys.readouterr().out)['added'] is True
     assert main(command+['related-markets'])==0
     assert len(json.loads(capsys.readouterr().out)['related_markets'])==1
+
+
+def test_related_market_dialog_requires_confirmation_and_retains_record(bundle,tmp_path):
+    from PySide6.QtWidgets import QApplication
+    from indicator_lab.market_alias_gui import RelatedMarketDialog
+    from indicator_lab.validation import market
+    app=QApplication.instance() or QApplication([])
+    data=load_bundle(bundle);left=market(data)
+    store=ValidationStore(tmp_path/'related.sqlite3');store.observe(data)
+    dialog=RelatedMarketDialog(store,current_market=left)
+    try:
+        assert dialog.left_source.text()==left['source_id']
+        assert dialog.synthetic.isChecked()==left['synthetic']
+        dialog.right_source.setText('alternate-feed');dialog.right_symbol.setText(left['symbol'])
+        dialog.declaration.setText('Related feed; unverified historical clock')
+        assert not dialog.register.isEnabled()
+        dialog.confirm.setChecked(True);assert dialog.register.isEnabled()
+        dialog.register.click()
+        assert len(store.related_market_declarations())==1
+        assert 'alternate-feed' in dialog.history.toPlainText()
+        assert not dialog.register.isEnabled()
+    finally:dialog.close();app.processEvents()
