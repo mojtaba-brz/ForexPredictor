@@ -24,7 +24,7 @@ class ArchiveWorker(QThread):
             if self.restore:
                 result=restore_workspace(self.source,self.destination,active_ledger=self.ledger,**options)
             else:
-                result=export_workspace(self.root,self.destination,additional_bundles=self.additional_bundles,**options)
+                result=export_workspace(self.root,self.destination,active_ledger=self.ledger,additional_bundles=self.additional_bundles,**options)
             self.completed.emit(result)
         except Exception as error:self.failed.emit(str(error))
 

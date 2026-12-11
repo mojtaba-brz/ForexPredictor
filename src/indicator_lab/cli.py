@@ -75,6 +75,7 @@ def parser() -> argparse.ArgumentParser:
     workspace_actions=workspace.add_subparsers(dest='workspace_action',required=True)
     workspace_export=workspace_actions.add_parser('export')
     workspace_export.add_argument('output',type=Path);workspace_export.add_argument('--data-root',type=Path,default=Path('data'))
+    workspace_export.add_argument('--active-ledger',type=Path,help='Existing shared exposure ledger, when separate from the data root')
     workspace_export.add_argument('--include-bundle',type=Path,action='append',default=[],help='Additional retained dataset bundle')
     workspace_export.add_argument('--declaration',required=True,help='Confirm all workspace writers have stopped')
     workspace_import=workspace_actions.add_parser('restore')
@@ -235,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == 'workspace-backup':
             from .workspace_backup import export_workspace,restore_workspace
             if args.workspace_action=='export':
-                result=export_workspace(args.data_root,args.output,declaration=args.declaration,additional_bundles=args.include_bundle)
+                result=export_workspace(args.data_root,args.output,declaration=args.declaration,additional_bundles=args.include_bundle,active_ledger=args.active_ledger)
             elif args.workspace_action=='restore':
                 result=restore_workspace(args.source,args.destination,active_ledger=args.active_ledger,declaration=args.declaration)
             elif args.workspace_action=='list-discovery':
