@@ -168,6 +168,21 @@ def register_fresh_campaign(folder,campaign_id,stage_id,store,reservation_id,ext
         label=label,declaration=declaration,cancelled=cancelled,require_all=False)
 
 
+def load_stage_map(path):
+    """Bounded JSON mapping with no silently overwritten duplicate keys."""
+    with Path(path).open('rb') as stream:raw=stream.read(2*1024**2+1)
+    if len(raw)>2*1024**2:raise ValueError('Stage map exceeds input budget')
+    def unique_object(pairs):
+        result=dict(pairs)
+        if len(result)!=len(pairs):raise ValueError('Duplicate stage-map keys')
+        return result
+    mapping=json.loads(raw,object_pairs_hook=unique_object)
+    if not isinstance(mapping,dict) or not 1<=len(mapping)<=10000:
+        raise ValueError('Supply one fresh extraction ID per archived coarse stage')
+    for stage,extraction in mapping.items():_id(stage);_id(extraction)
+    return mapping
+
+
 def register_fresh_campaign_family(folder,campaign_id,stage_extractions,store,reservation_id,*,label,declaration,cancelled=lambda:False):
     """Register every archived coarse stage, in original order, as a new family."""
     if not isinstance(stage_extractions,dict) or not 1<=len(stage_extractions)<=10000:
