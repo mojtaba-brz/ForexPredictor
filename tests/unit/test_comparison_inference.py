@@ -162,5 +162,10 @@ def test_null_study_serializes_numpy_group_keys_and_retains_every_trial(tmp_path
     saved=json.loads((output/'report.json').read_text())
     assert saved['execution_complete'] is True and saved['nominal_coverage_validated'] is False
     assert saved['plan']['trials']==2 and len(saved['rates'])==40 and len(saved['family_rates'])==6
-    assert pd.read_parquet(output/'trial-intervals.parquet').trial.nunique()==2
+    recorded=pd.read_parquet(output/'trial-intervals.parquet')
+    assert recorded.trial.nunique()==2
+    from scripts.calibrate_comparison_hac import trial_scores
+    scores=trial_scores(recorded,'stationary',2)
+    assert scores.shape==(2,) and not np.isnan(scores).any()
+    assert {'estimate','standard_error'}.issubset(recorded.columns)
     assert all(row['planned_trials']==row['valid_trials']+row['unavailable_trials']==2 for row in report['rates'])
