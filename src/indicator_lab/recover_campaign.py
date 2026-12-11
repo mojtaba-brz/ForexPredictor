@@ -100,7 +100,9 @@ def _normalized_jobs(rows,cancelled):
     for row in rows:
         if cancelled():raise RuntimeError('Campaign recovery cancelled')
         if len(result)>=10000 or row['ordinal']!=len(result):raise ValueError('Invalid extraction family order or budget')
-        raw=row['spec'];size+=len(raw.encode())
+        raw=row['spec']
+        if not isinstance(raw,str):raise ValueError('Invalid extraction trial definition')
+        size+=len(raw.encode())
         if size>MAX_PLAN_BYTES:raise ValueError('Extraction family exceeds byte budget')
         spec=_object(raw)
         if digest(canonical_json(spec))!=row['task_id'] or spec.get('engine')!='parameter-extraction.v1':
@@ -146,7 +148,14 @@ def register_fresh_campaign(folder,campaign_id,stage_id,store,reservation_id,ext
         old_id=request['extraction_id']
         old_settings=db.execute('SELECT request FROM plans WHERE id=?',(old_id,)).fetchone()
         if old_settings is None:raise ValueError('Archived extraction definition missing')
-        old_jobs=[dict(row) for row in db.execute('SELECT ordinal,task_id,spec FROM jobs WHERE plan=? ORDER BY ordinal LIMIT 10001',(old_id,))]
+        old_jobs=[];size=0
+        for row in db.execute('SELECT ordinal,task_id,spec FROM jobs WHERE plan=? ORDER BY ordinal LIMIT 10001',(old_id,)):
+            if cancelled():raise RuntimeError('Campaign recovery cancelled')
+            raw=row['spec']
+            if not isinstance(raw,str):raise ValueError('Invalid archived extraction trial')
+            size+=len(raw.encode())
+            if len(old_jobs)>=10000 or size>MAX_PLAN_BYTES:raise ValueError('Archived extraction family exceeds registry budget')
+            old_jobs.append(dict(row))
         old_identity=digest(canonical_json({'request':_object(old_settings[0]),'jobs':[
             {'ordinal':r['ordinal'],'task_id':r['task_id'],'spec':_object(r['spec'])} for r in old_jobs]}))
         if old_identity!=old_workflow.get('extraction_identity') or len(old_jobs)!=old_workflow.get('planned_extractions'):
@@ -187,11 +196,15 @@ def register_fresh_campaign(folder,campaign_id,stage_id,store,reservation_id,ext
         if current is None or current['status']!='reserved' or current['plan_json']!=entry['plan_json']:
             raise ValueError('Fresh reservation changed during recovery')
         store.validation._guard_market_clock(db,current['market_id'],current['clock'],include_exposure=True)
+        if db.execute("SELECT 1 FROM validation_events WHERE plan_id=? AND event='research_campaign' LIMIT 1",(reservation_id,)).fetchone():
+            raise ValueError('Choose a reservation not already assigned to a campaign')
         if db.execute('SELECT 1 FROM exposure WHERE market_id=? AND start<? AND stop>? LIMIT 1',
                       (current['market_id'],current['protected_stop'],current['protected_start'])).fetchone():
             raise ValueError('New final overlaps already exposed archived data; reserve genuinely fresh data')
     if cancelled():raise RuntimeError('Campaign recovery cancelled')
     budget=context['budget'];options=dict(old_workflow['options'])
+    if type(budget) is not int or not 1<=budget<=10000 or not 1<=request['estimated_jobs']<=budget:
+        raise ValueError('Archived campaign budget is invalid')
     # Normal stage registration enforces current compiler/budget/lineage
     # constraints and binds the *new* reservation's discovery boundary.
     new=store.create(reservation_id,label,declaration,budget=budget)
