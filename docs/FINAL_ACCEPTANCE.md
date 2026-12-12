@@ -68,7 +68,8 @@ Recover a backup into a new workspace and open a completed campaign/stage/case.
 Compare chart values with the retained numerical summary, switch numeric fields,
 zoom, pan, reset, hover to inspect values, and check missing values. Use
 Previous rows and Next rows to navigate every saved row in bounded pages of
-1,000. Confirm missing or corrupted artifacts refuse display and no historical
+1,000; the numerical table follows the selected chart page. Confirm missing or
+corrupted artifacts refuse display and no historical
 job or holdout becomes runnable. Test the actual Windows desktop at normal
 and high display scaling. The chart uses saved row order, not a time axis.
 

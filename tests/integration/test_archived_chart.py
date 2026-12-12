@@ -28,8 +28,11 @@ def test_archived_chart_pages_and_point_inspection():
     chart = ArchivedSummaryChart(summary)
     chart.show()
     chart.canvas.draw()
+    pages = []
+    chart.pageChanged.connect(lambda start, end: pages.append((start, end)))
     assert chart.next.isEnabled()
     chart.next.click()
+    assert pages[-1] == (1000, 1002)
     assert chart.page_label.text() == 'Rows 1001–1002 of 1002'
     np.testing.assert_allclose(chart.axes.collections[0].get_offsets(), [[1001, 1001]])
     chart.canvas.draw()

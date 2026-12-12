@@ -81,10 +81,15 @@ class ArchivedCampaignDialog(QDialog):
             summary,_=result
             dialog=QDialog(self);dialog.setWindowTitle(f'Archived case {ordinal} — verified discovery summary');dialog.resize(780,480)
             layout=QVBoxLayout(dialog);note=QLabel(status+' — read-only, descriptive discovery only.');layout.addWidget(note)
-            view=QPlainTextEdit();view.setReadOnly(True);view.setPlainText(summary.head(1000).to_string(index=False,max_cols=100));layout.addWidget(view)
-            layout.addWidget(QLabel(f'{len(summary)} rows; preview limited to 1000 rows and 100 columns.'))
-            from .archived_chart import ArchivedSummaryChart
-            layout.addWidget(ArchivedSummaryChart(summary,dialog),2)
+            view=QPlainTextEdit();view.setReadOnly(True);layout.addWidget(view)
+            layout.addWidget(QLabel(f'{len(summary)} rows; table shows the chart page and up to 100 columns.'))
+            from .archived_chart import ArchivedSummaryChart, MAX_ROWS
+            chart=ArchivedSummaryChart(summary,dialog)
+            def show_rows(start,end):
+                view.setPlainText(summary.iloc[start:end].to_string(index=False,max_cols=100))
+            chart.pageChanged.connect(show_rows)
+            show_rows(0,min(MAX_ROWS,len(summary)))
+            layout.addWidget(chart,2)
             close=QPushButton('Close');close.clicked.connect(dialog.accept);layout.addWidget(close);dialog.exec()
         except Exception as error:
             self.status.setText('Cannot verify historical result: '+str(error))

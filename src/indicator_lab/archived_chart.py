@@ -3,12 +3,15 @@ import numpy as np
 from pandas.api.types import is_numeric_dtype, is_bool_dtype
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton
 
 MAX_ROWS = 1000
 
 
 class ArchivedSummaryChart(QWidget):
+    pageChanged = Signal(int, int)
+
     def __init__(self, summary, parent=None):
         super().__init__(parent)
         self.summary = summary
@@ -53,6 +56,7 @@ class ArchivedSummaryChart(QWidget):
         self.previous.setEnabled(self.page > 0)
         self.next.setEnabled(end < len(self.summary))
         self.page_label.setText(f"Rows {start + 1 if end else 0}–{end} of {len(self.summary)}")
+        self.pageChanged.emit(start, end)
         self.points = None
         self.annotation = None
         if self.field.count():
