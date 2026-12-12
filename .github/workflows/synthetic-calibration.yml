@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/calibrate_comparison_hac.py'
+      - 'src/indicator_lab/**'
+      - 'requirements-tested.txt'
       - '.github/workflows/synthetic-calibration.yml'
 
 permissions:
