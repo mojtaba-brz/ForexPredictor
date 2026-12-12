@@ -83,6 +83,8 @@ class ArchivedCampaignDialog(QDialog):
             layout=QVBoxLayout(dialog);note=QLabel(status+' — read-only, descriptive discovery only.');layout.addWidget(note)
             view=QPlainTextEdit();view.setReadOnly(True);view.setPlainText(summary.head(1000).to_string(index=False,max_cols=100));layout.addWidget(view)
             layout.addWidget(QLabel(f'{len(summary)} rows; preview limited to 1000 rows and 100 columns.'))
+            from .archived_chart import ArchivedSummaryChart
+            layout.addWidget(ArchivedSummaryChart(summary,dialog),2)
             close=QPushButton('Close');close.clicked.connect(dialog.accept);layout.addWidget(close);dialog.exec()
         except Exception as error:
             self.status.setText('Cannot verify historical result: '+str(error))
