@@ -194,7 +194,7 @@ the newer runtime without a system-wide Python installation and build a test ZIP
 
 ~~~powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/get_test_python.ps1 -Destination build/python312
-build/python312/python/python.exe -m venv .venv312
+.\build\python312\python\python.exe -m venv .venv312
 .\.venv312\Scripts\python.exe -m pip install -r requirements-tested.txt
 .\.venv312\Scripts\python.exe scripts\build_portable_windows.py build artifacts\portable-test
 .\.venv312\Scripts\python.exe scripts\build_portable_windows.py verify artifacts\portable-test
