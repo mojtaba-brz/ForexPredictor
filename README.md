@@ -69,6 +69,17 @@ source aliases and related markets cannot be certified by the software. Previous
 inspected Waddah data is correctly rejected as fresh. Independent market validation
 has not been claimed; the full GUI lifecycle demonstration is explicitly synthetic.
 
+## Recovered historical results
+
+Use **Backups > Browse archived campaigns...** to choose a recovered research
+folder, then open a campaign, stage and case. The verified numerical summary is
+read-only. Select **Load retained target series** to inspect saved target values
+without rerunning analysis. The target chart labels endpoint bar-open coordinates
+as UTC only when the retained source explicitly records verified UTC semantics;
+otherwise it labels source-clock coordinates or saved row positions. The table
+follows the displayed page. Actual recovered-workspace and high-DPI acceptance
+remain separate from the synthetic interface tests.
+
 ## Current reliability workflow
 
 **Reliability > Exploratory reliability** estimates probability/lift, mean/median,

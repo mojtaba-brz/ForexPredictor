@@ -136,10 +136,18 @@ Recover a backup into a new workspace and open a completed campaign/stage/case.
 Compare chart values with the retained numerical summary, switch numeric fields,
 zoom, pan, reset, hover to inspect values, and check missing values. Use
 Previous rows and Next rows to navigate every saved row in bounded pages of
-1,000; the numerical table follows the selected chart page. Confirm missing or
-corrupted artifacts refuse display and no historical
-job or holdout becomes runnable. Test the actual Windows desktop at normal
-and high display scaling. The chart uses saved row order, not a time axis.
+1,000; the numerical table follows the selected chart page. The summary chart
+uses saved row position, not time. Loading the retained target table is a
+separate background verification step. Its chart uses retained endpoint bar-open
+coordinates when strictly ordered and unambiguous. It labels an axis UTC only
+when the retained source manifest explicitly declares UTC, verified alignment,
+and a non-synthetic source; otherwise it labels source-clock seconds or falls
+back to row positions. Missing values and endpoints are omitted. Target viewing
+rejects files over 256 MiB, tables above 100,000 rows or 3,000,000 cells,
+and unsupported non-numeric field types.
+Confirm changed, missing or corrupted artifacts refuse display and no historical
+job or holdout becomes runnable. Test a real recovered workspace on Windows at
+normal and high display scaling; synthetic Qt tests do not replace this check.
 
 ## Integration and cleanup
 

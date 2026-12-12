@@ -41,8 +41,65 @@ def test_archived_case_result(tmp_path, monkeypatch):
     (folder / "COMPLETE").write_bytes(canonical_json({
         "task_id": task, "members": {n: digest((folder / n).read_bytes()) for n in names}
     }))
+    ledger = data / "research_locks.sqlite3"
+    ledger.write_bytes(b"existing exposure ledger sentinel")
+    protected = [data / name for name in ("research_stages.sqlite3", "workflows.sqlite3", "batches.sqlite3", "research_locks.sqlite3")]
+    before = {path: path.read_bytes() for path in protected}
     status, result = recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0)
+    assert {path: path.read_bytes() for path in protected} == before
     assert result[0]["value"].tolist() == [42]
+    _, detailed = recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0, include_targets=True)
+    assert detailed[2]["value"].tolist() == [1]
+    assert {path: path.read_bytes() for path in protected} == before
+    _, identified = recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0, include_identity=True)
+    _, identified_targets = recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0, include_targets=True, include_identity=True)
+    assert identified[2] == identified_targets[3]
+    assert identified[2].startswith(name + ":")
+    # The consumed data must be the same bytes whose checksum was verified.
+    original_read = pd.read_parquet
+    summary_bytes = (folder / "summary.parquet").read_bytes()
+    changed = False
+    def mutate_after_verification(source, *args, **kwargs):
+        nonlocal changed
+        if not changed:
+            (folder / "summary.parquet").write_bytes(b"changed after verification")
+            changed = True
+        return original_read(source, *args, **kwargs)
+    with monkeypatch.context() as context:
+        context.setattr(pd, "read_parquet", mutate_after_verification)
+        _, verified = recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0)
+        assert verified[0]["value"].tolist() == [42]
+    (folder / "summary.parquet").write_bytes(summary_bytes)
+    target_bytes = (folder / "targets.parquet").read_bytes()
+    changed = False
+    def mutate_target_after_verification(source, *args, **kwargs):
+        nonlocal changed
+        if not changed:
+            (folder / "targets.parquet").write_bytes(b"changed after verification")
+            changed = True
+        return original_read(source, *args, **kwargs)
+    with monkeypatch.context() as context:
+        context.setattr(pd, "read_parquet", mutate_target_after_verification)
+        _, verified = recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0, include_targets=True)
+        assert verified[2]["value"].tolist() == [1]
+    (folder / "targets.parquet").write_bytes(target_bytes)
+    marker_bytes = (folder / "COMPLETE").read_bytes()
+    import json
+    pd.DataFrame({"value": range(100001)}).to_parquet(folder / "targets.parquet")
+    marker = json.loads(marker_bytes)
+    marker["members"]["targets.parquet"] = digest((folder / "targets.parquet").read_bytes())
+    (folder / "COMPLETE").write_bytes(canonical_json(marker))
+    with pytest.raises(ValueError, match="viewing budget"):
+        recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0, include_targets=True)
+    # The existing summary view remains accessible without loading the target table.
+    assert recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0)[1][0]["value"].tolist() == [42]
+    pd.DataFrame({"value": ["unexpected text"]}).to_parquet(folder / "targets.parquet")
+    marker["members"]["targets.parquet"] = digest((folder / "targets.parquet").read_bytes())
+    (folder / "COMPLETE").write_bytes(canonical_json(marker))
+    with pytest.raises(ValueError, match="unsupported field types"):
+        recovered_results.archived_case_result(tmp_path, "campaign", "stage", 0, include_targets=True)
+    (folder / "targets.parquet").write_bytes(target_bytes)
+    (folder / "COMPLETE").write_bytes(marker_bytes)
     with pytest.raises(ValueError):
         recovered_results.archived_case_result(tmp_path, "other", "stage", 0)
     (folder / "targets.parquet").write_bytes(b"corrupt")

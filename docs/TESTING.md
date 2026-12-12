@@ -1,5 +1,15 @@
 # Test and reproduction instructions
 
+## Retained historical result charts
+
+`python -m pytest -q -W error::RuntimeWarning tests/unit/test_recovered_results.py tests/unit/test_batch.py tests/integration/test_archived_results_dialog.py tests/integration/test_archived_chart.py`
+checks verified artifact bytes and identities, read-only registry and ledger
+access, background loading, bounded target tables, missing and ambiguous endpoint
+coordinates, UTC labeling, pagination, hover inspection and toolbar reset.
+Synthetic Qt rendering on the Windows backend was exercised at application scale
+factors 100% and 150%. These tests do not supply actual historical screenshots or
+replace real recovered-workspace and interactive display acceptance.
+
 ## Recovered discovery regression
 
 `python -m pytest -q tests/unit/test_recovered_discovery.py tests/integration/test_workspace_backup_gui.py`

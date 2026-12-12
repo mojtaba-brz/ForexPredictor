@@ -19,6 +19,9 @@ def test_batch_preflight_cache_duplicate_requests_pause_resume_and_integrity(bun
     assert [j['status'] for j in store.jobs(batch)]==['completed','completed','cached','cached']
     row=store.jobs(batch)[0];summary,metadata=store.load(row['path'],row['task_id'])
     assert metadata['task_spec']['discovery_rows']==21 and metadata['batch_scope'].startswith('Discovery')
+    retained_summary,retained_metadata,targets=store.load(row['path'],row['task_id'],include_targets=True)
+    assert retained_summary.equals(summary) and retained_metadata==metadata
+    assert len(targets)==21 and 'endpoint_time_h1' in targets.columns
     before=[j['path'] for j in store.jobs(batch)];store.run(batch);assert before==[j['path'] for j in store.jobs(batch)]
     other=store.plan([bundle],[1]);store.run(other);assert store.jobs(other)[0]['status']=='cached'
     Path(row['path'],'summary.parquet').write_bytes(b'corrupted')

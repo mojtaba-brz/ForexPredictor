@@ -9,7 +9,10 @@ standard-user isolated startup and synthetic analysis and a Windows Qt
 startup/shutdown. Fresh CI and independent clean-machine acceptance remain open.
 The package build records the Git revision and tracked dirty state and copies only
 Git-tracked application sources. Historical summary chart and table pages are
-bounded at 1,000 rows, with hover inspection and no implied time axis. Synthetic
+bounded at 1,000 rows, with hover inspection and no implied time axis. Retained
+targets load and verify off the UI thread, preserve artifact identity, and use
+unambiguous endpoint coordinates with UTC labels only for explicitly verified
+UTC sources; synthetic UI checks do not replace real-workspace acceptance. Synthetic
 null reports add planned-trial conservative failure rates; market, fitted-model,
 and general nominal coverage remain unsupported. An independent 200-trial IID
 fitted/refit diagnostic now reports unconditional and conditional targets with
