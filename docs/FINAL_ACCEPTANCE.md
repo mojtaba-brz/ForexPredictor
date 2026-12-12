@@ -90,7 +90,10 @@ entry points because its UTC mapping is unverified. These are sample-level
 interface and gate checks, not independent UTC evidence or general indicator-
 availability verification. Job IDs, records and hashes are retained in
 `docs/evidence/native-clock-litefinance-20261212/`; the bridge was 0.16.
-No trading calls were made.
+No trading calls were made. Broker-published 2026 spring and autumn notices,
+an MT5-demo notice and the general seasonal schedule are linked in that
+evidence folder; they do not establish exact transition instants or independently
+verify this historical feed.
 
 Use the exact broker/server/feed and source-clock semantics. Obtain independent
 UTC evidence (broker historical offset records or independently timestamped
