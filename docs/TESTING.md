@@ -5,6 +5,11 @@ probe, see `docs/evidence/portable-native-mt5-20261212/README.md`. It uses a
 running terminal for discovery and a separate scratch MQL5 tree for compilation;
 it does not attach a worker or exercise chart automation.
 
+The separate `docs/evidence/portable-worker-live-20261212/` record covers an
+actual packaged DataPage automatic chart selection, live research-worker setup,
+two-bar readiness test and restoration of the original worker. This is a local
+native test, not a clean-machine acceptance or UTC validation.
+
 Adaptive-selection synthetic diagnostic: `python -m scripts.validate_selection_null --output artifacts/selection-independent --trials 2000 --rows 100 --candidates 20 --seed 734021`. Its predeclared plan, full candidate and trial records, and checksums are retained under `docs/evidence/selection-independent-2000/`; a separately seeded two-trial plumbing pilot is retained alongside it. Run `python -m pytest -q -W error::RuntimeWarning tests/unit/test_selection_null.py` for replay, completeness, failure-denominator, checksum and budget checks. This IID global-null study is not a market calibration.
 
 ## Retained historical result charts

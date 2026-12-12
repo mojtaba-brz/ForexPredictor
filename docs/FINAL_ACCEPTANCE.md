@@ -27,9 +27,14 @@ closed. The relocated b0b0d88 candidate's Python 3.12.16 runtime connected
 read-only to the running MT5 build 6380, discovered 380 symbols including
 EURUSD_o, and compiled its packaged worker with MetaEditor build 6380 into an
 isolated scratch MQL5 tree (zero errors and warnings). The retained probe and
-sanitized results are in `docs/evidence/portable-native-mt5-20261212/`. This
-does not verify chart attachment or automatic setup on the installed terminal,
-and manual clean-machine acceptance remains open. The runtime archive checksum
+sanitized results are in `docs/evidence/portable-native-mt5-20261212/`. The same
+candidate's packaged DataPage, with a preselected terminal and blank chart
+field, automatically selected EURUSD_o,M5 and prepared its research worker on
+the running terminal. A two-bar bridge 0.16 readiness job passed; the original
+worker was restored and passed its own two-bar readiness job. The retained
+evidence is in `docs/evidence/portable-worker-live-20261212/`. This did not
+exercise a human Connect or Prepare click, and manual clean-machine acceptance
+remains open. The runtime archive checksum
 establishes integrity relative to the pinned release, not independent code signing.
 A relocated candidate passed startup and synthetic analysis in a short standard-user
 path containing spaces. A second relocation under a deeply nested project path
