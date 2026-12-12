@@ -2,6 +2,12 @@
 
 ## Restricted acceptance integration ? current work
 
+For delivery the user selected MT5's source clock and waived independent UTC
+verification as a prerequisite. Sampled worker, Python and tick coordinates agree;
+one directly read Data Window candle also matched the Python and worker output.
+This is sample-level evidence. Native UTC alignment remains unverified and FX
+protections remain in force. See `FINAL_ACCEPTANCE.md`.
+
 A CPython 3.12.16 Windows candidate replaces the end-of-life 3.10.0 runtime in
 the portable workflow; local strict 3.12 and 3.10 suites passed 734 tests each
 before the final packaging-provenance test was added. The candidate passed a

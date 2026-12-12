@@ -1,0 +1,36 @@
+{
+  "scope": "One directly observed MT5 Data Window candle compared with same-feed Python and checksummed worker outputs; no UTC assertion.",
+  "chart": "EURUSD_o,M5",
+  "displayed": {
+    "date": "2026.12.10",
+    "time": "19:20",
+    "open": 1.08015,
+    "high": 1.08026,
+    "low": 1.07987,
+    "close": 1.07987
+  },
+  "python_api": {
+    "coordinate": 1796930400,
+    "open": 1.08015,
+    "high": 1.08026,
+    "low": 1.07987,
+    "close": 1.07987
+  },
+  "worker": {
+    "coordinate": 1796930400,
+    "open": 1.08015,
+    "high": 1.08026,
+    "low": 1.07987,
+    "close": 1.07987
+  },
+  "worker_job_id": "6b1c2eaec6954a1b9c8c4c1d5e7f4d64",
+  "worker_rows": 2,
+  "worker_manifest_sha256": "a3351058c9084c4315a08e623a348cf53d2bd08b787d081b45e26c44de2e57e6",
+  "worker_data_sha256": "f639c37220b3f66a5339caa504282a4ed28369e8260a58c67ffab036670c21b3",
+  "time_encoding_note": "Source coordinate is compared to displayed calendar fields; this does not establish UTC semantics.",
+  "window_restored_hidden": true,
+  "worker_running_after": true,
+  "mailbox_empty_after": true,
+  "utc_mapping_verified": false,
+  "limitations": "One displayed candle; other sampled dates compare worker, Python and ticks without direct Data Window observation."
+}

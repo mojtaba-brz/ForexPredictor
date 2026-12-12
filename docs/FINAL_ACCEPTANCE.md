@@ -136,18 +136,26 @@ an MT5-demo notice and the general seasonal schedule are linked in that
 evidence folder; they do not establish exact transition instants or independently
 verify this historical feed.
 
-Use the exact broker/server/feed and source-clock semantics. Obtain independent
-UTC evidence (broker historical offset records or independently timestamped
-same-feed observations) across both spring and autumn transitions and ordinary
-periods. Matching MT5 worker/Python/tick OHLC integer timestamps is not independent
-UTC evidence. Record source and UTC seconds, provenance, scope, and offsets.
-Use at least two distinct anchors bounding each declared interval, and reject
-gaps, ambiguous overlapping fall-back coordinates and uncovered timestamps.
-Compare worker and Python bars and tick-derived OHLC in each interval; verify
-closed-bar boundaries and FX quote valuation alignment. Do not mark the dataset
-native UTC verified solely from a declared mapping. Do not use an already
-exposed period as a new holdout. Historical broker evidence must be supplied
-and independently checked before this gate can be closed.
+The user selected the clock shown by MT5 as the research time basis and waived
+independent UTC verification as a delivery prerequisite. The worker obtains bar
+open coordinates from MT5 CopyRates/CopyTime and writes those source coordinates;
+the sampled worker, Python and tick records agree as described above. MetaQuotes
+documents CopyTime as bar-opening history and uses CopyRates bar times as chart
+coordinates in its ChartTimePriceToXY example. On the active EURUSD_o M5 chart,
+the Data Window displayed 2026-12-10 19:20 and OHLC 1.08015, 1.08026, 1.07987,
+1.07987. That same bar and all four prices matched both the Python API and a
+checksummed two-bar worker extraction. The Data Window was then restored to its
+previous hidden state. This is one directly observed candle, not proof covering
+all dates. Evidence is `docs/evidence/native-clock-litefinance-20261212/native-display-clock-20261212.json`.
+See https://www.mql5.com/en/docs/series/copytime and
+https://www.mql5.com/en/docs/chart_operations/charttimepricetoxy.
+
+This decision does not establish a UTC mapping or infer daylight-saving rules
+from broker location. `utc_mapping_verified` remains false and FX paths requiring
+verified alignment continue to reject the native dataset. Any future UTC
+verification requires feed-specific independent evidence and bounded anchors;
+ambiguous or uncovered periods must remain rejected. Do not use an already
+exposed period as a new holdout.
 
 ## Historical charts
 
