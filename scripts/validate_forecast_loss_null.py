@@ -7,6 +7,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from indicator_lab.calibration_reporting import planned_failure_summary
 from indicator_lab.domain import canonical_json,digest
 from indicator_lab.forecast_inference import LossSample,analyse_loss_samples
 from indicator_lab.statistics import ReliabilitySpec,adjust_family,wilson_interval
@@ -75,13 +76,16 @@ def run(output,trials=100,rows=800,replicates=199,seed=67341):
         valid=int(group.valid.sum());rejects=int(group.rejects_zero.sum());lo,hi=wilson_interval(rejects,valid)
         rates.append({**dict(zip(keys,[v.item() if isinstance(v,np.generic) else v for v in values])),
             'planned_trials':trials,'valid_trials':valid,'unavailable_trials':trials-valid,'rejections':rejects,
-            'rejection_rate':rejects/valid if valid else None,'mc95_low':lo,'mc95_high':hi})
+            'rejection_rate':rejects/valid if valid else None,'mc95_low':lo,'mc95_high':hi,
+            **planned_failure_summary(trials,valid,rejects)})
     keys=['hac_lags','block_length','correction']
     for values,group in family_table.groupby(keys,sort=False):
         rejects=int(group.any_rejection.sum());lo,hi=wilson_interval(rejects,len(group))
         family_rates.append({**dict(zip(keys,[v.item() if isinstance(v,np.generic) else v for v in values])),
             'trials':len(group),'family_rejections':rejects,'family_rejection_rate':rejects/len(group),
-            'mc95_low':lo,'mc95_high':hi,'all_tests_valid_trials':int(group.valid_tests.eq(4).sum())})
+            'mc95_low':lo,'mc95_high':hi,'all_tests_valid_trials':int(group.valid_tests.eq(4).sum()),
+            **planned_failure_summary(len(group),int(group.valid_tests.eq(4).sum()),
+                int(group.loc[group.valid_tests.eq(4),'any_rejection'].sum()))})
     pd.DataFrame(rates).to_csv(output/'rates.csv',index=False);pd.DataFrame(family_rates).to_csv(output/'family-rates.csv',index=False)
     report={'execution_complete':True,'nominal_coverage_validated':False,'plan_sha256':digest(plan_bytes),
         'plan':plan,'elapsed_seconds':round(time.perf_counter()-started,3),'rates':rates,'family_rates':family_rates,

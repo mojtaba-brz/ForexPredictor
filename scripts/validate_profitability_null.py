@@ -8,6 +8,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from indicator_lab.calibration_reporting import planned_failure_summary
 from indicator_lab.domain import canonical_json,digest
 from indicator_lab.storage import Dataset
 from indicator_lab.profitability import ContractAssumptions,CostAssumptions,ExecutionSpec,EXECUTION_SOURCE_SHA256
@@ -57,7 +58,8 @@ def run(output,trials=200,rows=600,replicates=199,seed=934172):
         valid=int(group.available.sum());rejected=int(group.excluded_zero.sum());lo,hi=wilson_interval(rejected,valid) if valid else (None,None)
         rates.append({'policy':key[0],'horizon':int(key[1]),'metric':key[2],'method':key[3],
             'block_length':None if pd.isna(key[4]) else int(key[4]),'planned_trials':trials,'valid_trials':valid,'unavailable_trials':trials-valid,
-            'rejections':rejected,'rejection_rate':rejected/valid if valid else None,'mc95_low':lo,'mc95_high':hi})
+            'rejections':rejected,'rejection_rate':rejected/valid if valid else None,'mc95_low':lo,'mc95_high':hi,
+            **planned_failure_summary(trials,valid,rejected)})
     report={'execution_complete':True,'nominal_coverage_claim':False,'plan':plan,'elapsed_seconds':time.perf_counter()-started,'results':rates}
     (output/'report.json').write_bytes(canonical_json(report));print(pd.DataFrame(rates).to_string(index=False),flush=True)
 

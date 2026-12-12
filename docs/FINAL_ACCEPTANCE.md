@@ -45,7 +45,14 @@ These are family failure rates, not individual interval coverage. The independen
 evaluation uses a cutoff frozen from separate calibration streams. This does not
 establish moving-block bootstrap coverage, sparse conditional signals, fitted-model
 or refitting uncertainty, or general market validity. Existing finite-sample and
-multiple-selection limits remain open.
+multiple-selection limits remain open. The ordinary, forecast-loss, comparison
+and execution null-study reports now include planned-trial composite failure
+rates and Wilson Monte Carlo intervals, counting unavailable trials as failures;
+legacy rejection rates are conditional on available intervals. Family reports
+also count a trial with any unavailable planned test as a composite failure.
+These conservative failure rates are not estimates of unknown rejection outcomes.
+Study-level exceptions still stop those scripts; completed studies must be checked
+for all planned rows before treating a report as complete.
 
 ## Native historical clock
 

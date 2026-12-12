@@ -7,6 +7,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from indicator_lab.calibration_reporting import planned_failure_summary
 from indicator_lab.comparison_inference import ContrastSample,analyse_contrasts
 from indicator_lab.statistics import ReliabilitySpec,adjust_family,wilson_interval
 
@@ -85,13 +86,16 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'
         valid=int(group.valid.sum());rejected=int(group.rejects_zero.sum());lo,hi=wilson_interval(rejected,valid)
         rates.append({**dict(zip(['hac_lags','block_length','horizon','metric','method'],[value.item() if isinstance(value,np.generic) else value for value in keys])),
             'planned_trials':trials,'valid_trials':valid,'unavailable_trials':trials-valid,'rejections':rejected,
-            'rejection_rate':rejected/valid if valid else None,'mc95_low':lo,'mc95_high':hi})
+            'rejection_rate':rejected/valid if valid else None,'mc95_low':lo,'mc95_high':hi,
+            **planned_failure_summary(trials,valid,rejected)})
     family_rates=[]
     for keys,group in families.groupby(['hac_lags','block_length','method'],sort=False):
         rejected=int(group.any_rejection.sum());lo,hi=wilson_interval(rejected,len(group))
         family_rates.append({**dict(zip(['hac_lags','block_length','method'],[value.item() if isinstance(value,np.generic) else value for value in keys])),'trials':len(group),
             'family_rejections':rejected,'family_rejection_rate':rejected/len(group),'mc95_low':lo,'mc95_high':hi,
-            'all_tests_valid_trials':int(group.valid_tests.eq(8 if design=='stationary' else 4).sum())})
+            'all_tests_valid_trials':int(group.valid_tests.eq(8 if design=='stationary' else 4).sum()),
+            **planned_failure_summary(len(group),int(group.valid_tests.eq(group.planned_tests).sum()),
+                int(group.loc[group.valid_tests.eq(group.planned_tests),'any_rejection'].sum()))})
     pd.DataFrame(rates).to_csv(output/'rates.csv',index=False,float_format='%.17g')
     pd.DataFrame(family_rates).to_csv(output/'family-rates.csv',index=False,float_format='%.17g')
     table.to_parquet(output/'trial-intervals.parquet',index=False);families.to_parquet(output/'trial-families.parquet',index=False)
