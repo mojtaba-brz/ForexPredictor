@@ -24,7 +24,7 @@ ROOT=Path(__file__).resolve().parents[1]
 LAUNCHER='''@echo off\r\nsetlocal\r\nset "PYTHONHOME="\r\nset "PYTHONPATH="\r\nstart "" /D "%~dp0" "%~dp0runtime\\pythonw.exe" -I "%~dp0Open_Indicator_Lab.pyw"\r\n'''
 MANIFEST='PORTABLE-MANIFEST.json'
 PACKAGE_ROOTS={'runtime','src','scripts','mt5','examples'}
-PACKAGE_FILES={'Open_Indicator_Lab.pyw','Open Indicator Lab.cmd','START_HERE.txt','README.md','CHANGELOG.md','FUTURE_WORK.md','requirements-tested.txt'}
+PACKAGE_FILES={'Open_Indicator_Lab.pyw','Open Indicator Lab.cmd','START_HERE.txt','BUILD-INFO.json','README.md','CHANGELOG.md','FUTURE_WORK.md','requirements-tested.txt'}
 
 
 def file_hash(path):
@@ -83,6 +83,35 @@ def copy_tree(source,destination):
     shutil.copytree(source,destination,ignore=shutil.ignore_patterns('__pycache__','*.pyc','*.pyo','*.ex5','*.egg-info'))
 
 
+def source_provenance(root):
+    """Record the checkout identity and fail closed when Git is unavailable."""
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+    commit=git('rev-parse','--verify','HEAD')
+    if len(commit)!=40 or any(c not in '0123456789abcdef' for c in commit):
+        raise ValueError('Invalid source commit')
+    return {'version':1,'source_commit':commit,
+            'tracked_changes':bool(git('status','--porcelain','--untracked-files=no'))}
+
+
+def copy_tracked_source(root, destination):
+    """Copy only Git-indexed distribution sources, never local untracked files."""
+    names=subprocess.check_output(['git','ls-files','-z','--','src','mt5','examples'],cwd=root)
+    files=names.decode('utf-8').split('\0')
+    copied=0
+    for name in filter(None,files):
+        relative=Path(name)
+        if relative.is_absolute() or '..' in relative.parts or relative.parts[0] not in ('src','mt5','examples'):
+            raise ValueError('Invalid tracked source path')
+        source=root/relative
+        if (not source.resolve().is_relative_to(root.resolve()) or
+                any(part.is_symlink() for part in (source,*list(source.parents)[:len(relative.parts)-1]))
+                or not source.is_file()):raise ValueError('Missing or unsafe tracked source: '+name)
+        target=destination/relative;target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(source,target);copied+=1
+    if not copied:raise ValueError('No tracked source files found')
+
+
 def pinned_distributions(requirements):
     names=set()
     for line in requirements.read_text(encoding='utf-8').splitlines():
@@ -104,20 +133,23 @@ def pinned_distributions(requirements):
 
 
 def build(destination):
-    if sys.platform!='win32' or sys.version_info[:3]!=(3,10,0) or sys.maxsize<2**32:
-        raise ValueError('Build with the tested 64-bit Windows Python 3.10.0 environment')
+    if sys.platform!='win32' or sys.version_info[:3] not in ((3,10,0),(3,12,16)) or sys.maxsize<2**32:
+        raise ValueError('Build with a tested 64-bit Windows Python 3.10.0 or 3.12.16 environment')
+    runtime_files=('python.exe','pythonw.exe',f'python{sys.version_info.major}{sys.version_info.minor}.dll',
+                   'python3.dll','vcruntime140.dll','vcruntime140_1.dll','LICENSE.txt')
     destination=Path(destination).resolve()
     if destination.exists():raise FileExistsError('Choose a new package destination')
     if any(destination.is_relative_to((ROOT/name).resolve()) for name in ('src','scripts','mt5','examples')):
         raise ValueError('Package destination cannot be inside a copied source directory')
+    provenance=source_provenance(ROOT)
     distributions=list(pinned_distributions(ROOT/'requirements-tested.txt'))
     base=Path(sys.base_prefix).resolve();site=Path(sys.prefix,'Lib','site-packages').resolve()
     if base==Path(sys.prefix).resolve() or not site.is_dir():raise ValueError('Build from the pinned project virtual environment')
-    for name in ('python.exe','pythonw.exe','python310.dll','python3.dll','vcruntime140.dll','vcruntime140_1.dll','LICENSE.txt'):
+    for name in runtime_files:
         if not (base/name).is_file():raise ValueError('Missing Python runtime file: '+name)
     destination.mkdir(parents=True)
     runtime=destination/'runtime';runtime.mkdir()
-    for name in ('python.exe','pythonw.exe','python310.dll','python3.dll','vcruntime140.dll','vcruntime140_1.dll','LICENSE.txt'):
+    for name in runtime_files:
         shutil.copy2(base/name,runtime/name)
     shutil.copytree(base/'Lib',runtime/'Lib',ignore=shutil.ignore_patterns('site-packages','__pycache__','*.pyc','test','tests'))
     copy_tree(base/'DLLs',runtime/'DLLs')
@@ -135,19 +167,23 @@ def build(destination):
             target=package_site/relative;target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(source,target);copied.add(relative)
     (package_site/'indicator_lab_source.pth').write_text('../../../src\n',encoding='utf-8')
-    for name in ('src','mt5','examples'):
-        copy_tree(ROOT/name,destination/name)
+    copy_tracked_source(ROOT,destination)
     (destination/'scripts').mkdir()
     for name in ('compile.ps1','reload-worker.ps1','attach_mt5_worker.py','refresh_mt5_navigator.py','diagnose_mt5.py'):
         shutil.copy2(ROOT/'scripts'/name,destination/'scripts'/name)
     for name in ('Open_Indicator_Lab.pyw','README.md','CHANGELOG.md','FUTURE_WORK.md','requirements-tested.txt'):
         shutil.copy2(ROOT/name,destination/name)
+    (destination/'BUILD-INFO.json').write_text(json.dumps(provenance,sort_keys=True),encoding='utf-8')
     (destination/'Open Indicator Lab.cmd').write_bytes(LAUNCHER.encode('utf-8'))
     (destination/'START_HERE.txt').write_text(
-        'Extract the whole folder to a writable location, then double-click Open Indicator Lab.cmd.\n'
+        'Extract the whole folder to a writable standard-user location, then double-click Open Indicator Lab.cmd. '
+        'No separately installed Python is required. This test package is unsigned.\n'
         'Choose MT5 & Data to connect, or open the synthetic example to explore.\n'
         'Make the desired MT5 chart active and use Prepare worker to set up the research worker. '
-        'Portable worker preparation was tested on EURUSD_o,M5; other terminal cases and clean-machine installation remain unverified.\n',encoding='utf-8')
+        'Portable worker preparation was tested on EURUSD_o,M5; other terminal cases and clean-machine installation remain unverified.\n'
+        'If startup fails, extract every file again, verify the supplied SHA-256 checksum, '
+        'and ensure the folder and workspace are writable. For MT5 setup, start the intended '
+        'terminal and select it in MT5 & Data; check that MetaEditor is installed and the active chart matches.\n',encoding='utf-8')
     seal(destination)
     return destination
 

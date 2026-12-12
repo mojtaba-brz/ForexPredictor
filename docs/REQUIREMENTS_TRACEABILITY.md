@@ -1,5 +1,20 @@
 # Requirements and milestone ledger
 
+## Restricted acceptance integration ? current work
+
+A CPython 3.12.16 Windows candidate replaces the end-of-life 3.10.0 runtime in
+the portable workflow; local strict 3.12 and 3.10 suites passed 734 tests each
+before the final packaging-provenance test was added. The candidate passed a
+standard-user isolated startup and synthetic analysis and a Windows Qt
+startup/shutdown. Fresh CI and independent clean-machine acceptance remain open.
+The package build records the Git revision and tracked dirty state and copies only
+Git-tracked application sources. Historical summary chart and table pages are
+bounded at 1,000 rows, with hover inspection and no implied time axis. Synthetic
+null reports add planned-trial conservative failure rates; market, fitted-model,
+and general nominal coverage remain unsupported. UTC mapping and native FX
+safety gates remain unverified pending independent broker evidence.
+
+
 Numerical-reference follow-up (2026-12-10): reproduced the paired-t precision
 warning with exact binary inputs; independent Decimal variance is zero. Exact
 and precision-limited ordinary t references now remain N/A with explicit reasons

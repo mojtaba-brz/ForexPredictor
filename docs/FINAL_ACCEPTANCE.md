@@ -16,16 +16,16 @@ package SHA, errors, and screenshots. Test MT5 separately with a supported
 terminal and the research worker; do not enable trading. Hosted CI is not a
 substitute for manual clean-machine acceptance. Package is unsigned.
 
-Security release blocker: the existing tested runtime is CPython 3.10.0.
-Python 3.10 reached upstream end of life on 2026-10-01; it receives no further
-security fixes (https://peps.python.org/pep-0619/). A package built with this
-runtime is a test artifact, not a security-maintained final release. Migrate to
-a supported Python release and independently revalidate the pinned dependencies,
-portable runtime, MT5 bindings and complete regression suite before release.
-A pip dry run resolved the existing pins for Windows CPython 3.12, including
-MetaTrader5; this establishes wheel availability only, not working compatibility
-or the security of a particular interpreter build. The runtime has not been
-silently changed.
+The previous runtime was CPython 3.10.0, whose series reached upstream end of
+life on 2026-10-01 (https://peps.python.org/pep-0619/). The package workflow now
+uses the separately published python-build-standalone CPython 3.12.16 Windows
+runtime, downloaded from release 20261208 and verified against SHA-256
+`a5cba4b190026e24b39c7c86393158f3efb13650ae082620470fdc8cdab7bd74`.
+Dependency versions are unchanged. A local package passed isolated startup and
+synthetic analysis under a standard user, and a Windows Qt window opened and
+closed. The packaged MetaTrader5 binding imports, but a live terminal was not used. A full strict Python 3.12 regression passed 734 tests; fresh workflow CI, native
+MT5 operation and manual clean-machine acceptance remain separate gates. The runtime archive checksum
+establishes integrity relative to the pinned release, not independent code signing.
 
 ## Statistical calibration
 
