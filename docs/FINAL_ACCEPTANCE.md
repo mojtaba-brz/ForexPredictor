@@ -26,6 +26,10 @@ synthetic analysis under a standard user, and a Windows Qt window opened and
 closed. The packaged MetaTrader5 binding imports, but a live terminal was not used. A full strict Python 3.12 regression passed 734 tests; fresh workflow CI, native
 MT5 operation and manual clean-machine acceptance remain separate gates. The runtime archive checksum
 establishes integrity relative to the pinned release, not independent code signing.
+A relocated candidate passed startup and synthetic analysis in a short standard-user
+path containing spaces. A second relocation under a deeply nested project path
+failed when Windows could not load a PyArrow DLL because the path was too long.
+Install in a short user-writable path; this failure is not a clean-machine pass.
 
 ## Statistical calibration
 
@@ -53,6 +57,15 @@ also count a trial with any unavailable planned test as a composite failure.
 These conservative failure rates are not estimates of unknown rejection outcomes.
 Study-level exceptions still stop those scripts; completed studies must be checked
 for all planned rows before treating a report as complete.
+
+A separate predeclared stationary diagnostic used 200 evaluation trials, 120
+rows, a sparse mask threshold of 2.4, 99 bootstrap replicates, and seed 1549210.
+All planned HAC and moving-block cells were unavailable in all 200 trials;
+the composite failure rate was 200/200, with pointwise Wilson 95% interval
+[0.9812, 1.0]. An independent two-trial plumbing pilot used seed 987210; neither
+sample was used to tune a procedure. No fitted-model or market inference follows.
+The plan, full trial records, report and checksums are retained in
+`docs/evidence/sparse-small-independent-200/`.
 
 ## Native historical clock
 

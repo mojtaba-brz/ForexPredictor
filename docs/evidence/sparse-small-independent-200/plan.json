@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "trials": 200,
+  "rows": 120,
+  "replicates": 99,
+  "seed": 1549210,
+  "burn_in": 300,
+  "horizons": [
+    1,
+    5
+  ],
+  "cases": [
+    {
+      "hac_lags": 12,
+      "block_length": 10
+    },
+    {
+      "hac_lags": 24,
+      "block_length": 20
+    }
+  ],
+  "confidence": 0.95,
+  "alpha": 0.05,
+  "return_ar": 0.5,
+  "signal_ar": 0.6,
+  "innovation_std_pct": 0.05,
+  "signal_innovation_cross_correlation": 0.3,
+  "condition": "abs(exogenous AR signal) > 2.4 for each forecast",
+  "mask_threshold": 2.4,
+  "forecast": "sign(exogenous AR signal), independent of every price innovation",
+  "target": "100*(close[t+h]/close[t]-1); compounded one-bar percentage returns; last h targets missing",
+  "nulls": "Both condition masks are independent of all prices, so conditional mean/up gaps are zero. Exchangeable symmetric action processes make paired accuracy/signed-return gaps zero on their joint masks.",
+  "multiplicity": "All 8 HAC contrasts pooled per trial before estimation; report probability of any adjusted rejection under the complete null for BY/Holm/BH",
+  "mc_intervals": "Pointwise Wilson 95% on independent simulation-trial event counts; sensitivity cases share trials; no simultaneous grid guarantee",
+  "purpose": "Finite-sample diagnostic only; not a universal or exact nominal coverage acceptance test"
+}

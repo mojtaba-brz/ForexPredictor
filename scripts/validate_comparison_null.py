@@ -12,7 +12,9 @@ from indicator_lab.comparison_inference import ContrastSample,analyse_contrasts
 from indicator_lab.statistics import ReliabilitySpec,adjust_family,wilson_interval
 
 
-def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'):
+def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary',mask_threshold=.6):
+    if not isinstance(mask_threshold,(int,float)) or not np.isfinite(mask_threshold) or not 0 <= mask_threshold <= 5:
+        raise ValueError('Invalid predeclared signal mask threshold')
     if design not in ('stationary','variance_break'):
         raise ValueError('Choose a predeclared null design')
     if type(trials) is not int or not 1<=trials<=5000 or type(rows) is not int or not 100<=rows<=10000:
@@ -23,7 +25,8 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'
     plan={'schema_version':1,'trials':trials,'rows':rows,'replicates':replicates,'seed':seed,'burn_in':300,
         'horizons':[1,5],'cases':[{'hac_lags':12,'block_length':10},{'hac_lags':24,'block_length':20}],
         'confidence':.95,'alpha':.05,'return_ar':.5,'signal_ar':.6,'innovation_std_pct':.05,
-        'signal_innovation_cross_correlation':.3,'condition':'abs(exogenous AR signal) > 0.6 for each forecast',
+        'signal_innovation_cross_correlation':.3,'condition':f'abs(exogenous AR signal) > {mask_threshold} for each forecast',
+        'mask_threshold':float(mask_threshold),
         'forecast':'sign(exogenous AR signal), independent of every price innovation',
         'target':'100*(close[t+h]/close[t]-1); compounded one-bar percentage returns; last h targets missing',
         'nulls':'Both condition masks are independent of all prices, so conditional mean/up gaps are zero. Exchangeable symmetric action processes make paired accuracy/signed-return gaps zero on their joint masks.',
@@ -49,7 +52,7 @@ def run(output,trials=100,rows=800,replicates=199,seed=52901,design='stationary'
             innovations[split:,1:]*=.5
         for i in range(1,size):values[i]=np.array([.5,.6,.6])*values[i-1]+innovations[i]
         values=values[plan['burn_in']:];close=100*np.cumprod(1+values[:,0]/100)
-        action_a=np.sign(values[:,1]);action_b=np.sign(values[:,2]);condition_a=np.abs(values[:,1])>.6;condition_b=np.abs(values[:,2])>.6
+        action_a=np.sign(values[:,1]);action_b=np.sign(values[:,2]);condition_a=np.abs(values[:,1])>mask_threshold;condition_b=np.abs(values[:,2])>mask_threshold
         prepared=[]
         for horizon in plan['horizons']:
             outcome=np.full(rows,np.nan);direction=np.full(rows,np.nan)
@@ -111,4 +114,5 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,required=True);parser.add_argument('--trials',type=int,default=100)
     parser.add_argument('--rows',type=int,default=800);parser.add_argument('--replicates',type=int,default=199);parser.add_argument('--seed',type=int,default=52901)
     parser.add_argument('--design',choices=('stationary','variance_break'),default='stationary')
-    args=parser.parse_args();run(args.output,args.trials,args.rows,args.replicates,args.seed,args.design)
+    parser.add_argument('--mask-threshold',type=float,default=.6)
+    args=parser.parse_args();run(args.output,args.trials,args.rows,args.replicates,args.seed,args.design,args.mask_threshold)

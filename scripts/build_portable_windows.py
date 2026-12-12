@@ -182,7 +182,7 @@ def build(destination):
         'Make the desired MT5 chart active and use Prepare worker to set up the research worker. '
         'Portable worker preparation was tested on EURUSD_o,M5; other terminal cases and clean-machine installation remain unverified.\n'
         'If startup fails, extract every file again, verify the supplied SHA-256 checksum, '
-        'and ensure the folder and workspace are writable. For MT5 setup, start the intended '
+        'ensure the folder and workspace are writable, and choose a short installation path; very deep paths can prevent Windows from loading DLLs. For MT5 setup, start the intended '
         'terminal and select it in MT5 & Data; check that MetaEditor is installed and the active chart matches.\n',encoding='utf-8')
     seal(destination)
     return destination

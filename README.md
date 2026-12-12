@@ -202,7 +202,8 @@ build/python312/python/python.exe -m venv .venv312
 ~~~
 
 The unsigned ZIP excludes research data and logs. Verify its SHA-256, extract
-it to a writable folder, and open `Open Indicator Lab.cmd` without elevation.
+it to a short writable folder, and open `Open Indicator Lab.cmd` without elevation.
+Very deep installation paths can prevent Windows from loading bundled DLLs.
 The package supplies Python; see `START_HERE.txt` if startup or MT5 setup fails.
 Portable worker preparation stages and compiles a versioned worker for the
 selected terminal. The packaged GUI passed a live EURUSD_o,M5 readiness probe;
