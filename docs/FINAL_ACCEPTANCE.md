@@ -34,7 +34,9 @@ Install in a short user-writable path; this failure is not a clean-machine pass.
 ## Statistical calibration
 
 Retain the independent synthetic calibration workflow plan, frozen cutoff and
-all evaluation trials. Review empirical false rejection, Monte Carlo uncertainty,
+all evaluation trials. The calibration command exits unsuccessfully if either
+declared synthetic gate fails, after writing the complete report. Review empirical
+false rejection, Monte Carlo uncertainty,
 unavailable cells and failure criteria. Never tune on evaluation trials; use a
 new independently seeded evaluation if the procedure changes. Compare stationary
 and variance-break cases; fitted-model/refit and other market regimes remain

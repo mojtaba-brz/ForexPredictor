@@ -139,7 +139,7 @@ def run(output, *, calibration_trials=200, evaluation_trials=200, rows=800, repl
     return report
 
 
-if __name__=='__main__':
+def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--calibration-trials',type=int,default=200)
@@ -147,6 +147,12 @@ if __name__=='__main__':
     parser.add_argument('--rows',type=int,default=800)
     parser.add_argument('--replicates',type=int,default=99)
     parser.add_argument('--seed',type=int,default=780301)
-    args=parser.parse_args()
-    print(json.dumps(run(args.output,calibration_trials=args.calibration_trials,
-        evaluation_trials=args.evaluation_trials,rows=args.rows,replicates=args.replicates,seed=args.seed),indent=2))
+    args=parser.parse_args(argv)
+    report=run(args.output,calibration_trials=args.calibration_trials,
+        evaluation_trials=args.evaluation_trials,rows=args.rows,replicates=args.replicates,seed=args.seed)
+    print(json.dumps(report,indent=2))
+    return 0 if report['passes_both_synthetic_gates'] else 1
+
+
+if __name__=='__main__':
+    raise SystemExit(main())
