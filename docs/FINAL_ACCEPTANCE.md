@@ -170,6 +170,12 @@ and a non-synthetic source; otherwise it labels source-clock seconds or falls
 back to row positions. Missing values and endpoints are omitted. Target viewing
 rejects files over 256 MiB, tables above 100,000 rows or 3,000,000 cells,
 and unsupported non-numeric field types.
+Unviewed artifacts are still checksum-verified in bounded chunks instead of
+being fully buffered in memory. Displayed target bytes are read with the size
+limit enforced during the read and are the same bytes whose checksum is checked.
+Because the discovery engine identity includes `batch.py`, this loader change
+also changes the identity for new plans; existing saved identities are not
+rewritten, and unfinished plans with the old engine must be replanned explicitly.
 Confirm changed, missing or corrupted artifacts refuse display and no historical
 job or holdout becomes runnable. Test a real recovered workspace on Windows at
 normal and high display scaling; synthetic Qt tests do not replace this check.

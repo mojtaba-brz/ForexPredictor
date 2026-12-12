@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from datetime import datetime,timezone
 from pathlib import Path
 from importlib.metadata import version
-import io,itertools,json,math,os,sqlite3,uuid,time,re
+import hashlib,io,itertools,json,math,os,sqlite3,uuid,time,re
 import pandas as pd
 from .domain import canonical_json,digest
 from .storage import Dataset
@@ -13,6 +13,7 @@ from .research import direction_results
 from .resource_limits import ExecutionLimits
 
 MAX_PLAN_BYTES=32*1024**2
+MAX_ARCHIVED_TARGET_BYTES=256*1024**2
 
 
 def now():return datetime.now(timezone.utc).isoformat()
@@ -158,11 +159,20 @@ class BatchStore:
         for name,sha in marker['members'].items():
             member=folder/name
             if member.is_symlink():raise ValueError('Batch artifact checksum mismatch')
-            if include_targets and name=='targets.parquet' and member.stat().st_size>256*1024**2:
+            if include_targets and name=='targets.parquet' and member.stat().st_size>MAX_ARCHIVED_TARGET_BYTES:
                 raise ValueError('Archived target artifact exceeds the viewing budget')
-            content=member.read_bytes()
-            if digest(content)!=sha:raise ValueError('Batch artifact checksum mismatch')
-            if name in selected:verified[name]=content
+            if name in selected:
+                if name=='targets.parquet':
+                    with member.open('rb') as stream:content=stream.read(MAX_ARCHIVED_TARGET_BYTES+1)
+                    if len(content)>MAX_ARCHIVED_TARGET_BYTES:raise ValueError('Archived target artifact exceeds the viewing budget')
+                else:content=member.read_bytes()
+                if digest(content)!=sha:raise ValueError('Batch artifact checksum mismatch')
+                verified[name]=content
+            else:
+                checksum=hashlib.sha256()
+                with member.open('rb') as stream:
+                    for chunk in iter(lambda:stream.read(1024**2),b''):checksum.update(chunk)
+                if checksum.hexdigest()!=sha:raise ValueError('Batch artifact checksum mismatch')
         metadata=json.loads(verified['result.json'])
         if digest(canonical_json({k:v for k,v in metadata['task_spec'].items() if k!='path'}))!=task_id:raise ValueError('Batch result specification mismatch')
         if bool(metadata['task_spec'].get('rule'))!=('traces.parquet' in marker['members']):raise ValueError('Batch rule trace member mismatch')
