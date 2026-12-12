@@ -1,0 +1,137 @@
+{
+  "remote_main": "4386b9d3e219f41807d7185e242979ac046de913",
+  "branches": [
+    {
+      "ref": "refs/heads/dev/automatic-worker-start",
+      "sha": "710edb8af157fcc7955f5d9d772f510377d55370",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/bounded-recovery",
+      "sha": "1bf085266f7bd53ac56377becb474492585438bc",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/calibration-evidence",
+      "sha": "2188057a81f39a323e20addabf91772582c9fa4e",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/canonical-workspace-ledger",
+      "sha": "73d241915f2f8cce9fac7c20d6e2b4f4b7febfc1",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/deferred-final-fx",
+      "sha": "0593857a2dd640b59c18b8f1b05ef422e4ced25a",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/discovery-recovery-safety",
+      "sha": "6fe3e69bf0384fbd4fb34f0e21773d9a73ea8528",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/execution-policies",
+      "sha": "b62688f59f1d23294701ce7977f519c12084f26f",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/frozen-profitability",
+      "sha": "19438bea4d6a09ea5d4b74fe61af225755b87d76",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/fx-quote-sampling",
+      "sha": "9f0fd27fb3cb05ab290b63ad7cb7ec9f8d3761e3",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/historical-fx",
+      "sha": "768430191a2827b311ad2a3e22d794e169d3524d",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/native-clock-evidence",
+      "sha": "1c7a1aeffb0f49c69cf5bf7cee4fc640caea75c6",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/native-shared-ledger-acceptance",
+      "sha": "9331a4d8a33caf68d39843590cf149b677def7ed",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/portable-worker-setup",
+      "sha": "6689683e88f9c15e1bccb1e6f4ce65e3ecc7c6b5",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/profitability-research",
+      "sha": "02d19ed0f766d30a380f60f78ce1bc9a785daacb",
+      "ancestor_of_remote_main": false,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/recover-extraction-plans",
+      "sha": "8ae06aa19492cdaaf56c306a671570b9d5536798",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/recover-workflows",
+      "sha": "c5f7b5d166adc67e9ded4042224ed30bb9bf223c",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/recovered-workspace-activation",
+      "sha": "966a926441d4655aff6ac399a9c331444d61716f",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/research-backup",
+      "sha": "bb0da9e6fa2151d2f8a8f552b504c8941633feb4",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/target-budget",
+      "sha": "ab4944a015ab562b75fa48319d51e4e7f15d012f",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/windows-portable",
+      "sha": "4326504c9ef742a5dd2d690367eb9af62b52d250",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/dev/workflow-recovery-gui-test",
+      "sha": "945ce5810be4676265152132e88ea82fa3e755f5",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    },
+    {
+      "ref": "refs/heads/main",
+      "sha": "865d099abf367e942327ff2543ebfb5538cd40c2",
+      "ancestor_of_remote_main": true,
+      "patch_unique_commits": []
+    }
+  ]
+}
