@@ -77,6 +77,28 @@ sample was used to tune a procedure. No fitted-model or market inference follows
 The plan, full trial records, report and checksums are retained in
 `docs/evidence/sparse-small-independent-200/`.
 
+A separate predeclared IID diagnostic compares two exchangeable logistic models
+fitted on 60 shared training labels and distinct independent Gaussian features.
+The 200 evaluation trials use 200 independent test rows, 99 resamples and seed
+534021; a separate two-trial plumbing pilot used seed 334021. The data,
+frozen-loss resampling and model-refit resampling use separate random streams. The unconditional
+expected log-loss difference is zero by symmetry, while its exact conditional
+expectation given the fitted models and test features is generally nonzero.
+All 800 planned intervals and 19,800 refit draws were available. Frozen-model
+paired-t, HAC and moving-block intervals excluded unconditional zero in 44/200,
+40/200 and 50/200 trials respectively. Their pointwise Wilson 95% Monte Carlo
+intervals were [0.1682, 0.2824], [0.1505, 0.2609] and [0.1951, 0.3143].
+An exploratory IID train-and-test refit percentile bootstrap excluded zero in
+0/200 [0, 0.0189]. Against the distinct exact conditional target, misses
+were 13, 20, 24 and 0 of 200 respectively. These targets differ: the unconditional
+null results do not alone invalidate conditional fitted-model intervals. This is
+one synthetic IID diagnostic, not validation of refitting methods, selected models,
+dependence, overlapping horizons, market coverage or a production method change.
+Plans, all trial rows and refit draws, software versions and hashes are retained in
+`docs/evidence/fitted-refit-independent-200/`. A prior run discovered a
+possible shared random stream; its complete records and source are retained in
+`docs/evidence/fitted-refit-preliminary-200/` as superseded preliminary evidence.
+
 ## Native historical clock
 
 On 2026-12-12, the running terminal identified LiteFinance Global LLC /

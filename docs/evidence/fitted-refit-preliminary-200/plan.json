@@ -1,0 +1,17 @@
+{
+  "conditional_truth": "Exact Bernoulli(0.5) expected baseline-minus-model log loss averaged over the observed test features, conditional on both fitted models.",
+  "design": "iid-exchangeable-fitted-logistic-v1",
+  "evaluation": "Disjoint iid Gaussian features and independent Bernoulli(0.5) labels; horizon one; no model selection.",
+  "fixed_methods": "Application paired t, HAC lag 4 and moving-block percentile length 10 on frozen test losses.",
+  "limitations": "One iid model-fitting design only; no overlap, serial dependence, selection, market validity, exact nominal confidence claim or production method change.",
+  "monte_carlo_uncertainty": "Pointwise Wilson 95% intervals over independent trials; unavailable trials count as failures in the conservative diagnostic.",
+  "null": "Exchangeability makes the unconditional expected out-of-sample log-loss gap zero; the conditional gap given fitted models and test features need not be zero.",
+  "refit_method": "Exploratory iid percentile bootstrap resamples paired training rows, refits both models, and resamples paired test rows; any failed replicate makes this trial unavailable.",
+  "replicates": 99,
+  "schema_version": 1,
+  "seed": 434021,
+  "test_rows": 200,
+  "training": "Two equally regularized one-feature logistic models fit the same independent Bernoulli(0.5) labels using exchangeable independent Gaussian features.",
+  "training_rows": 60,
+  "trials": 200
+}

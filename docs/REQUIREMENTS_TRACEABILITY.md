@@ -11,7 +11,10 @@ The package build records the Git revision and tracked dirty state and copies on
 Git-tracked application sources. Historical summary chart and table pages are
 bounded at 1,000 rows, with hover inspection and no implied time axis. Synthetic
 null reports add planned-trial conservative failure rates; market, fitted-model,
-and general nominal coverage remain unsupported. UTC mapping and native FX
+and general nominal coverage remain unsupported. An independent 200-trial IID
+fitted/refit diagnostic now reports unconditional and conditional targets with
+all trial and refit outcomes retained; its narrow synthetic result does not
+validate market or selected-model uncertainty. UTC mapping and native FX
 safety gates remain unverified pending independent broker evidence.
 
 
