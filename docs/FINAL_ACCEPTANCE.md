@@ -99,6 +99,21 @@ Plans, all trial rows and refit draws, software versions and hashes are retained
 possible shared random stream; its complete records and source are retained in
 `docs/evidence/fitted-refit-preliminary-200/` as superseded preliminary evidence.
 
+A separate predeclared selection diagnostic generated 20 independent Gaussian
+null candidates, each with 100 search observations and 100 independent
+evaluation observations. In 2,000 independent trials (seed 734021), choosing
+the smallest search p-value rejected the global null in 1,245/2,000 trials
+(pointwise Wilson 95% interval [0.6010, 0.6435]). Holm correction over the
+entire declared search family rejected in 98/2,000 [0.0404, 0.0594]; testing the
+selected candidate on the independent evaluation sample rejected in 113/2,000
+[0.0472, 0.0675]. All planned trials were available. An independently seeded
+two-trial plumbing pilot (seed 334022) did not tune the evaluation. Plans, all
+candidate p-values, trial outcomes, software versions and hashes are retained
+in `docs/evidence/selection-pilot-2/` and
+`docs/evidence/selection-independent-2000/`. This illustrates one IID global
+null only; it does not validate repeated holdout reuse, model fitting, dependent
+data, or adaptive market research, and does not change production inference.
+
 ## Native historical clock
 
 On 2026-12-12, the running terminal identified LiteFinance Global LLC /

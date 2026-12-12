@@ -1,0 +1,15 @@
+{
+  "alpha": 0.05,
+  "candidates": 20,
+  "design": "iid-null-adaptive-selection-v1",
+  "limitations": "One IID global-null scenario; no dependence, fitting, effect heterogeneity, repeated holdout reuse, market validity or production inference change.",
+  "methods": "Selected raw p; selected Holm-adjusted p over the entire declared search family; selected raw p from an independent evaluation sample.",
+  "null": "Each candidate has independent standard-normal observations with mean zero in both samples.",
+  "rows_per_sample": 100,
+  "schema_version": 1,
+  "seed": 734021,
+  "selection": "Choose the smallest two-sided search-sample one-sample t-test p-value, ties by candidate index.",
+  "streams": "Each trial has separate SeedSequence child streams for search and independent evaluation.",
+  "trials": 2000,
+  "uncertainty": "Pointwise Wilson 95% intervals across trials; unavailable trials count as failures in a separate conservative rate."
+}

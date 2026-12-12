@@ -1,5 +1,7 @@
 # Test and reproduction instructions
 
+Adaptive-selection synthetic diagnostic: `python -m scripts.validate_selection_null --output artifacts/selection-independent --trials 2000 --rows 100 --candidates 20 --seed 734021`. Its predeclared plan, full candidate and trial records, and checksums are retained under `docs/evidence/selection-independent-2000/`; a separately seeded two-trial plumbing pilot is retained alongside it. Run `python -m pytest -q -W error::RuntimeWarning tests/unit/test_selection_null.py` for replay, completeness, failure-denominator, checksum and budget checks. This IID global-null study is not a market calibration.
+
 ## Retained historical result charts
 
 `python -m pytest -q -W error::RuntimeWarning tests/unit/test_recovered_results.py tests/unit/test_batch.py tests/integration/test_archived_results_dialog.py tests/integration/test_archived_chart.py`
