@@ -1,0 +1,36 @@
+{
+  "server": "LiteFinance-MT5-Demo",
+  "broker": "LiteFinance Global LLC",
+  "terminal_version": [
+    500,
+    6380,
+    "5 Dec 2026"
+  ],
+  "symbol": "EURUSD_o",
+  "timeframe": "H1",
+  "job_id": "f9171401dc6846e795ae2e0cf703e6a6",
+  "start_source_coordinate": 1793016000,
+  "end_source_coordinate": 1793019600,
+  "rows_worker": 2,
+  "rows_python": 2,
+  "times_match": true,
+  "max_abs_ohlc_difference": 0.0,
+  "bridge_version": "0.16",
+  "utc_mapping_verified": false,
+  "scope": "Same-feed interface comparison; not independent UTC evidence. No trading calls.",
+  "worker_bar_coordinates": [
+    1793016000,
+    1793019600
+  ],
+  "worker_decision_coordinates": [
+    1793019600,
+    1793023200
+  ],
+  "next_python_bar_coordinates": [
+    1793019600,
+    1793023200
+  ],
+  "decision_matches_next_python_bar": true,
+  "ma1_buffer_matches_close": true,
+  "source_availability_limit": "MA(1) matches the saved close for these two closed bars; this does not verify general indicator availability."
+}

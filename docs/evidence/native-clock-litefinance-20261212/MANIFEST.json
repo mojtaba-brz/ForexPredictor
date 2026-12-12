@@ -1,7 +1,11 @@
 {
   "files": {
     "native-readonly-clock-20261212.json": "004af3363b9f2c4915b0f2b10d17a1e19546f639c0be73ba72082d7d2dd3d65c",
-    "native-worker-ordinary-20261212.json": "8ed73e3213a84b7ea01c62ce7f24263b1642cd43abf4b740558c846804a69114"
+    "native-worker-autumn-20261212.json": "74bd6cdc7a8b5ad6485018d75221802bdc93bbcbb53887899b8fa87a40d64479",
+    "native-worker-fx-gate-20261212.json": "5bcdcbceb662fd1bd4e5711e2c30d54408ffba0827b4da345a5309d5cd8b5190",
+    "native-worker-ordinary-20261212.json": "8ed73e3213a84b7ea01c62ce7f24263b1642cd43abf4b740558c846804a69114",
+    "native-worker-ordinary-july-20261212.json": "6b6d81b64de0fdcaf48743ba10ec04550b9f93d468cba835019d3bc95d6d968e",
+    "native-worker-spring-20261212.json": "fb906aa7b848db5d7fcb09351754a936086c52719621438a54b24dc0dcd47992"
   },
   "scope": "Same-feed interface comparison only; historical UTC not verified",
   "version": 1

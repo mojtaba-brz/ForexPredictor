@@ -1,0 +1,14 @@
+{
+  "job_id": "e5bc5800073942629747197ed685cbd1",
+  "utc_mapping_verified": false,
+  "checks": {
+    "mt5_ticks_for_dataset": {
+      "rejected": true,
+      "reason": "MT5 tick UTC alignment with the research source must be verified"
+    },
+    "load_fx_history": {
+      "rejected": true,
+      "reason": "Historical FX requires verified UTC alignment for this dataset"
+    }
+  }
+}
