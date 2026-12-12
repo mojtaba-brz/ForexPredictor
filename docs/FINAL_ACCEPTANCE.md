@@ -45,8 +45,16 @@ GitHub SHA-256 and all seven COMPLETE member hashes. Its independent evaluation
 reports stationary 2/200 (97.5% one-sided upper bound 0.035655) and variance
 break 5/200 (upper bound 0.057375), with no unavailable evaluation trials.
 The ordinary normal cutoff has 61/200 and 39/200 composite failures respectively.
-These are family failure rates, not individual interval coverage. The independent
-evaluation uses a cutoff frozen from separate calibration streams. This does not
+These are family failure rates, not individual interval coverage. For an
+illustrative predeclared paired-accuracy cell at horizon 5, HAC lag 12 and block
+length 10, all 200 evaluation intervals were available. Under the stationary
+null, ordinary paired-t, HAC and moving-block rejection counts were 20/200,
+12/200 and 14/200; their pointwise Wilson 95% Monte Carlo intervals were
+[0.0657, 0.1494], [0.0347, 0.1019] and [0.0422, 0.1141]. Under the
+variance-break null, counts were 31/200, 20/200 and 21/200, with intervals
+[0.1114, 0.2116], [0.0657, 0.1494] and [0.0697, 0.1552]. These are
+illustrative pointwise summaries, not simultaneous bounds or universal coverage.
+The independent evaluation uses a cutoff frozen from separate calibration streams. This does not
 establish moving-block bootstrap coverage, sparse conditional signals, fitted-model
 or refitting uncertainty, or general market validity. Existing finite-sample and
 multiple-selection limits remain open. The ordinary, forecast-loss, comparison
