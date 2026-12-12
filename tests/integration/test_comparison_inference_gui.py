@@ -76,3 +76,60 @@ def test_comparison_uncertainty_worker_settings_plots_export_replay_and_audit(bu
     finally:
         if uncertainty.busy():uncertainty.cancel_work();wait(uncertainty.worker)
         window.close();app.processEvents()
+
+
+def test_opt_in_fixed_hac_sensitivity_is_audited_exported_and_replayable(bundle,tmp_path):
+    from indicator_lab.comparison_inference_gui import ComparisonInferencePage
+    from indicator_lab.hac_sensitivity import with_hac_sensitivity,METHOD,sensitivity_policy
+    from indicator_lab.research_audit import ResearchAudit
+    from PySide6.QtWidgets import QLineEdit
+    app=QApplication.instance() or QApplication([])
+    data=load_bundle(bundle)
+    first=ComparisonSelection(data,'Causal forecasts',signal=SignalDefinition.from_expressions(data.configuration_id,compile_expression('buffer_0>0'),compile_expression('buffer_0<0')))
+    second=ComparisonSelection(data,'Always long',signal=SignalDefinition.from_expressions(data.configuration_id,compile_expression('True'),compile_expression('False')))
+    comparison=comparison_results([first,second],[1,3],ComparisonSpec(minimum_support=2))
+    audit=tmp_path/'audit.sqlite3'
+    page=ComparisonInferencePage(QLineEdit('1,3'),audit)
+    def wait():
+        until=time.monotonic()+20
+        while page.worker.isRunning() and time.monotonic()<until:app.processEvents();time.sleep(.01)
+        assert page.worker.wait(1000);app.processEvents()
+    try:
+        page.set_comparison(comparison);page.minimum.setValue(2);page.min_blocks.setValue(2)
+        page.hac_lags.setValue(1);page.blocks.setText('3,6');page.replicates.setValue(99)
+        assert not page.hac_sensitivity.isChecked()
+        page.hac_sensitivity.setChecked(True);page.run.click();wait()
+        assert page.result is not None,page.status.text()
+        result=page.result;meta=result['metadata']
+        assert meta['hac_sensitivity']['critical']==sensitivity_policy()['critical']
+        assert meta['family']['planned']==8
+        assert 'not a market confidence interval' in page.status.text()
+        assert result['intervals'].method.eq(METHOD).sum()==8
+        record,trials=ResearchAudit(audit).detail(meta['audit_run_id'])
+        intent=json.loads(record['settings_json'])
+        assert intent['hac_sensitivity']==sensitivity_policy()
+        assert len(trials)==8 and all('sensitivity_scope' in row for row in trials)
+        page.export_to(tmp_path/'sensitivity')
+        exported=json.loads((tmp_path/'sensitivity/reliability.json').read_text())
+        assert exported['hac_sensitivity']==meta['hac_sensitivity']
+        members=json.loads((tmp_path/'sensitivity/COMPLETE').read_text())['members']
+        assert all(digest((tmp_path/'sensitivity'/name).read_bytes())==sha for name,sha in members.items())
+        frame=pd.read_parquet(tmp_path/'sensitivity/samples.parquet')
+        samples=[]
+        for definition in exported['samples']:
+            definition=dict(definition);identity=definition.pop('sample_id')
+            s=ContrastSample.from_frame(frame.loc[frame.sample_id.eq(identity)],definition)
+            assert s.sample_id==identity;samples.append(s)
+        settings=dict(exported['specification']);settings['block_lengths']=tuple(settings['block_lengths'])
+        replay=with_hac_sensitivity(analyse_contrasts(samples,ReliabilitySpec(**settings)))
+        pd.testing.assert_frame_equal(replay['summary'],result['summary'])
+        pd.testing.assert_frame_equal(replay['intervals'],result['intervals'])
+        assert replay['metadata']['preview_id']==meta['preview_id']
+        page.hac_sensitivity.setChecked(False)
+        assert page.result is result
+        page.run.click();wait()
+        assert 'hac_sensitivity' not in page.result['metadata']
+        assert not page.result['intervals'].method.eq(METHOD).any()
+    finally:
+        if page.busy():page.cancel_work();wait()
+        page.close();app.processEvents()

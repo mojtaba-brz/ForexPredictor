@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from datetime import datetime,timezone
 from pathlib import Path
 from importlib.metadata import version
-import itertools,json,math,os,sqlite3,uuid,time,re
+import hashlib,io,itertools,json,math,os,sqlite3,uuid,time,re
 import pandas as pd
 from .domain import canonical_json,digest
 from .storage import Dataset
@@ -13,6 +13,7 @@ from .research import direction_results
 from .resource_limits import ExecutionLimits
 
 MAX_PLAN_BYTES=32*1024**2
+MAX_ARCHIVED_TARGET_BYTES=256*1024**2
 
 
 def now():return datetime.now(timezone.utc).isoformat()
@@ -150,16 +151,46 @@ class BatchStore:
             if os.name=='nt':msvcrt.locking(file.fileno(),msvcrt.LK_UNLCK,1)
             else:fcntl.flock(file.fileno(),fcntl.LOCK_UN)
             file.close()
-    def load(self,path,task_id):
-        folder=Path(path);marker=json.loads((folder/'COMPLETE').read_text())
+    def load(self,path,task_id,*,include_targets=False,include_identity=False):
+        folder=Path(path);marker_bytes=(folder/'COMPLETE').read_bytes();marker=json.loads(marker_bytes)
         if marker['task_id']!=task_id or set(marker['members']) not in ({'summary.parquet','targets.parquet','result.json'},{'summary.parquet','targets.parquet','result.json','traces.parquet'}):raise ValueError('Batch artifact identity mismatch')
+        selected={'summary.parquet','result.json'} | ({'targets.parquet'} if include_targets else set())
+        verified={}
         for name,sha in marker['members'].items():
             member=folder/name
-            if member.is_symlink() or digest(member.read_bytes())!=sha:raise ValueError('Batch artifact checksum mismatch')
-        metadata=json.loads((folder/'result.json').read_text())
+            if member.is_symlink():raise ValueError('Batch artifact checksum mismatch')
+            if include_targets and name=='targets.parquet' and member.stat().st_size>MAX_ARCHIVED_TARGET_BYTES:
+                raise ValueError('Archived target artifact exceeds the viewing budget')
+            if name in selected:
+                if name=='targets.parquet':
+                    with member.open('rb') as stream:content=stream.read(MAX_ARCHIVED_TARGET_BYTES+1)
+                    if len(content)>MAX_ARCHIVED_TARGET_BYTES:raise ValueError('Archived target artifact exceeds the viewing budget')
+                else:content=member.read_bytes()
+                if digest(content)!=sha:raise ValueError('Batch artifact checksum mismatch')
+                verified[name]=content
+            else:
+                checksum=hashlib.sha256()
+                with member.open('rb') as stream:
+                    for chunk in iter(lambda:stream.read(1024**2),b''):checksum.update(chunk)
+                if checksum.hexdigest()!=sha:raise ValueError('Batch artifact checksum mismatch')
+        metadata=json.loads(verified['result.json'])
         if digest(canonical_json({k:v for k,v in metadata['task_spec'].items() if k!='path'}))!=task_id:raise ValueError('Batch result specification mismatch')
         if bool(metadata['task_spec'].get('rule'))!=('traces.parquet' in marker['members']):raise ValueError('Batch rule trace member mismatch')
-        return pd.read_parquet(folder/'summary.parquet'),metadata
+        summary=pd.read_parquet(io.BytesIO(verified['summary.parquet']))
+        result=(summary,metadata)
+        if include_targets:
+            import pyarrow as pa
+            import pyarrow.parquet as pq
+            parquet=pq.ParquetFile(io.BytesIO(verified['targets.parquet']))
+            info=parquet.metadata;schema=parquet.schema_arrow
+            if info.num_rows>100000 or info.num_rows*info.num_columns>3000000:
+                raise ValueError('Archived target table exceeds the viewing budget')
+            if len(set(schema.names))!=len(schema.names) or any(not (pa.types.is_integer(f.type) or
+                    pa.types.is_floating(f.type) or pa.types.is_boolean(f.type) or pa.types.is_null(f.type)) for f in schema):
+                raise ValueError('Archived target table has unsupported field types')
+            result+= (pd.read_parquet(io.BytesIO(verified['targets.parquet'])),)
+        if include_identity:result+= (folder.name+':'+digest(marker_bytes),)
+        return result
     def run(self,batch,*,cancelled=lambda:False,progress=lambda done,total:None):
         with self.runner_lock():
             from .cpu_pool import guard_previous_workers

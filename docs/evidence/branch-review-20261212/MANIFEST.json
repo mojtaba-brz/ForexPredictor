@@ -1,0 +1,8 @@
+{
+    "algorithm":  "sha256",
+    "members":  {
+                    "README.md":  "3aa164abd670cc0fcd02b54c64a150331cd79323e89b5d93bbe46d58447e1058",
+                    "remote.json":  "05396f37653d85786baf9564f65cf493167e49001ee2af43d83780c598307db6",
+                    "local.json":  "dbfbdb97db6dac1ef9372b43ecc1753183e29525aa459ba31aa87575fac5118d"
+                }
+}

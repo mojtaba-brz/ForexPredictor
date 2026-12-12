@@ -1,0 +1,9 @@
+{
+  "members": {
+    "plan.json": "c131518d826c42ca791781b2354f90061d3e05480300dcc3713b8442362b93d9",
+    "refit-draws.parquet": "316259df28ce2d8c45b6a42f55d2892a3899a9994e990b8993b23158fa465126",
+    "report.json": "48f83945649809b536eb4ad628799a1b1f78d3e418e500eae5ccc2accdbda719",
+    "trial-intervals.parquet": "db073c0bddf3a8658e89f76e42878b1ca5b14e6b4816bf896260226f3647c8cc",
+    "trials.jsonl": "50bf488a6d2736296dc7ec31f63a88688c5868849b2c088142e3eae868d0c43d"
+  }
+}

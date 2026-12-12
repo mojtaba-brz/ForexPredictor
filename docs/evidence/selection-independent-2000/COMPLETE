@@ -1,0 +1,9 @@
+{
+  "members": {
+    "candidates.parquet": "9f360c002a952840c351261dc0efe8156942b5f89f0bc07dc0b1e48f74a27238",
+    "environment.json": "8cdc65d7459294267914be6d28df65d284a81eac89b99e16f64166b99edd0897",
+    "plan.json": "011fa1caffa03beb31aa5d639debef60ce6f7027177e160cdcd732e33a52fcb2",
+    "report.json": "ea9487f502fd960059efc83275e4ca8bce5f8095b82fdc1a7a2355756b7fb428",
+    "trials.parquet": "1c957fb8b20e38c0d199105c85fcff84d0eceff689c8cb401aa2fc7661982518"
+  }
+}

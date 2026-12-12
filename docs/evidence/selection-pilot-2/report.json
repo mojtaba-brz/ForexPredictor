@@ -1,0 +1,58 @@
+{
+  "execution_complete": true,
+  "plan_sha256": "b2c5969f2474543cb479acd3d43d4b8f8d6c89a6b381f4e04e4a44eeee1d3b2c",
+  "production_inference_changed": false,
+  "results": {
+    "selected_holm": {
+      "failure_mc95": [
+        0.0,
+        0.6576197724933469
+      ],
+      "failure_rate": 0.0,
+      "mc95_available": [
+        0.0,
+        0.6576197724933469
+      ],
+      "planned": 2,
+      "rate_available": 0.0,
+      "rejections": 0,
+      "unavailable": 0,
+      "unavailable_as_failure": 0,
+      "valid": 2
+    },
+    "selected_independent": {
+      "failure_mc95": [
+        0.0,
+        0.6576197724933469
+      ],
+      "failure_rate": 0.0,
+      "mc95_available": [
+        0.0,
+        0.6576197724933469
+      ],
+      "planned": 2,
+      "rate_available": 0.0,
+      "rejections": 0,
+      "unavailable": 0,
+      "unavailable_as_failure": 0,
+      "valid": 2
+    },
+    "selected_raw": {
+      "failure_mc95": [
+        0.09453120573423074,
+        0.9054687942657693
+      ],
+      "failure_rate": 0.5,
+      "mc95_available": [
+        0.09453120573423074,
+        0.9054687942657693
+      ],
+      "planned": 2,
+      "rate_available": 0.5,
+      "rejections": 1,
+      "unavailable": 0,
+      "unavailable_as_failure": 1,
+      "valid": 2
+    }
+  }
+}

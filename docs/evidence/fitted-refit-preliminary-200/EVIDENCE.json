@@ -1,0 +1,30 @@
+{
+  "evaluation_seed": 434021,
+  "files": {
+    "COMPLETE": "97c46df2319b398e125aeda2707c89eef00895357eac03d014d5b2e4fc9c9995",
+    "executed-source-lf.py": "5419c63c3c2ad20960df80255df128e5d47bfe6560dbdd33998f97459ad826d2",
+    "plan.json": "c131518d826c42ca791781b2354f90061d3e05480300dcc3713b8442362b93d9",
+    "refit-draws.parquet": "316259df28ce2d8c45b6a42f55d2892a3899a9994e990b8993b23158fa465126",
+    "report.json": "48f83945649809b536eb4ad628799a1b1f78d3e418e500eae5ccc2accdbda719",
+    "trial-intervals.parquet": "db073c0bddf3a8658e89f76e42878b1ca5b14e6b4816bf896260226f3647c8cc",
+    "trials.jsonl": "50bf488a6d2736296dc7ec31f63a88688c5868849b2c088142e3eae868d0c43d"
+  },
+  "libraries": {
+    "arch": "8.0.0",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "22.0.0",
+    "scikit-learn": "1.7.2",
+    "scipy": "1.15.3",
+    "statsmodels": "0.14.6"
+  },
+  "limitation": "Data and frozen-bootstrap seeds were not explicitly separated; one trial could share a seed stream.",
+  "pilot_seed": 334021,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "purpose": "Fixed-procedure iid fitted-model diagnostic; separate pilot and independent evaluation, no evaluation-informed tuning",
+  "python": "3.12.16 (main, Dec  8 2026, 22:33:02) [MSC v.1944 64 bit (AMD64)]",
+  "schema_version": 1,
+  "script_sha256_executed": "cc86395332f55cc285ca7441cc862dc6a11c8b1e039aabfc74306954a504ffd8",
+  "script_sha256_lf": "5419c63c3c2ad20960df80255df128e5d47bfe6560dbdd33998f97459ad826d2",
+  "status": "Preliminary, superseded before integration; not independent validation."
+}

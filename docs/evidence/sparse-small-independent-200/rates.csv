@@ -1,0 +1,41 @@
+hac_lags,block_length,horizon,metric,method,planned_trials,valid_trials,unavailable_trials,rejections,rejection_rate,mc95_low,mc95_high,planned_failure_count,planned_failure_rate,planned_failure_mc95_low,planned_failure_mc95_high
+12,10,1,conditional_mean_gap_pct,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,1,conditional_up_gap_pp,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,1,paired_accuracy_gap_pp,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,1,paired_accuracy_gap_pp,Paired t (independence between pairs reference),200,4,196,0,0,0,0.4898908364545973,196,0.97999999999999998,0.94971291309417349,0.99219557358365051
+12,10,1,paired_signed_event_gap_pct,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,1,paired_signed_event_gap_pct,Paired t (independence between pairs reference),200,4,196,0,0,0,0.4898908364545973,196,0.97999999999999998,0.94971291309417349,0.99219557358365051
+12,10,5,conditional_mean_gap_pct,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,5,conditional_up_gap_pp,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,5,paired_accuracy_gap_pp,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,5,paired_accuracy_gap_pp,Paired t (independence between pairs reference),200,4,196,0,0,0,0.4898908364545973,196,0.97999999999999998,0.94971291309417349,0.99219557358365051
+12,10,5,paired_signed_event_gap_pct,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,5,paired_signed_event_gap_pct,Paired t (independence between pairs reference),200,4,196,0,0,0,0.4898908364545973,196,0.97999999999999998,0.94971291309417349,0.99219557358365051
+12,10,1,conditional_mean_gap_pct,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,1,conditional_up_gap_pp,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,1,paired_accuracy_gap_pp,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,1,paired_signed_event_gap_pct,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,5,conditional_mean_gap_pct,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,5,conditional_up_gap_pp,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,5,paired_accuracy_gap_pp,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+12,10,5,paired_signed_event_gap_pct,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,1,conditional_mean_gap_pct,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,1,conditional_up_gap_pp,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,1,paired_accuracy_gap_pp,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,1,paired_accuracy_gap_pp,Paired t (independence between pairs reference),200,4,196,0,0,0,0.4898908364545973,196,0.97999999999999998,0.94971291309417349,0.99219557358365051
+24,20,1,paired_signed_event_gap_pct,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,1,paired_signed_event_gap_pct,Paired t (independence between pairs reference),200,4,196,0,0,0,0.4898908364545973,196,0.97999999999999998,0.94971291309417349,0.99219557358365051
+24,20,5,conditional_mean_gap_pct,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,5,conditional_up_gap_pp,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,5,paired_accuracy_gap_pp,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,5,paired_accuracy_gap_pp,Paired t (independence between pairs reference),200,4,196,0,0,0,0.4898908364545973,196,0.97999999999999998,0.94971291309417349,0.99219557358365051
+24,20,5,paired_signed_event_gap_pct,"HAC (Bartlett, normal approximation)",200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,5,paired_signed_event_gap_pct,Paired t (independence between pairs reference),200,4,196,0,0,0,0.4898908364545973,196,0.97999999999999998,0.94971291309417349,0.99219557358365051
+24,20,1,conditional_mean_gap_pct,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,1,conditional_up_gap_pp,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,1,paired_accuracy_gap_pp,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,1,paired_signed_event_gap_pct,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,5,conditional_mean_gap_pct,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,5,conditional_up_gap_pp,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,5,paired_accuracy_gap_pp,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1
+24,20,5,paired_signed_event_gap_pct,Moving-block percentile,200,0,200,0,,,,200,1,0.98115467362273345,1

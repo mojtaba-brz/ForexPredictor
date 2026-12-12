@@ -45,7 +45,32 @@ def test_package_rejects_manifest_paths_outside_distribution(tmp_path):
 
 def test_existing_package_destination_is_never_overwritten(tmp_path):
     import sys
-    if sys.platform!='win32' or sys.version_info[:3]!=(3,10,0):pytest.skip('Windows 3.10.0 build only')
+    if sys.platform!='win32' or sys.version_info[:3] not in ((3,10,0),(3,12,16)):pytest.skip('Tested Windows runtime required')
     builder=load_builder();existing=tmp_path/'existing';existing.mkdir();marker=existing/'research.txt';marker.write_text('keep')
     with pytest.raises(FileExistsError):builder.build(existing)
     assert marker.read_text()=='keep'
+
+
+def test_source_copy_excludes_untracked_files_and_records_revision(tmp_path):
+    import subprocess
+    builder = load_builder()
+    root = tmp_path / 'repo'
+    root.mkdir()
+    subprocess.run(['git', 'init', '-q', str(root)], check=True)
+    source = root / 'src' / 'indicator_lab'
+    source.mkdir(parents=True)
+    tracked = source / 'gui.py'
+    tracked.write_text('safe')
+    subprocess.run(['git', '-C', str(root), 'add', 'src/indicator_lab/gui.py'], check=True)
+    subprocess.run(['git', '-C', str(root), '-c', 'user.name=Test', '-c',
+                    'user.email=test@example.invalid', 'commit', '-qm', 'fixture'], check=True)
+    (source / 'credentials.txt').write_text('private')
+    destination = tmp_path / 'package'
+    builder.copy_tracked_source(root, destination)
+    assert (destination / 'src' / 'indicator_lab' / 'gui.py').read_text() == 'safe'
+    assert not (destination / 'src' / 'indicator_lab' / 'credentials.txt').exists()
+    provenance = builder.source_provenance(root)
+    assert len(provenance['source_commit']) == 40
+    assert provenance['tracked_changes'] is False
+    tracked.write_text('modified')
+    assert builder.source_provenance(root)['tracked_changes'] is True

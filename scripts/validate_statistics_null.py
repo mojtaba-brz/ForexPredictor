@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from arch.bootstrap import MovingBlockBootstrap
 
+from indicator_lab.calibration_reporting import planned_failure_summary
 from indicator_lab.statistics import InferenceSample,influence,hac_interval,wilson_interval
 
 
@@ -62,11 +63,13 @@ def run(output,trials=200,rows=1200,replicates=499,seed=81273):
     for (h,lag,block),counts in counters.items():
         for method,valid_key in [('hac_lift','valid_hac_lift'),('block_lift','valid_block_lift'),
                 ('hac_probability','valid_probability'),('block_probability','valid_probability'),('wilson_probability','valid_probability')]:
+            if h == 5 and valid_key == 'valid_probability':
+                continue  # h=5 probability truth was explicitly not declared
             valid=counts[valid_key]
-            if not valid:continue
-            rejected=int(counts[method]);low,high=wilson_interval(rejected,int(valid))
+            rejected=int(counts[method]);low,high=wilson_interval(rejected,int(valid)) if valid else (None,None)
             result.append({'horizon':h,'hac_lags':lag,'block_length':block,'method':method,'planned_trials':trials,'valid_trials':valid,
-                'unavailable_trials':trials-valid,'rejections':rejected,'rejection_rate':rejected/valid,'mc95_low':low,'mc95_high':high})
+                'unavailable_trials':trials-valid,'rejections':rejected,'rejection_rate':rejected/valid if valid else None,'mc95_low':low,'mc95_high':high,
+                **planned_failure_summary(trials,int(valid),rejected)})
     table=pd.DataFrame(result);table.to_csv(output/'rates.csv',index=False,float_format='%.17g')
     report={'success':True,'execution_complete':True,'nominal_coverage_claim':False,'plan':plan,
         'libraries':{name:version(name) for name in ('numpy','pandas','scipy','statsmodels','arch')},

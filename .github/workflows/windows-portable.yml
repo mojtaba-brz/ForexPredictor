@@ -6,11 +6,21 @@ on:
     branches: [main]
     paths:
       - 'scripts/build_portable_windows.py'
+      - 'scripts/get_test_python.ps1'
+      - 'src/**'
+      - 'mt5/**'
+      - 'requirements-tested.txt'
+      - 'Open_Indicator_Lab.pyw'
       - '.github/workflows/windows-portable.yml'
   push:
     branches: [main]
     paths:
       - 'scripts/build_portable_windows.py'
+      - 'scripts/get_test_python.ps1'
+      - 'src/**'
+      - 'mt5/**'
+      - 'requirements-tested.txt'
+      - 'Open_Indicator_Lab.pyw'
       - '.github/workflows/windows-portable.yml'
 
 permissions:
@@ -28,24 +38,29 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       MPLBACKEND: Agg
       PYTHONUNBUFFERED: "1"
+      PYTHONPATH: src
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: false
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.10.0"
-          architecture: x64
-          cache: pip
-          cache-dependency-path: requirements-tested.txt
+      - name: Download and verify pinned Python runtime
+        shell: pwsh
+        run: |
+          & ./scripts/get_test_python.ps1 -Destination "$env:RUNNER_TEMP/indicator-python312"
       - name: Install pinned build environment
         shell: pwsh
         run: |
-          python -m venv .venv
+          & "$env:RUNNER_TEMP/indicator-python312/python/python.exe" -m venv .venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & .venv/Scripts/python.exe -m pip install -r requirements-tested.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & .venv/Scripts/python.exe -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run strict regression on the packaged runtime
+        shell: pwsh
+        run: |
+          & .venv/Scripts/python.exe -m pytest -ra -W error::RuntimeWarning --junitxml=artifacts/pytest-python312.xml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build and verify portable application
         shell: pwsh
@@ -64,7 +79,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $hash = (Get-FileHash artifacts/IndicatorLab-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  IndicatorLab-Windows-x64.zip" | Set-Content -Encoding ascii artifacts/IndicatorLab-Windows-x64.zip.sha256
-      - name: Publish verified Windows test package
+      - name: Publish Windows test package for independent runner
         uses: actions/upload-artifact@v4
         with:
           name: IndicatorLab-Windows-x64-${{ github.sha }}
@@ -74,3 +89,34 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  clean-runner:
+    needs: portable
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: IndicatorLab-Windows-x64-${{ github.sha }}
+          path: incoming
+      - name: Verify checksum and launch without build environment or source checkout
+        shell: pwsh
+        run: |
+          $expected = ((Get-Content incoming/IndicatorLab-Windows-x64.zip.sha256) -split '\s+')[0]
+          $actual = (Get-FileHash incoming/IndicatorLab-Windows-x64.zip -Algorithm SHA256).Hash
+          if ($expected -ne $actual) { throw 'Archive checksum mismatch' }
+          $location = Join-Path $env:RUNNER_TEMP 'Clean user install with spaces'
+          Expand-Archive incoming/IndicatorLab-Windows-x64.zip -DestinationPath $location
+          $app = Join-Path $location 'IndicatorLab'
+          $runtime = Join-Path $app 'runtime/python.exe'
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:PYTHONPATH,Env:PYTHONHOME,Env:VIRTUAL_ENV -ErrorAction SilentlyContinue
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:MPLBACKEND = 'Agg'
+          $env:INDICATOR_LAB_RESEARCH_LOCKS = Join-Path $env:RUNNER_TEMP 'clean-locks.sqlite3'
+          Set-Location $env:RUNNER_TEMP
+          & $runtime -I -c "import sys,pathlib; from PySide6.QtWidgets import QApplication; from PySide6.QtCore import QTimer; from indicator_lab.gui import MainWindow,configure_application_font; root=pathlib.Path(sys.argv[1]); assert pathlib.Path(sys.prefix).resolve()==(root/'runtime').resolve(); app=QApplication([]); configure_application_font(); window=MainWindow(library_database=pathlib.Path.cwd()/'clean-library.sqlite3'); window.show(); QTimer.singleShot(100,app.quit); sys.exit(app.exec())" $app
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $runtime -I -m indicator_lab analyze (Join-Path $app 'examples/synthetic') --horizons 1 3 --output (Join-Path $env:RUNNER_TEMP 'clean-analysis')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path (Join-Path $env:RUNNER_TEMP 'clean-analysis/targets.parquet'))) { throw 'Analysis output missing' }

@@ -79,3 +79,13 @@ def test_study_freezes_before_independent_evaluation(tmp_path,monkeypatch):
     assert all(digest((output/name).read_bytes())==sha for name,sha in marker['members'].items())
     assert report['frozen_cutoff']['plan_sha256']==digest(canonical_json(json.loads((output/'plan.json').read_text())))
     with pytest.raises(FileExistsError):calibration.run(output,calibration_trials=40)
+
+
+def test_command_returns_failure_when_synthetic_gate_fails(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(calibration, 'run', lambda *args, **kwargs: {
+        'execution_complete': True, 'passes_both_synthetic_gates': False})
+    assert calibration.main(['--output', str(tmp_path / 'failed')]) == 1
+    assert json.loads(capsys.readouterr().out)['execution_complete'] is True
+    monkeypatch.setattr(calibration, 'run', lambda *args, **kwargs: {
+        'execution_complete': True, 'passes_both_synthetic_gates': True})
+    assert calibration.main(['--output', str(tmp_path / 'passed')]) == 0

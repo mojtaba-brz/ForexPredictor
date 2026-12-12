@@ -1,5 +1,27 @@
 # Test and reproduction instructions
 
+For the scoped packaged-runtime MT5 discovery and scratch worker compilation
+probe, see `docs/evidence/portable-native-mt5-20261212/README.md`. It uses a
+running terminal for discovery and a separate scratch MQL5 tree for compilation;
+it does not attach a worker or exercise chart automation.
+
+The separate `docs/evidence/portable-worker-live-20261212/` record covers an
+actual packaged DataPage automatic chart selection, live research-worker setup,
+two-bar readiness test and restoration of the original worker. This is a local
+native test, not a clean-machine acceptance or UTC validation.
+
+Adaptive-selection synthetic diagnostic: `python -m scripts.validate_selection_null --output artifacts/selection-independent --trials 2000 --rows 100 --candidates 20 --seed 734021`. Its predeclared plan, full candidate and trial records, and checksums are retained under `docs/evidence/selection-independent-2000/`; a separately seeded two-trial plumbing pilot is retained alongside it. Run `python -m pytest -q -W error::RuntimeWarning tests/unit/test_selection_null.py` for replay, completeness, failure-denominator, checksum and budget checks. This IID global-null study is not a market calibration.
+
+## Retained historical result charts
+
+`python -m pytest -q -W error::RuntimeWarning tests/unit/test_recovered_results.py tests/unit/test_batch.py tests/integration/test_archived_results_dialog.py tests/integration/test_archived_chart.py`
+checks verified artifact bytes and identities, read-only registry and ledger
+access, background loading, bounded target tables, missing and ambiguous endpoint
+coordinates, UTC labeling, pagination, hover inspection and toolbar reset.
+Synthetic Qt rendering on the Windows backend was exercised at application scale
+factors 100% and 150%. Real recovered-workspace inspection and screenshots were
+waived by the user and were not performed.
+
 ## Recovered discovery regression
 
 `python -m pytest -q tests/unit/test_recovered_discovery.py tests/integration/test_workspace_backup_gui.py`

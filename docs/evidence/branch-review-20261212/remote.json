@@ -1,0 +1,279 @@
+{
+  "main": "4386b9d3e219f41807d7185e242979ac046de913",
+  "integration": "cdca5b5acb6e7dd08f0c1e29f2393ad96b62a97a",
+  "branches": [
+    {
+      "ref": "refs/heads/codex/final-acceptance-integrated",
+      "sha": "cdca5b5acb6e7dd08f0c1e29f2393ad96b62a97a",
+      "available_locally": true,
+      "ancestor_of_main": false,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/acceptance-implementation",
+      "sha": "41cd96caa2f3d11634ae4c7070d79df0b86eda83",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/activation-safety-review",
+      "sha": "f9e51f61192f3b5150a3abda476a97507bdb22f2",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/archived-case-result",
+      "sha": "c28537fe3d3c8e9fe93547d5f42c223883a26ddc",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/archived-stage-cases",
+      "sha": "2b3611582d382176f1b402a55dfaba801b165400",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/automatic-worker-start",
+      "sha": "710edb8af157fcc7955f5d9d772f510377d55370",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/bounded-recovery",
+      "sha": "1bf085266f7bd53ac56377becb474492585438bc",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/calibration-evidence",
+      "sha": "2188057a81f39a323e20addabf91772582c9fa4e",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/canonical-workspace-ledger",
+      "sha": "73d241915f2f8cce9fac7c20d6e2b4f4b7febfc1",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/deferred-final-fx",
+      "sha": "0593857a2dd640b59c18b8f1b05ef422e4ced25a",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/discovery-recovery-safety",
+      "sha": "6fe3e69bf0384fbd4fb34f0e21773d9a73ea8528",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/execution-policies",
+      "sha": "b62688f59f1d23294701ce7977f519c12084f26f",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/extended-fx-history",
+      "sha": "8ac91bc00f71e4a6b4d1e31d1f65754f62bbbcac",
+      "available_locally": true,
+      "ancestor_of_main": false,
+      "ancestor_of_integration": false
+    },
+    {
+      "ref": "refs/heads/dev/final-acceptance-scope",
+      "sha": "f7808c453c6f1207f09cd5eafcdae5d15c031f7e",
+      "available_locally": true,
+      "ancestor_of_main": false,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/fresh-campaign-recovery",
+      "sha": "84655444cc7c04855f6722a5f40b480b38ddb637",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/frozen-profitability",
+      "sha": "19438bea4d6a09ea5d4b74fe61af225755b87d76",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/fx-quote-sampling",
+      "sha": "9f0fd27fb3cb05ab290b63ad7cb7ec9f8d3761e3",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/graph-extraction-rebinding",
+      "sha": "d6bbaf6c400d73011f147e0ba7660f1998fc9bea",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/hac-sensitivity-preview",
+      "sha": "cd5c3f3afa443ea48de8520aaa06e4e161f9174c",
+      "available_locally": true,
+      "ancestor_of_main": false,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/historical-fx",
+      "sha": "768430191a2827b311ad2a3e22d794e169d3524d",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/holdout-protection-backup",
+      "sha": "a4db4fa00e9f8034b9228aa1e4a6c6b9c835ca99",
+      "available_locally": true,
+      "ancestor_of_main": false,
+      "ancestor_of_integration": false
+    },
+    {
+      "ref": "refs/heads/dev/independent-hac-calibration",
+      "sha": "9151a8efb00054b47790bccc95c490c145f95a45",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/mapped-fx-scenarios",
+      "sha": "d9b55559b61628c105d0bbde679db10ea1a81334",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/market-alias-protection",
+      "sha": "6214d51729ed4817fcde52f4c98a8e4a26fb0ec9",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/multi-stage-coarse-recovery",
+      "sha": "21aad67ff724038902311950d0b2a72833db958a",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/native-clock-evidence",
+      "sha": "1c7a1aeffb0f49c69cf5bf7cee4fc640caea75c6",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/native-shared-ledger-acceptance",
+      "sha": "9331a4d8a33caf68d39843590cf149b677def7ed",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/portable-worker-setup",
+      "sha": "6689683e88f9c15e1bccb1e6f4ce65e3ecc7c6b5",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/profitability-research",
+      "sha": "01c5d0bfb92213d6e6f1f4e84056195351458bd4",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/recover-extraction-plans",
+      "sha": "8ae06aa19492cdaaf56c306a671570b9d5536798",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/recover-workflows",
+      "sha": "c5f7b5d166adc67e9ded4042224ed30bb9bf223c",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/recovered-discovery-plans",
+      "sha": "865a1628b2b858c58df4f13700fbf8e0c3197436",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/recovered-workspace-activation",
+      "sha": "966a926441d4655aff6ac399a9c331444d61716f",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/research-backup",
+      "sha": "bb0da9e6fa2151d2f8a8f552b504c8941633feb4",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/target-budget",
+      "sha": "ab4944a015ab562b75fa48319d51e4e7f15d012f",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/windows-portable",
+      "sha": "4326504c9ef742a5dd2d690367eb9af62b52d250",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/workflow-recovery-gui-test",
+      "sha": "945ce5810be4676265152132e88ea82fa3e755f5",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/dev/workspace-selection",
+      "sha": "a1fddfb5d324503acb3d611dc7eb1e1ad2397516",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    },
+    {
+      "ref": "refs/heads/main",
+      "sha": "4386b9d3e219f41807d7185e242979ac046de913",
+      "available_locally": true,
+      "ancestor_of_main": true,
+      "ancestor_of_integration": true
+    }
+  ]
+}

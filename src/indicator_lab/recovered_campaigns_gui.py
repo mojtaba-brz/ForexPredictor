@@ -1,7 +1,7 @@
 """Read-only campaign history browser for recovered archives."""
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
-                               QPushButton,QListWidget,QListWidgetItem,QCheckBox,QComboBox,QFileDialog,QMessageBox,QPlainTextEdit)
-from PySide6.QtCore import Qt
+                               QPushButton,QListWidget,QListWidgetItem,QCheckBox,QComboBox,QFileDialog,QMessageBox,QPlainTextEdit,QTabWidget,QWidget)
+from PySide6.QtCore import Qt,QThread,Signal
 from .recovered_campaigns import archived_campaigns
 
 
@@ -73,19 +73,8 @@ class ArchivedCampaignDialog(QDialog):
             self.open_result(item.data(Qt.ItemDataRole.UserRole))
 
     def open_result(self,ordinal):
-        from .recovered_results import archived_case_result
-        try:
-            status,result=archived_case_result(self.folder,self.campaign,self.stage,ordinal)
-            if result is None:
-                self.status.setText(status);return
-            summary,_=result
-            dialog=QDialog(self);dialog.setWindowTitle(f'Archived case {ordinal} — verified discovery summary');dialog.resize(780,480)
-            layout=QVBoxLayout(dialog);note=QLabel(status+' — read-only, descriptive discovery only.');layout.addWidget(note)
-            view=QPlainTextEdit();view.setReadOnly(True);view.setPlainText(summary.head(1000).to_string(index=False,max_cols=100));layout.addWidget(view)
-            layout.addWidget(QLabel(f'{len(summary)} rows; preview limited to 1000 rows and 100 columns.'))
-            close=QPushButton('Close');close.clicked.connect(dialog.accept);layout.addWidget(close);dialog.exec()
-        except Exception as error:
-            self.status.setText('Cannot verify historical result: '+str(error))
+        dialog=ArchivedResultDialog(self.folder,self.campaign,self.stage,ordinal,self)
+        dialog.exec()
 
 
     def selection_changed(self,*_):
@@ -116,6 +105,101 @@ class ArchivedCampaignDialog(QDialog):
         if dialog.exec():
             self.registration=(self.campaign,mapping,dialog.reservation,None,dialog.label.text(),dialog.declaration.text())
             self.accept()
+
+
+class _ArchivedResultLoader(QThread):
+    loaded=Signal(str,object)
+    failed=Signal(str)
+    def __init__(self,folder,campaign,stage,ordinal,*,targets=False,parent=None):
+        super().__init__(parent)
+        self.args=(folder,campaign,stage,ordinal);self.targets=targets
+    def run(self):
+        try:
+            from .recovered_results import archived_case_result
+            status,result=archived_case_result(*self.args,include_targets=self.targets,include_identity=True)
+            self.loaded.emit(status,result)
+        except Exception as error:
+            self.failed.emit(str(error))
+
+
+class ArchivedResultDialog(QDialog):
+    """Verify archived data off the UI thread; never run historical research."""
+    def __init__(self,folder,campaign,stage,ordinal,parent=None):
+        super().__init__(parent)
+        self.args=(folder,campaign,stage,ordinal);self.worker=None;self.identity=None
+        self.target_loaded=False;self.close_requested=False
+        self.setWindowTitle(f'Archived case {ordinal} - verified discovery result');self.resize(860,600)
+        layout=QVBoxLayout(self)
+        self.status=QLabel('Verifying retained historical result...');self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
+        row=QHBoxLayout();self.load_targets=QPushButton('Load retained target series');self.load_targets.setEnabled(False)
+        self.load_targets.clicked.connect(self.open_targets);row.addWidget(self.load_targets);row.addStretch()
+        close=QPushButton('Close');close.clicked.connect(self.reject);row.addWidget(close);layout.addLayout(row)
+        self._start(False)
+
+    def _start(self,targets):
+        self.load_targets.setEnabled(False)
+        self.worker=_ArchivedResultLoader(*self.args,targets=targets,parent=self)
+        self.worker.loaded.connect(self._loaded)
+        self.worker.failed.connect(self._failed)
+        self.worker.finished.connect(self._finished)
+        self.worker.start()
+
+    def open_targets(self):
+        if self.worker is None and self.identity and not self.target_loaded:
+            self.status.setText('Verifying retained target artifact...');self._start(True)
+
+    def _loaded(self,status,result):
+        if self.close_requested:return
+        try:self._apply_loaded(status,result)
+        except Exception as error:self._failed(str(error))
+
+    def _apply_loaded(self,status,result):
+        if result is None:
+            self.status.setText(status);return
+        if self.worker.targets:
+            summary,metadata,targets,identity=result
+            if identity!=self.identity:
+                self.status.setText('Historical artifact changed since it was opened; target display refused.');return
+            from .archived_chart import ArchivedTargetsChart
+            self._add_view('Retained targets',targets,ArchivedTargetsChart(targets,metadata,self))
+            self.target_loaded=True
+            self.status.setText(status+' - retained targets; no analysis was rerun.')
+        else:
+            summary,metadata,self.identity=result
+            from .archived_chart import ArchivedSummaryChart
+            self._add_view('Numerical summary',summary,ArchivedSummaryChart(summary,self))
+            self.status.setText(status+' - read-only descriptive discovery.')
+
+    def _add_view(self,label,frame,chart):
+        from .archived_chart import MAX_ROWS
+        page=QWidget();layout=QVBoxLayout(page)
+        table=QPlainTextEdit();table.setReadOnly(True);layout.addWidget(table)
+        layout.addWidget(QLabel(f'{len(frame)} rows; table follows chart page and shows up to 100 columns.'))
+        def show_rows(start,end):table.setPlainText(frame.iloc[start:end].to_string(index=False,max_cols=100))
+        chart.pageChanged.connect(show_rows);show_rows(0,min(MAX_ROWS,len(frame)))
+        layout.addWidget(chart,2);self.tabs.addTab(page,label);self.tabs.setCurrentWidget(page)
+
+    def _failed(self,message):
+        if not self.close_requested:self.status.setText('Cannot verify historical result: '+message)
+
+    def _finished(self):
+        self.worker.deleteLater();self.worker=None
+        if self.close_requested:
+            super().reject();return
+        self.load_targets.setEnabled(bool(self.identity and not self.target_loaded))
+
+    def reject(self):
+        if self.worker is not None and self.worker.isRunning():
+            self.close_requested=True;self.status.setText('Finishing artifact verification before closing...')
+            self.worker.requestInterruption();return
+        super().reject()
+
+    def closeEvent(self,event):
+        if self.worker is not None and self.worker.isRunning():
+            self.close_requested=True;self.status.setText('Finishing artifact verification before closing...')
+            self.worker.requestInterruption();event.ignore();return
+        super().closeEvent(event)
 
 
 class FreshCampaignDialog(QDialog):

@@ -1,0 +1,44 @@
+{
+  "scope": "Packaged GUI automatic chart selection and research worker setup, followed by verified original worker restoration; no orders or account settings changed.",
+  "package_commit": "b0b0d8842730c3b1e2e10fafa4d6413c8ba672f0",
+  "package_archive_sha256": "3f48546ea7c8be67438cbd583fa8b42c090c606f0b7d3ee2b2ff6769d8456119",
+  "automatic_chart_selection": true,
+  "gui_status": "Lab worker verified on EURUSD_o,M5. Terminal permissions were left unchanged.",
+  "results": [
+    {
+      "stage": "packaged",
+      "timestamp_utc": "2026-12-12T10:01:38.593700+00:00",
+      "chart": "EURUSD_o,M5",
+      "worker_binary_sha256": "aac931f66a2a4f88107f31a1f3b0091c839f94d9a8b64236417cffd0cc8cbe7f",
+      "old_worker_stopped": true,
+      "action": "verified_lab_remove_and_reattach",
+      "permissions_unchanged": true,
+      "job_id": "b1f3f0990f514bbeb949a4cbc7c09672",
+      "bridge": "0.16",
+      "rows": 2,
+      "ma1_matches_close": true,
+      "complete_marker_sha256": "4b1f87d237c65173db02eaf646a1d0978effbc3e76e5a2a559577a493b9c8f59",
+      "manifest_sha256": "74f24b3e88e37bf71fa7a2a18979faf3e99a5dd1870addd0d1bab8ea3ed916c6",
+      "data_sha256": "fe14fe5be4a88e116831fe7b4b3c9bed0a2c7ed35818d9ee2b456356663aee8f"
+    },
+    {
+      "stage": "restored",
+      "timestamp_utc": "2026-12-12T10:01:49.109536+00:00",
+      "chart": "EURUSD_o,M5",
+      "worker_binary_sha256": "60ca983e62821c28516e3f0a17bdd8f4cf40d84d17d52471a7131114c08640bb",
+      "old_worker_stopped": true,
+      "action": "verified_lab_remove_and_reattach",
+      "permissions_unchanged": true,
+      "job_id": "5bac545adfac4557abf1f807dc4a0f60",
+      "bridge": "0.16",
+      "rows": 2,
+      "ma1_matches_close": true,
+      "complete_marker_sha256": "d3891e3099c1801c646d9355bb198d73e6cfe501caf829a5372a88da12084a82",
+      "manifest_sha256": "97602b8900a95fd03d01fcf620e00c31e2d4fab75795b6828fd8164cfbc897d0",
+      "data_sha256": "fe14fe5be4a88e116831fe7b4b3c9bed0a2c7ed35818d9ee2b456356663aee8f"
+    }
+  ],
+  "worker_running_after_restoration": true,
+  "mailbox_empty_after_restoration": true,
+  "limitations": "One terminal build, chart and package; does not establish clean-machine acceptance or independently verify historical UTC."
+}

@@ -1,0 +1,8 @@
+{
+  "numpy": "1.26.4",
+  "pandas": "2.3.3",
+  "python": "3.12.16 (main, Dec  8 2026, 22:33:02) [MSC v.1944 64 bit (AMD64)]",
+  "scipy": "1.15.3",
+  "script_sha256": "2a857505339b21482e5920aec82c5df952344553c981bcfced75d9120fbc033c",
+  "statsmodels": "0.14.6"
+}

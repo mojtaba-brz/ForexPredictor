@@ -1,0 +1,18 @@
+{
+  "evaluation_seed": 1549210,
+  "members": {
+    "family-rates.csv": "b878b6bdf06149c3301ea15f9b6d5d2bc214fd82b498a518e5ef1c81718f5fff",
+    "plan.json": "9eb0705206c26a9e137aade0a2018e1e71fb110eeb154a349be017a634a17d86",
+    "rates.csv": "ddb15f68a69230b229982d7d95a6d2acf4e1512f6aa31ae51208f9d3c679332e",
+    "report.json": "d808feef9152c24deb5d1d912fcfae62ff102087279221744344d3e702295116",
+    "trial-families.parquet": "8853d06ca1fe68840a6bcba75b5f4d45bb0cefe1267d195a58b7497bfd12d9ed",
+    "trial-intervals.parquet": "e25afe19ea2c1410e63a46d74cc971de97be9c5bef346af9c3777d2efe80ec0e"
+  },
+  "pilot_seed": 987210,
+  "purpose": "Independent sparse-small fixed-procedure diagnostic; no evaluation-informed tuning",
+  "schema_version": 1,
+  "script_sha256": "6b065e767fb17fd59d6a1c501c90a0394193a801d7e456311ff2206238277446",
+  "script_sha256_git_blob": "55574869966d2145f11f80e4c6f8f3c3304ab148ff18e1607479bd6063287397",
+  "script_sha256_note": "script_sha256 hashes the executed Windows working-tree bytes; script_sha256_git_blob hashes the LF-normalized committed source.",
+  "trial_count": 200
+}

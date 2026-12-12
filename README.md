@@ -69,6 +69,17 @@ source aliases and related markets cannot be certified by the software. Previous
 inspected Waddah data is correctly rejected as fresh. Independent market validation
 has not been claimed; the full GUI lifecycle demonstration is explicitly synthetic.
 
+## Recovered historical results
+
+Use **Backups > Browse archived campaigns...** to choose a recovered research
+folder, then open a campaign, stage and case. The verified numerical summary is
+read-only. Select **Load retained target series** to inspect saved target values
+without rerunning analysis. The target chart labels endpoint bar-open coordinates
+as UTC only when the retained source explicitly records verified UTC semantics;
+otherwise it labels source-clock coordinates or saved row positions. The table
+follows the displayed page. Actual recovered-workspace and high-DPI acceptance
+remain separate from the synthetic interface tests.
+
 ## Current reliability workflow
 
 **Reliability > Exploratory reliability** estimates probability/lift, mean/median,
@@ -186,17 +197,25 @@ Test environment: CPython 3.10 x64. Dependencies are pinned in
 pyproject.toml; the complete tested environment is in requirements-tested.txt.
 This is a development setup, not an installer or packaged release.
 
-A local portable Windows test build can be created from the pinned 64-bit
-Python 3.10.0 environment:
+The Windows portable workflow uses the checksum-pinned standalone CPython
+3.12.16 runtime from python-build-standalone. The older CPython 3.10.0 environment
+is retained for regression comparisons, but Python 3.10 reached end of life on
+2026-10-01 and should not be used for a security-maintained release. To prepare
+the newer runtime without a system-wide Python installation and build a test ZIP:
 
 ~~~powershell
-.\.venv\Scripts\python.exe scripts\build_portable_windows.py build artifacts\portable-test
-.\.venv\Scripts\python.exe scripts\build_portable_windows.py verify artifacts\portable-test
-.\.venv\Scripts\python.exe scripts\build_portable_windows.py archive artifacts\portable-test --output artifacts\portable-test.zip
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/get_test_python.ps1 -Destination build/python312
+.\build\python312\python\python.exe -m venv .venv312
+.\.venv312\Scripts\python.exe -m pip install -r requirements-tested.txt
+.\.venv312\Scripts\python.exe scripts\build_portable_windows.py build artifacts\portable-test
+.\.venv312\Scripts\python.exe scripts\build_portable_windows.py verify artifacts\portable-test
+.\.venv312\Scripts\python.exe scripts\build_portable_windows.py archive artifacts\portable-test --output artifacts\portable-test.zip
 ~~~
 
-The ZIP excludes research data and logs. Extract it to a writable folder and
-open `Open Indicator Lab.cmd`.
+The unsigned ZIP excludes research data and logs. Verify its SHA-256, extract
+it to a short writable folder, and open `Open Indicator Lab.cmd` without elevation.
+Very deep installation paths can prevent Windows from loading bundled DLLs.
+The package supplies Python; see `START_HERE.txt` if startup or MT5 setup fails.
 Portable worker preparation stages and compiles a versioned worker for the
 selected terminal. The packaged GUI passed a live EURUSD_o,M5 readiness probe;
 leaving the chart field blank selects the active MT5 chart automatically.

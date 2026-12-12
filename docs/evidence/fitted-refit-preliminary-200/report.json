@@ -1,0 +1,100 @@
+{
+  "execution_complete": true,
+  "nominal_coverage_validated": false,
+  "plan_sha256": "c131518d826c42ca791781b2354f90061d3e05480300dcc3713b8442362b93d9",
+  "production_inference_changed": false,
+  "results": {
+    "Exploratory iid train-and-test refit percentile": {
+      "conditional_miss_mc95": [
+        0.0008831687156009814,
+        0.02777370439789293
+      ],
+      "conditional_miss_rate_available": 0.005,
+      "conditional_truth_misses": 1,
+      "null_rejection_mc95": [
+        0.0008831687156009814,
+        0.02777370439789293
+      ],
+      "null_rejection_rate_available": 0.005,
+      "null_rejections": 1,
+      "planned_trials": 200,
+      "unavailable_as_failure_count": 1,
+      "unavailable_as_failure_mc95": [
+        0.0008831687156009814,
+        0.02777370439789293
+      ],
+      "unavailable_as_failure_rate": 0.005,
+      "unavailable_trials": 0,
+      "valid_trials": 200
+    },
+    "HAC (Bartlett, normal approximation)": {
+      "conditional_miss_mc95": [
+        0.049840585889759974,
+        0.12598948826714396
+      ],
+      "conditional_miss_rate_available": 0.08,
+      "conditional_truth_misses": 16,
+      "null_rejection_mc95": [
+        0.12860515066273331,
+        0.23364431148248993
+      ],
+      "null_rejection_rate_available": 0.175,
+      "null_rejections": 35,
+      "planned_trials": 200,
+      "unavailable_as_failure_count": 35,
+      "unavailable_as_failure_mc95": [
+        0.12860515066273331,
+        0.23364431148248993
+      ],
+      "unavailable_as_failure_rate": 0.175,
+      "unavailable_trials": 0,
+      "valid_trials": 200
+    },
+    "Moving-block percentile": {
+      "conditional_miss_mc95": [
+        0.08197992706375512,
+        0.17234252098296743
+      ],
+      "conditional_miss_rate_available": 0.12,
+      "conditional_truth_misses": 24,
+      "null_rejection_mc95": [
+        0.1460552053440051,
+        0.25544044374612745
+      ],
+      "null_rejection_rate_available": 0.195,
+      "null_rejections": 39,
+      "planned_trials": 200,
+      "unavailable_as_failure_count": 39,
+      "unavailable_as_failure_mc95": [
+        0.1460552053440051,
+        0.25544044374612745
+      ],
+      "unavailable_as_failure_rate": 0.195,
+      "unavailable_trials": 0,
+      "valid_trials": 200
+    },
+    "Paired t (independence between pairs reference)": {
+      "conditional_miss_mc95": [
+        0.042152171828342806,
+        0.11405480885610647
+      ],
+      "conditional_miss_rate_available": 0.07,
+      "conditional_truth_misses": 14,
+      "null_rejection_mc95": [
+        0.13294625859420173,
+        0.23911475028724882
+      ],
+      "null_rejection_rate_available": 0.18,
+      "null_rejections": 36,
+      "planned_trials": 200,
+      "unavailable_as_failure_count": 36,
+      "unavailable_as_failure_mc95": [
+        0.13294625859420173,
+        0.23911475028724882
+      ],
+      "unavailable_as_failure_rate": 0.18,
+      "unavailable_trials": 0,
+      "valid_trials": 200
+    }
+  }
+}

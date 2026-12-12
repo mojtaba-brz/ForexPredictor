@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - 'scripts/calibrate_comparison_hac.py'
+      - 'scripts/validate_fitted_refit_null.py'
+      - 'scripts/validate_selection_null.py'
+      - 'src/indicator_lab/**'
+      - 'requirements-tested.txt'
       - '.github/workflows/synthetic-calibration.yml'
 
 permissions:
@@ -45,11 +49,22 @@ jobs:
         run: |
           python -m scripts.calibrate_comparison_hac --output artifacts/independent-hac --calibration-trials 100 --evaluation-trials 200 --rows 800 --replicates 99 --seed 780301
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run predeclared fitted and refitted-model diagnostic
+        run: |
+          python -m scripts.validate_fitted_refit_null --output artifacts/fitted-refit-independent --trials 200 --training-rows 60 --test-rows 200 --replicates 99 --seed 534021
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run predeclared adaptive-selection diagnostic
+        run: |
+          python -m scripts.validate_selection_null --output artifacts/selection-independent --trials 2000 --rows 100 --candidates 20 --seed 734021
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain plan, frozen cutoff and all trial records
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: independent-hac-calibration-${{ github.sha }}
-          path: artifacts/independent-hac
+          path: |
+            artifacts/independent-hac
+            artifacts/fitted-refit-independent
+            artifacts/selection-independent
           if-no-files-found: warn
           retention-days: 30

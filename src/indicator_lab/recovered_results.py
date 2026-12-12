@@ -9,7 +9,7 @@ from .recovered_workflow import _read
 from .workspace_backup import _check_path, recovered_source_choices
 
 
-def archived_case_result(folder, campaign, stage, ordinal):
+def archived_case_result(folder, campaign, stage, ordinal, *, include_targets=False, include_identity=False):
     """Return a verified summary, or a historical status without a result."""
     if type(ordinal) is not int or ordinal < 0:
         raise ValueError("Invalid archived case ordinal")
@@ -72,5 +72,6 @@ def archived_case_result(folder, campaign, stage, ordinal):
             continue
         if not stat.S_ISREG(_check_path(path).st_mode):
             raise ValueError("Invalid archived result member")
-    summary, metadata = BatchStore(data / "batches.sqlite3", data / "research_locks.sqlite3").load(result, task)
-    return "Verified retained discovery result", (summary, metadata)
+    loaded = BatchStore(data / "batches.sqlite3", data / "research_locks.sqlite3").load(
+        result, task, include_targets=include_targets, include_identity=include_identity)
+    return "Verified retained discovery result", loaded

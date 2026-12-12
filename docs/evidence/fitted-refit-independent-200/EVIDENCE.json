@@ -1,0 +1,27 @@
+{
+  "evaluation_seed": 534021,
+  "files": {
+    "COMPLETE": "c27132053efd69f2f7dd158194709611297f0f4f8f4271f6b2514904baac384c",
+    "plan.json": "0c3318d95295e3f2b4761aecc9d36e53cde734574de199e437c5f7ad4d9b8af5",
+    "refit-draws.parquet": "903309e06951d0ac8e8577e59b56250980ff9070454db2a6f8842666051cc40c",
+    "report.json": "a07d6681b2e9757729a72cf7438b4a6c5936d1ade1234201c4d76535a2a42bf1",
+    "trial-intervals.parquet": "5be321f27f575962038f04eba3e965a9d293a2007432d8e855e0f66353277edf",
+    "trials.jsonl": "7e7113680fe7c3c40bbce9b41a764209bdf4d3d30b7ddfc76fcda877be9e7f6a"
+  },
+  "libraries": {
+    "arch": "8.0.0",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "pyarrow": "22.0.0",
+    "scikit-learn": "1.7.2",
+    "scipy": "1.15.3",
+    "statsmodels": "0.14.6"
+  },
+  "pilot_seed": 334021,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "purpose": "Fixed-procedure iid fitted-model diagnostic; separate pilot and independent evaluation, no evaluation-informed tuning",
+  "python": "3.12.16 (main, Dec  8 2026, 22:33:02) [MSC v.1944 64 bit (AMD64)]",
+  "schema_version": 1,
+  "script_sha256_executed": "ebf0c4ed7a210bca41342cadedef2364bde59e05a947e6bc1e64a6c3ed5c86f6",
+  "script_sha256_lf": "7454e4636514c76669de2f0addcd0f02e45f521edae7ef3892f0aae748814abb"
+}

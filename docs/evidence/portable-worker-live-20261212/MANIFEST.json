@@ -1,0 +1,8 @@
+{
+    "algorithm":  "sha256",
+    "members":  {
+                    "README.md":  "051173478a1888b4925aef38ab78749ccad41085250cc440a284d2f908270dfc",
+                    "gui-probe.py":  "fdd62b97bcef80c10b543db23ea188cc1534dda185bad72e3411b34f1707bcbe",
+                    "result.json":  "b8944dbe504629c306abc7a62c06db1d31e99c38d5b0933c506116926c16370e"
+                }
+}
