@@ -79,6 +79,17 @@ The plan, full trial records, report and checksums are retained in
 
 ## Native historical clock
 
+On 2026-12-12, the running terminal identified LiteFinance Global LLC /
+LiteFinance-MT5-Demo, build 6380. Read-only EURUSD_o H1 Python API checks for
+four bars near the spring and autumn transitions and in February and July
+matched bid-tick OHLC exactly. A bounded worker job on two February bars
+matched Python timestamps and OHLC; MA(1) matched the closes and both recorded
+decision coordinates matched the following Python bar. These are sample-level
+interface checks, not independent UTC evidence or general indicator-availability
+verification. Records and hashes are in
+`docs/evidence/native-clock-litefinance-20261212/`. The retained job is
+`e5bc5800073942629747197ed685cbd1` on bridge 0.16. No trading calls were made.
+
 Use the exact broker/server/feed and source-clock semantics. Obtain independent
 UTC evidence (broker historical offset records or independently timestamped
 same-feed observations) across both spring and autumn transitions and ordinary

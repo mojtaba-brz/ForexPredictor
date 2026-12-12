@@ -1,0 +1,109 @@
+{
+  "scope": "Read-only MT5 Python bars and bid ticks. Coordinates are source timestamps, not independently verified UTC.",
+  "utc_mapping_verified": false,
+  "cases": [
+    {
+      "label": "spring",
+      "source_coordinate": 1774872000,
+      "status": "complete",
+      "ticks": 3124,
+      "valid_bid_ticks": 3124,
+      "bar_time": 1774872000,
+      "bar_ohlc": [
+        1.14961,
+        1.14983,
+        1.14839,
+        1.14945
+      ],
+      "tick_bid_ohlc": [
+        1.14961,
+        1.14983,
+        1.14839,
+        1.14945
+      ],
+      "max_absolute_ohlc_difference": 0.0,
+      "first_tick_msc": 1774872000128,
+      "last_tick_msc": 1774875597109
+    },
+    {
+      "label": "autumn",
+      "source_coordinate": 1793016000,
+      "status": "complete",
+      "ticks": 2502,
+      "valid_bid_ticks": 2502,
+      "bar_time": 1793016000,
+      "bar_ohlc": [
+        1.12046,
+        1.12059,
+        1.11968,
+        1.11989
+      ],
+      "tick_bid_ohlc": [
+        1.12046,
+        1.12059,
+        1.11968,
+        1.11989
+      ],
+      "max_absolute_ohlc_difference": 0.0,
+      "first_tick_msc": 1793016000181,
+      "last_tick_msc": 1793019599360
+    },
+    {
+      "label": "ordinary_feb",
+      "source_coordinate": 1770033600,
+      "status": "complete",
+      "ticks": 4392,
+      "valid_bid_ticks": 4392,
+      "bar_time": 1770033600,
+      "bar_ohlc": [
+        1.18622,
+        1.18702,
+        1.18586,
+        1.18647
+      ],
+      "tick_bid_ohlc": [
+        1.18622,
+        1.18702,
+        1.18586,
+        1.18647
+      ],
+      "max_absolute_ohlc_difference": 0.0,
+      "first_tick_msc": 1770033600141,
+      "last_tick_msc": 1770037199984
+    },
+    {
+      "label": "ordinary_july",
+      "source_coordinate": 1783339200,
+      "status": "complete",
+      "ticks": 2342,
+      "valid_bid_ticks": 2342,
+      "bar_time": 1783339200,
+      "bar_ohlc": [
+        1.14205,
+        1.14214,
+        1.14111,
+        1.14132
+      ],
+      "tick_bid_ohlc": [
+        1.14205,
+        1.14214,
+        1.14111,
+        1.14132
+      ],
+      "max_absolute_ohlc_difference": 0.0,
+      "first_tick_msc": 1783339200201,
+      "last_tick_msc": 1783342799338
+    }
+  ],
+  "server": "LiteFinance-MT5-Demo",
+  "broker": "LiteFinance Global LLC",
+  "terminal_company": "MetaQuotes Ltd.",
+  "terminal_version": [
+    500,
+    6380,
+    "5 Dec 2026"
+  ],
+  "symbol": "EURUSD_o",
+  "timeframe": "H1",
+  "chart_mode": 0
+}

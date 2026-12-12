@@ -1,0 +1,8 @@
+{
+  "files": {
+    "native-readonly-clock-20261212.json": "004af3363b9f2c4915b0f2b10d17a1e19546f639c0be73ba72082d7d2dd3d65c",
+    "native-worker-ordinary-20261212.json": "8ed73e3213a84b7ea01c62ce7f24263b1642cd43abf4b740558c846804a69114"
+  },
+  "scope": "Same-feed interface comparison only; historical UTC not verified",
+  "version": 1
+}
