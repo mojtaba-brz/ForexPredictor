@@ -1,6 +1,6 @@
 """Read-only campaign history browser for recovered archives."""
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
-                               QPushButton,QListWidget,QListWidgetItem,QCheckBox,QComboBox,QFileDialog,QMessageBox)
+                               QPushButton,QListWidget,QListWidgetItem,QCheckBox,QComboBox,QFileDialog,QMessageBox,QPlainTextEdit)
 from PySide6.QtCore import Qt
 from .recovered_campaigns import archived_campaigns
 
@@ -38,7 +38,8 @@ class ArchivedCampaignDialog(QDialog):
             self.page=packet['page']
             for row in packet['rows']:
                 if self.stage is not None:
-                    self.items.addItem(f"Case {row['ordinal']} | workflow trial {row['local_ordinal']}")
+                    item=QListWidgetItem(f"Case {row['ordinal']} | workflow trial {row['local_ordinal']}")
+                    item.setData(Qt.ItemDataRole.UserRole,row['ordinal']);self.items.addItem(item)
                     continue
                 label=(f"{row['label']} | {row['created'][:19]} | {row['id'][:10]}" if self.campaign is None
                        else f"Stage {row['ordinal']} | {row['kind']} | {row['state']} | {row['cases']} cases")
@@ -68,6 +69,23 @@ class ArchivedCampaignDialog(QDialog):
             self.campaign=item.data(Qt.ItemDataRole.UserRole);self.page=0;self.refresh()
         elif self.stage is None:
             self.stage=item.data(Qt.ItemDataRole.UserRole);self.page=0;self.refresh()
+        else:
+            self.open_result(item.data(Qt.ItemDataRole.UserRole))
+
+    def open_result(self,ordinal):
+        from .recovered_results import archived_case_result
+        try:
+            status,result=archived_case_result(self.folder,self.campaign,self.stage,ordinal)
+            if result is None:
+                self.status.setText(status);return
+            summary,_=result
+            dialog=QDialog(self);dialog.setWindowTitle(f'Archived case {ordinal} — verified discovery summary');dialog.resize(780,480)
+            layout=QVBoxLayout(dialog);note=QLabel(status+' — read-only, descriptive discovery only.');layout.addWidget(note)
+            view=QPlainTextEdit();view.setReadOnly(True);view.setPlainText(summary.head(1000).to_string(index=False,max_cols=100));layout.addWidget(view)
+            layout.addWidget(QLabel(f'{len(summary)} rows; preview limited to 1000 rows and 100 columns.'))
+            close=QPushButton('Close');close.clicked.connect(dialog.accept);layout.addWidget(close);dialog.exec()
+        except Exception as error:
+            self.status.setText('Cannot verify historical result: '+str(error))
 
 
     def selection_changed(self,*_):
