@@ -1,0 +1,19 @@
+﻿{
+  "scope": "Read-only terminal discovery; worker compilation in isolated scratch MQL5 tree; no chart attachment or trading calls.",
+  "package_commit": "b0b0d8842730c3b1e2e10fafa4d6413c8ba672f0",
+  "archive_sha256": "3f48546ea7c8be67438cbd583fa8b42c090c606f0b7d3ee2b2ff6769d8456119",
+  "python": "3.12.16 (main, Dec  8 2026, 22:33:02) [MSC v.1944 64 bit (AMD64)]",
+  "metatrader5_binding": "5.0.6090",
+  "connected": true,
+  "terminal_build": 6380,
+  "symbol_count": 380,
+  "eurusd_o_available": true,
+  "worker_sources_sha256": {
+    "IndicatorLabWorker.mq5": "0f8b6c83db1fea844dc4485a6a127bafb68e6e95addeb892df6c31ff912f3c64",
+    "ConfiguredProtocol.mqh": "e30fc6ec0d37afa3ebe0c7f80bebf994d95338a2b33fc60b11ee1ca95a479879",
+    "SourceProtocol.mqh": "71b65b59fb0009bdf22b6637787beaa6c923c0b624c5e414c69febbbfba10c7f"
+  },
+  "compiler_result": "Result: 0 errors, 0 warnings, 2508 ms elapsed, cpu='X64 Regular'",
+  "compiled_binary_sha256": "824a5ce7b2d45c70744d03bd4ae050643f20fe9018a36b7d0890e2748f89716b",
+  "limitations": "Scratch compilation does not verify installed-terminal worker attachment, chart selection, or clean-machine acceptance."
+}

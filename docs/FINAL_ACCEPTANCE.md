@@ -23,8 +23,13 @@ runtime, downloaded from release 20261208 and verified against SHA-256
 `a5cba4b190026e24b39c7c86393158f3efb13650ae082620470fdc8cdab7bd74`.
 Dependency versions are unchanged. A local package passed isolated startup and
 synthetic analysis under a standard user, and a Windows Qt window opened and
-closed. The packaged MetaTrader5 binding imports, but a live terminal was not used. A full strict Python 3.12 regression passed 734 tests; fresh workflow CI, native
-MT5 operation and manual clean-machine acceptance remain separate gates. The runtime archive checksum
+closed. The relocated b0b0d88 candidate's Python 3.12.16 runtime connected
+read-only to the running MT5 build 6380, discovered 380 symbols including
+EURUSD_o, and compiled its packaged worker with MetaEditor build 6380 into an
+isolated scratch MQL5 tree (zero errors and warnings). The retained probe and
+sanitized results are in `docs/evidence/portable-native-mt5-20261212/`. This
+does not verify chart attachment or automatic setup on the installed terminal,
+and manual clean-machine acceptance remains open. The runtime archive checksum
 establishes integrity relative to the pinned release, not independent code signing.
 A relocated candidate passed startup and synthetic analysis in a short standard-user
 path containing spaces. A second relocation under a deeply nested project path
