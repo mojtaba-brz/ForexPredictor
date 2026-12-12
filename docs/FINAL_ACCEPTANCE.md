@@ -5,16 +5,11 @@ source-clock flags, or exposure protection.
 
 ## Windows portable package
 
-Download the ZIP and SHA-256 sidecar from the Windows portable package workflow
-for the exact final commit. On a fresh Windows x64 VM or machine without the
-developer checkout or Python environment, compare Get-FileHash SHA256 against
-the sidecar. Extract to a writable standard-user folder with spaces and launch
-Open Indicator Lab.cmd without elevation. Open the synthetic example, run
-horizons 1 and 3, export results, close and reopen, relocate the whole folder,
-and repeat. Verify no preexisting research data is overwritten. Record OS build,
-package SHA, errors, and screenshots. Test MT5 separately with a supported
-terminal and the research worker; do not enable trading. Hosted CI is not a
-substitute for manual clean-machine acceptance. Package is unsigned.
+Build the Windows ZIP and SHA-256 sidecar from the final integrated commit and
+retain the portable workflow and local verification evidence. The user waived
+the previously requested independent clean-Windows manual test. That test was
+not performed; the separate hosted-runner smoke check is not a manual acceptance
+result. The package is unsigned.
 
 The previous runtime was CPython 3.10.0, whose series reached upstream end of
 life on 2026-10-01 (https://peps.python.org/pep-0619/). The package workflow now
@@ -33,8 +28,7 @@ field, automatically selected EURUSD_o,M5 and prepared its research worker on
 the running terminal. A two-bar bridge 0.16 readiness job passed; the original
 worker was restored and passed its own two-bar readiness job. The retained
 evidence is in `docs/evidence/portable-worker-live-20261212/`. This did not
-exercise a human Connect or Prepare click, and manual clean-machine acceptance
-remains open. The runtime archive checksum
+exercise a human Connect or Prepare click. The runtime archive checksum
 establishes integrity relative to the pinned release, not independent code signing.
 A relocated candidate passed startup and synthetic analysis in a short standard-user
 path containing spaces. A second relocation under a deeply nested project path
@@ -157,11 +151,11 @@ and independently checked before this gate can be closed.
 
 ## Historical charts
 
-Recover a backup into a new workspace and open a completed campaign/stage/case.
-Compare chart values with the retained numerical summary, switch numeric fields,
-zoom, pan, reset, hover to inspect values, and check missing values. Use
-Previous rows and Next rows to navigate every saved row in bounded pages of
-1,000; the numerical table follows the selected chart page. The summary chart
+The user waived real recovered-workspace inspection and screenshots. The retained
+Qt interaction and rendering checks use synthetic fixtures and do not establish
+that a particular real workspace has been inspected. Previous rows and Next rows
+navigate saved rows in bounded pages of 1,000; the numerical table follows the
+selected chart page. The summary chart
 uses saved row position, not time. Loading the retained target table is a
 separate background verification step. Its chart uses retained endpoint bar-open
 coordinates when strictly ordered and unambiguous. It labels an axis UTC only
@@ -176,9 +170,8 @@ limit enforced during the read and are the same bytes whose checksum is checked.
 Because the discovery engine identity includes `batch.py`, this loader change
 also changes the identity for new plans; existing saved identities are not
 rewritten, and unfinished plans with the old engine must be replanned explicitly.
-Confirm changed, missing or corrupted artifacts refuse display and no historical
-job or holdout becomes runnable. Test a real recovered workspace on Windows at
-normal and high display scaling; synthetic Qt tests do not replace this check.
+Automated tests check that changed, missing or corrupted artifacts refuse display
+and no historical job or holdout becomes runnable.
 
 ## Integration and cleanup
 

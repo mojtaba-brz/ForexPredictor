@@ -19,8 +19,8 @@ checks verified artifact bytes and identities, read-only registry and ledger
 access, background loading, bounded target tables, missing and ambiguous endpoint
 coordinates, UTC labeling, pagination, hover inspection and toolbar reset.
 Synthetic Qt rendering on the Windows backend was exercised at application scale
-factors 100% and 150%. These tests do not supply actual historical screenshots or
-replace real recovered-workspace and interactive display acceptance.
+factors 100% and 150%. Real recovered-workspace inspection and screenshots were
+waived by the user and were not performed.
 
 ## Recovered discovery regression
 
