@@ -16,6 +16,17 @@ package SHA, errors, and screenshots. Test MT5 separately with a supported
 terminal and the research worker; do not enable trading. Hosted CI is not a
 substitute for manual clean-machine acceptance. Package is unsigned.
 
+Security release blocker: the existing tested runtime is CPython 3.10.0.
+Python 3.10 reached upstream end of life on 2026-10-01; it receives no further
+security fixes (https://peps.python.org/pep-0619/). A package built with this
+runtime is a test artifact, not a security-maintained final release. Migrate to
+a supported Python release and independently revalidate the pinned dependencies,
+portable runtime, MT5 bindings and complete regression suite before release.
+A pip dry run resolved the existing pins for Windows CPython 3.12, including
+MetaTrader5; this establishes wheel availability only, not working compatibility
+or the security of a particular interpreter build. The runtime has not been
+silently changed.
+
 ## Statistical calibration
 
 Retain the independent synthetic calibration workflow plan, frozen cutoff and
@@ -25,7 +36,16 @@ new independently seeded evaluation if the procedure changes. Compare stationary
 and variance-break cases; fitted-model/refit and other market regimes remain
 outside the demonstrated calibration. No nominal confidence or profitability
 guarantee follows from this evidence. PR 45 is an exploratory sensitivity option
-only, subject to integration review and passing CI.
+only. The retained CI artifact for run 48730979777 was checked against its
+GitHub SHA-256 and all seven COMPLETE member hashes. Its independent evaluation
+reports stationary 2/200 (97.5% one-sided upper bound 0.035655) and variance
+break 5/200 (upper bound 0.057375), with no unavailable evaluation trials.
+The ordinary normal cutoff has 61/200 and 39/200 composite failures respectively.
+These are family failure rates, not individual interval coverage. The independent
+evaluation uses a cutoff frozen from separate calibration streams. This does not
+establish moving-block bootstrap coverage, sparse conditional signals, fitted-model
+or refitting uncertainty, or general market validity. Existing finite-sample and
+multiple-selection limits remain open.
 
 ## Native historical clock
 
@@ -46,8 +66,9 @@ and independently checked before this gate can be closed.
 
 Recover a backup into a new workspace and open a completed campaign/stage/case.
 Compare chart values with the retained numerical summary, switch numeric fields,
-zoom, pan, reset, and check missing values and the disclosed first-1000-row
-limit. Confirm missing or corrupted artifacts refuse display and no historical
+zoom, pan, reset, hover to inspect values, and check missing values. Use
+Previous rows and Next rows to navigate every saved row in bounded pages of
+1,000. Confirm missing or corrupted artifacts refuse display and no historical
 job or holdout becomes runnable. Test the actual Windows desktop at normal
 and high display scaling. The chart uses saved row order, not a time axis.
 

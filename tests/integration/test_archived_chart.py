@@ -18,3 +18,27 @@ def test_archived_chart_saved_rows_and_missing_values():
     pd.testing.assert_frame_equal(summary, original)
     chart.close()
     app.processEvents()
+
+
+def test_archived_chart_pages_and_point_inspection():
+    from matplotlib.backend_bases import MouseEvent
+    app = QApplication.instance() or QApplication([])
+    summary = pd.DataFrame({'value': np.arange(1002, dtype=float)})
+    summary.loc[1000, 'value'] = np.nan
+    chart = ArchivedSummaryChart(summary)
+    chart.show()
+    chart.canvas.draw()
+    assert chart.next.isEnabled()
+    chart.next.click()
+    assert chart.page_label.text() == 'Rows 1001–1002 of 1002'
+    np.testing.assert_allclose(chart.axes.collections[0].get_offsets(), [[1001, 1001]])
+    chart.canvas.draw()
+    x, y = chart.axes.transData.transform((1001, 1001))
+    chart.inspect_point(MouseEvent('motion_notify_event', chart.canvas, x, y))
+    assert chart.annotation.get_visible()
+    assert 'Row 1001' in chart.annotation.get_text()
+    chart.previous.click()
+    assert chart.page == 0
+    assert not chart.previous.isEnabled()
+    chart.close()
+    app.processEvents()
